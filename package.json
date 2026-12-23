@@ -23,6 +23,7 @@
     "vendor",
     "client",
     "scripts",
+    "docs",
     "README.md",
     "NOTICE.md",
     "NOTES.md",

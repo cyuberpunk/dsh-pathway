@@ -1,4 +1,25 @@
+<div align="center">
+
 # dsh-pathway
+
+**Choose how DeepSeek Harness helps you build. Pick one creator workflow, or blend several into a route that fits the task.**
+
+[![DeepSeek Harness local bundle](https://img.shields.io/badge/DeepSeek%20Harness-local%20bundle-79A9E6?style=flat-square&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTIgMjBDMTIgMjAgMTMgNyAxOCA0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIuNSIvPjwvc3ZnPg==&logoColor=white)](https://github.com/cyuberpunk/dsh-pathway)
+[![Node.js](https://img.shields.io/badge/test-node%3Atest-7CB2A6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Runtime npm dependencies](https://img.shields.io/badge/dependencies-none-D9966B?style=flat-square)](package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-FCD34D?style=flat-square)](LICENSE)
+
+_Guidance is not progress. Evidence moves the markers._
+
+[Quick start](#install-as-a-local-bundle) · [Features](#features) · [Use](#use) · [Agent tool](#agent-tool) · [Presets](#presets) · [Architecture](#architecture) · [Security](#state-and-security) · [Development](#develop-and-verify) · [License](#license)
+
+<br/>
+
+<img src="docs/shots/pathway-overview.png" alt="Pathway overview: Addy Osmani waiting for approval, pstack reopened by proof, and Matt Pocock's field guide side by side in Doop" width="900"/>
+
+</div>
+
+---
 
 Choose how DeepSeek Harness helps you build. Pick one creator workflow for a session, or blend several into one route. The choice appears beside and above the chat bar, persists for that session, and reaches the agent as workflow guidance and a `pathway` tool.
 
