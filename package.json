@@ -1,7 +1,7 @@
 {
   "name": "dsh-pathway",
-  "version": "0.3.0",
-  "description": "Pathway menu and playbook decks for DeepSeek Harness: choose or blend three creator workflows, inspect every stage, and track agent-reported progress.",
+  "version": "0.3.1",
+  "description": "Pathway menu and playbook decks for DeepSeek Harness: choose or blend four creator workflows, inspect every stage, and track agent-reported progress.",
   "license": "MIT",
   "type": "module",
   "main": "./index.mjs",

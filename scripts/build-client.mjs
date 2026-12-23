@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ACTIVE_CREATORS, COMING_SOON_CREATORS, MATT_FIELD_GUIDE, PHASES, PHASE_BY_ID } from "../pathway-data.mjs";
+import { ACTIVE_CREATORS, COMING_SOON_CREATORS, DONE_WHEN, MATT_FIELD_GUIDE, PHASES, PHASE_BY_ID, SUPERPOWERS_SKILLS } from "../pathway-data.mjs";
 import { PSTACK_PLAYBOOKS } from "../pathway-pstack-data.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,6 +45,8 @@ const data = {
     branches: MATT_FIELD_GUIDE.branches.map(({ flow, command, when, returns, back }) => ({ flow, command, when, returns, back })),
     anytime: [...MATT_FIELD_GUIDE.anytime]
   },
+  superpowersSkills: SUPERPOWERS_SKILLS.map(({ id, name, group, role }) => ({ id, name, group, role })),
+  doneWhen: { ...DONE_WHEN },
   phases: PHASES.map(({ id, label, hint }) => ({ id, label, hint })),
   skillPurposes,
   comingSoon: COMING_SOON_CREATORS.map((creator) => ({
@@ -86,4 +88,4 @@ const data = {
 const literal = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 mkdirSync(join(root, "dist"), { recursive: true });
 writeFileSync(join(root, "dist", "client.js"), template.replace(placeholder, literal));
-console.log(`Built dist/client.js with ${data.creators.length} live creators, ${data.comingSoon.length} coming soon, ${Object.keys(skillPurposes).length} skill purposes, and ${data.pstackPlaybooks.length} PStack playbooks.`);
+console.log(`Built dist/client.js with ${data.creators.length} live creators, ${data.comingSoon.length} coming soon, ${Object.keys(skillPurposes).length} skill purposes, ${data.pstackPlaybooks.length} PStack playbooks, and ${data.superpowersSkills.length} Superpowers skills.`);

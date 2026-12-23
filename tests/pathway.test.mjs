@@ -45,9 +45,9 @@ function loadClientModel() {
   };
 }
 
-test("three active creators each expose a complete, ordered pathway", () => {
-  assert.deepEqual(CREATOR_IDS, ["addy", "matt", "pstack"]);
-  assert.deepEqual(COMING_SOON_CREATORS.map((creator) => creator.id), ["emil", "superpowers"]);
+test("four active creators each expose a complete, ordered pathway", () => {
+  assert.deepEqual(CREATOR_IDS, ["addy", "superpowers", "matt", "pstack"]);
+  assert.deepEqual(COMING_SOON_CREATORS.map((creator) => creator.id), ["emil"]);
   for (const creator of ACTIVE_CREATORS) {
     assert.ok(creator.stages.length >= 5, `${creator.id} has stages`);
     assert.ok(creator.stages.every((stage) => stage.title && stage.directive && stage.skills.length > 0));
@@ -184,9 +184,9 @@ test("Matt field guide lists optional branches and is appended only when Matt is
 
 test("creator input is validated and canonical", () => {
   assert.deepEqual(normalizeCreatorIds(["matt", "addy"]), ["addy", "matt"]);
+  assert.deepEqual(normalizeCreatorIds(["superpowers"]), ["superpowers"]);
   assert.throws(() => normalizeCreatorIds(["unknown"]), /unknown creator/);
   assert.throws(() => normalizeCreatorIds(["emil"]), /unknown creator/);
-  assert.throws(() => normalizeCreatorIds(["superpowers"]), /unknown creator/);
   assert.throws(() => normalizeCreatorIds(["addy", "addy"]), /duplicate creator/);
   assert.throws(() => normalizeCreatorIds("addy"), /array/);
   assert.equal(buildPathway([]), null);
@@ -233,7 +233,7 @@ test("preset ids round trip and each persona carries its home pathway", () => {
   assert.equal(creatorFromPresetId("standard"), undefined);
   assert.equal(creatorFromPresetId("pathway-unknown"), undefined);
   assert.equal(creatorFromPresetId("pathway-emil"), undefined);
-  assert.equal(creatorFromPresetId("pathway-superpowers"), undefined);
+  assert.equal(creatorFromPresetId("pathway-superpowers"), "superpowers");
 });
 
 test("session selections persist separately and can be cleared", () => {
@@ -361,12 +361,12 @@ test("generated skills are namespaced, model-loadable, and cover all route refer
       assert.doesNotMatch(md, /^disable-model-invocation\s*:/m, `${id} is loadable by the model`);
     }
   }
-  assert.equal(count, 113);
-  assert.deepEqual(readdirSync(join(root, "skills")).sort(), ["addy", "matt", "pstack"]);
+  assert.equal(count, 128);
+  assert.deepEqual(readdirSync(join(root, "skills")).sort(), ["addy", "matt", "pstack", "superpowers"]);
   for (const creator of COMING_SOON_CREATORS) assert.equal(existsSync(join(root, "skills", creator.id)), false);
 });
 
-test("bundle declares the service, three skill providers, three presets, and a client entry", () => {
+test("bundle declares the service, four skill providers, four presets, and a client entry", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.equal(pkg.dsh.bundle.patch, "./cordis.patch.yml");
   assert.ok(existsSync(join(root, pkg.exports["./client"])));
@@ -392,18 +392,19 @@ test("bundle declares the service, three skill providers, three presets, and a c
   assert.match(client, /conversation\.input\.left/);
   assert.match(client, /Search creators, stages, or skills/);
   assert.match(client, /Coming soon/);
-  assert.doesNotMatch(client, /emil-animate|superpowers-brainstorming/);
+  assert.doesNotMatch(client, /emil-animate/);
+  assert.match(client, /superpowers-brainstorming/);
   assert.match(client, /What the agent does/);
   assert.match(client, /Done when/);
   assert.match(client, /CheckIcon/);
-  assert.match(client, /M11\.2497 3\.89863V12\.9186/);
+  assert.match(client, /M10\.013 13\.9011C9\.56125 13\.5111/);
   assert.match(client, /sidebarRightTabs\.register/);
   assert.match(client, /sidebar\.right\.pane\.tab/);
   assert.match(client, /dsh-pathway-addy/);
   assert.match(client, /Release pipeline/);
 });
 
-test("state reads ignore prototype keys and hidden creator sessions", () => {
+test("state reads ignore prototype keys and keep previously hidden creator sessions", () => {
   const dir = mkdtempSync(join(tmpdir(), "dsh-pathway-security-"));
   try {
     const file = join(dir, "state.json");
@@ -414,7 +415,7 @@ test("state reads ignore prototype keys and hidden creator sessions", () => {
     assert.equal(storedSelection(state, "toString"), undefined);
     assert.deepEqual(storedSelection(state, "constructor"), ["addy"]);
     assert.equal(storedSelection(state, "legacy-emil"), undefined);
-    assert.equal(storedSelection(state, "legacy-super"), undefined);
+    assert.deepEqual(storedSelection(state, "legacy-super"), ["superpowers"]);
     assert.deepEqual(storedSelection(state, "good"), ["matt"]);
     assert.throws(() => writeSelection(file, "__proto__", ["addy"]), /sessionId must be/);
     assert.throws(() => writeSelection(file, "bad id", ["addy"]), /sessionId must be/);

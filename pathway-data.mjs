@@ -134,7 +134,6 @@ export const CREATORS = [
   },
   {
     id: "superpowers",
-    availability: "coming-soon",
     name: "Superpowers",
     shortName: "Superpowers",
     initials: "SP",
@@ -374,7 +373,25 @@ export const MATT_FIELD_GUIDE = {
   anytime: ["/ask-matt", "/handoff", "/grill-me", "/wait-what"]
 };
 
-const DONE_WHEN = {
+export const SUPERPOWERS_SKILLS = [
+  { id: "superpowers-using-superpowers", name: "Using Superpowers", group: "collaboration", role: "route" },
+  { id: "superpowers-brainstorming", name: "Brainstorming", group: "collaboration", role: "route" },
+  { id: "superpowers-writing-plans", name: "Writing Plans", group: "collaboration", role: "route" },
+  { id: "superpowers-using-git-worktrees", name: "Using Git Worktrees", group: "collaboration", role: "route" },
+  { id: "superpowers-executing-plans", name: "Executing Plans", group: "collaboration", role: "route" },
+  { id: "superpowers-subagent-driven-development", name: "Subagent-Driven Development", group: "collaboration", role: "route" },
+  { id: "superpowers-dispatching-parallel-agents", name: "Dispatching Parallel Agents", group: "collaboration", role: "route" },
+  { id: "superpowers-requesting-code-review", name: "Requesting Code Review", group: "collaboration", role: "route" },
+  { id: "superpowers-receiving-code-review", name: "Receiving Code Review", group: "collaboration", role: "route" },
+  { id: "superpowers-finishing-a-development-branch", name: "Finishing a Development Branch", group: "collaboration", role: "route" },
+  { id: "superpowers-test-driven-development", name: "Test-Driven Development", group: "testing", role: "route" },
+  { id: "superpowers-systematic-debugging", name: "Systematic Debugging", group: "debugging", role: "route" },
+  { id: "superpowers-verification-before-completion", name: "Verification Before Completion", group: "debugging", role: "route" },
+  { id: "superpowers-diagnosing-superpowers", name: "Diagnosing Superpowers", group: "meta", role: "reserve" },
+  { id: "superpowers-writing-skills", name: "Writing Skills", group: "meta", role: "reserve" }
+];
+
+export const DONE_WHEN = {
   "addy:define": "The real user problem, assumptions, and scope are written down and agreed.",
   "addy:plan": "A spec and task breakdown exist with explicit acceptance criteria, and interfaces, data shapes, and important decisions are documented with their reasons before implementation.",
   "addy:build": "Thin vertical slices are implemented with tests and small reviewable commits.",

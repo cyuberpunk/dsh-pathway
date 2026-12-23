@@ -405,9 +405,11 @@
       function PathwayIcon({ size = 16 }) {
         return h("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", "aria-hidden": true },
           h("g", { fill: "currentColor" },
-            h("path", { d: "M11.2497 3.89863V12.9186C11.2497 13.2486 11.0897 13.5486 10.8197 13.7386L3.60969 18.7886C3.01969 19.1986 2.17969 18.8786 2.04969 18.1686C1.89969 17.3086 2.09969 16.2986 2.69969 15.2086L5.81969 9.59864L8.75969 4.30863C8.98969 3.89863 9.23969 3.53863 9.49969 3.22863C10.0997 2.52863 11.2497 2.97863 11.2497 3.89863Z" }),
-            h("path", { d: "M20.39 18.7886L13.18 13.7386C12.91 13.5486 12.75 13.2486 12.75 12.9186V3.89863C12.75 2.97863 13.9 2.52863 14.5 3.22863C14.76 3.53863 15.01 3.89863 15.24 4.30863L18.18 9.59864L21.3 15.2086C21.9 16.2986 22.1 17.3086 21.95 18.1686C21.82 18.8786 20.98 19.1986 20.39 18.7886Z" }),
-            h("path", { d: "M5.26018 19.14L11.4102 15.04C11.7402 14.82 12.2802 14.82 12.6102 15.04L18.7602 19.14C20.3902 20.23 20.1202 21.12 18.1602 21.12H5.85018C3.90018 21.11 3.63018 20.22 5.26018 19.14Z" })
+            h("path", {
+              fillRule: "evenodd",
+              clipRule: "evenodd",
+              d: "M10.013 13.9011C9.56125 13.5111 9.19887 13.0109 8.92762 12.4529C8.30132 11.1645 8.11552 9.50716 8.34394 7.8948C8.79854 4.68585 10.9957 1.25 15.3115 1.25C15.7257 1.25 16.0615 1.58579 16.0615 2C16.0615 2.41421 15.7257 2.75 15.3115 2.75C12.0274 2.75 10.2245 5.31415 9.82911 8.1052C9.72042 8.87239 9.72584 9.62583 9.83141 10.3087C9.91337 10.2038 10.0028 10.1049 10.0989 10.013C10.4889 9.56125 10.9891 9.19887 11.5471 8.92762C12.8355 8.30132 14.4928 8.11552 16.1052 8.34394C19.3142 8.79854 22.75 10.9957 22.75 15.3115C22.75 15.7257 22.4142 16.0615 22 16.0615C21.5858 16.0615 21.25 15.7257 21.25 15.3115C21.25 12.0274 18.6858 10.2245 15.8948 9.82911C15.2064 9.73159 14.5291 9.72593 13.9039 9.80205C14.5432 10.2171 15.0377 10.835 15.3839 11.5471C16.0102 12.8355 16.196 14.4928 15.9676 16.1052C15.513 19.3142 13.3158 22.75 9 22.75C8.58579 22.75 8.25 22.4142 8.25 22C8.25 21.5858 8.58579 21.25 9 21.25C12.2842 21.25 14.087 18.6858 14.4824 15.8948C14.6034 15.041 14.583 14.2041 14.4405 13.4626C14.0493 14.3192 13.3211 14.9619 12.4529 15.3839C11.1645 16.0102 9.50716 16.196 7.8948 15.9676C4.68585 15.513 1.25 13.3158 1.25 9C1.25 8.58579 1.58579 8.25 2 8.25C2.41421 8.25 2.75 8.58579 2.75 9C2.75 12.2842 5.31415 14.087 8.1052 14.4824C9.01339 14.6111 9.90232 14.5798 10.6778 14.4118C10.4306 14.276 10.2065 14.1033 10.013 13.9011ZM12.1335 13.243C11.728 13.2105 11.367 13.0658 11.0539 12.817C10.8919 12.6295 10.7846 12.3934 10.757 12.1335C10.7895 11.728 10.9342 11.367 11.183 11.0539C11.4021 10.8646 11.6877 10.75 12 10.75C12.6904 10.75 13.25 11.3096 13.25 12C13.25 12.6453 12.7611 13.1764 12.1335 13.243Z"
+            })
           )
         );
       }
@@ -731,7 +733,7 @@
       }
 
       function PathwayDock(props) {
-        const { sessionId, readPathway, selectPathway, openAddyDeck, syncAddyDeck, openPstackDeck, syncPstackDeck, openMattDeck, syncMattDeck } = props;
+        const { sessionId, readPathway, selectPathway, openAddyDeck, syncAddyDeck, openPstackDeck, syncPstackDeck, openMattDeck, syncMattDeck, openSuperpowersDeck, syncSuperpowersDeck } = props;
         const [snapshot, setSnapshot] = useState(null);
         const [loading, setLoading] = useState(true);
         const [busy, setBusy] = useState(null);
@@ -749,6 +751,7 @@
         const searchRef = useRef(null);
         const pstackTabSelections = useRef(new Map());
         const mattTabSelections = useRef(new Map());
+        const superpowersTabSelections = useRef(new Map());
 
         const fetchSnapshot = useCallback(async ({ silent = false } = {}) => {
           const ticket = ++requests.current;
@@ -901,6 +904,11 @@
             mattTabSelections.current.set(sessionId, mattSelected);
             syncMattDeck(mattSelected);
           }
+          const superpowersSelected = ids.includes("superpowers");
+          if (superpowersTabSelections.current.get(sessionId) !== superpowersSelected) {
+            superpowersTabSelections.current.set(sessionId, superpowersSelected);
+            syncSuperpowersDeck(superpowersSelected);
+          }
         }, [hasSnapshot, selectedKey, sessionId]);
         const route = snapshot?.route ?? null;
         const progress = getProgress(snapshot);
@@ -973,6 +981,15 @@
                         "aria-label": "Open Matt deck",
                         onClick: openMattDeck
                       }, "Matt deck")
+                    : null,
+                  selected.includes("superpowers")
+                    ? h("button", {
+                        type: "button",
+                        className: "pw-bar-deck",
+                        title: "Open the Superpowers delivery deck",
+                        "aria-label": "Open Superpowers deck",
+                        onClick: openSuperpowersDeck
+                      }, "Superpowers deck")
                     : null,
                   h("button", {
                     type: "button",
@@ -2297,6 +2314,437 @@
         );
       }
 
+      const SUPERPOWERS_KIND = "dsh-pathway-superpowers";
+      const SUPERPOWERS_ACCENT = "#a371f7";
+      const SUPERPOWERS_FOOTERS = {
+        ready: "A discipline, not a ceremony. Skip a stage only when you can say why.",
+        running: "Agent-reported progress. Nothing moves unless the agent records a checkpoint.",
+        complete: "Seven stages reported. The next branch starts from the same discipline."
+      };
+      const SUPERPOWERS_SKILL_GROUPS = [
+        { id: "collaboration", name: "Collaboration", note: "Explore, plan, isolate, review, land" },
+        { id: "testing", name: "Testing", note: "Red, green, refactor against a real check" },
+        { id: "debugging", name: "Debugging", note: "Find the root cause before claiming done" },
+        { id: "meta", name: "Meta", note: "Reserve skills for shaping the workflow itself" }
+      ];
+
+      function buildSuperpowersSkillLibrary() {
+        const raw = Array.isArray(DATA.superpowersSkills) ? DATA.superpowersSkills : [];
+        const known = new Set(SUPERPOWERS_SKILL_GROUPS.map((group) => group.id));
+        const skills = raw
+          .filter((skill) => skill && typeof skill === "object" && typeof skill.id === "string" && skill.id !== "")
+          .map((skill) => {
+            const role = skill.role === "reserve" ? "reserve" : "route";
+            return {
+              id: skill.id,
+              name: typeof skill.name === "string" && skill.name !== "" ? skill.name : skill.id,
+              role,
+              tag: role === "reserve" ? "RESERVE" : "ROUTE",
+              group: known.has(skill.group) ? skill.group : "collaboration"
+            };
+          });
+        const groups = SUPERPOWERS_SKILL_GROUPS.map((group) => ({
+          id: group.id,
+          name: group.name,
+          note: group.note,
+          skills: skills.filter((skill) => skill.group === group.id).map(({ id, name, role, tag }) => ({ id, name, role, tag }))
+        })).filter((group) => group.skills.length > 0);
+        return {
+          total: skills.length,
+          counts: {
+            route: skills.filter((skill) => skill.role === "route").length,
+            reserve: skills.filter((skill) => skill.role === "reserve").length
+          },
+          groups
+        };
+      }
+
+      function buildSuperpowersDeck(snapshot) {
+        if (!snapshot?.selected?.includes("superpowers")) return null;
+        const creator = CREATOR_BY_ID.get("superpowers") ?? null;
+        if (!creator || !Array.isArray(creator.stages)) return null;
+        const entries = runEntries(snapshot);
+        const doneWhenMap = DATA.doneWhen && typeof DATA.doneWhen === "object" ? DATA.doneWhen : {};
+        const stages = creator.stages.map((stage, position) => {
+          const key = stage.key ?? `${creator.id}:${stage.id}`;
+          const record = entries && typeof entries === "object" && !Array.isArray(entries) ? entries[key] : null;
+          const entry = record && typeof record === "object" ? record : {};
+          const raw = PROGRESS_STATES.includes(entry.state) ? entry.state : "pending";
+          const stale = entry.stale === true && (raw === "done" || raw === "skipped");
+          const state = stale ? "stale" : raw === "running" ? "active" : raw === "done" ? "done" : raw === "blocked" ? "blocked" : raw === "skipped" ? "skipped" : "upcoming";
+          const note = typeof entry.note === "string" ? entry.note.trim() : "";
+          const attempt = Number.isFinite(entry.attempt) && entry.attempt > 0 ? Math.trunc(entry.attempt) : 0;
+          const directive = typeof stage.directive === "string" ? stage.directive : "";
+          const phase = stage.phase ?? "";
+          return {
+            index: position + 1,
+            key,
+            id: stage.id,
+            phase,
+            phaseLabel: DATA.phases.find((item) => item.id === phase)?.label ?? phase,
+            tone: phase,
+            label: String(phase).toUpperCase(),
+            command: "",
+            title: stage.title ?? "",
+            summary: "",
+            detail: directive,
+            directive,
+            doneWhen: doneWhenMap[key] ?? "",
+            skills: Array.isArray(stage.skills) ? [...stage.skills] : [],
+            state,
+            stale,
+            note,
+            meta: note !== "" ? note : directive,
+            attempt,
+            attemptLabel: attempt > 1 ? `ATTEMPT ${attempt}` : "",
+            statusText: state === "done" ? "Done" : state === "active" ? "Running" : state === "blocked" ? "Blocked" : state === "stale" ? "Recheck" : state === "skipped" ? "Skipped" : state === "ready" ? "Start here" : "Pending",
+            isNext: false
+          };
+        });
+        const total = stages.length;
+        const doneCount = stages.filter((stage) => stage.state === "done" || stage.state === "skipped").length;
+        const complete = total > 0 && doneCount === total;
+        const active = stages.find((stage) => stage.state === "active") ?? null;
+        const blocked = stages.find((stage) => stage.state === "blocked") ?? null;
+        const staleStage = stages.find((stage) => stage.state === "stale") ?? null;
+        const status = complete ? "complete" : active ? "running" : blocked ? "blocked" : staleStage ? "stale" : doneCount > 0 ? "progress" : "ready";
+        const next = stages.find((stage) => stage.state === "upcoming") ?? null;
+        if (next && (status === "ready" || status === "progress" || status === "running")) {
+          next.isNext = true;
+          if (status === "ready") {
+            next.statusText = "Start here";
+          } else {
+            next.statusText = "Up next";
+          }
+        }
+        const current = status === "running" ? active : status === "blocked" ? blocked : status === "stale" ? staleStage : next;
+        const stepOf = current ? `Stage ${current.index} of ${total}` : "";
+        const segments = stages.map((stage) => ({
+          key: stage.key,
+          id: stage.id,
+          tone: stage.tone,
+          state: stage.state === "done" || stage.state === "skipped" ? "done" : stage.state === "active" ? "active" : stage.state === "blocked" ? "blocked" : stage.state === "stale" ? "stale" : stage.state === "ready" || stage.isNext ? "next" : "upcoming"
+        }));
+        let kicker = "Route · Idea → Branch";
+        let badge = "Ready";
+        let heading = "Start with a rough idea.";
+        let detail = "Seven stages. Brainstorm the design before any code, then plan, isolate, test-drive, verify, review, and finish.";
+        let signal = "Next · Brainstorm the design";
+        let signalKind = "ready";
+        let footer = SUPERPOWERS_FOOTERS.ready;
+        if (status === "complete") {
+          kicker = "Route · Complete";
+          badge = "Complete";
+          heading = "Branch finished.";
+          detail = "Seven of seven stages reported. Merge, PR, or hand off.";
+          signal = "Route closed";
+          signalKind = "done";
+          footer = SUPERPOWERS_FOOTERS.complete;
+        } else if (status === "running" && active) {
+          kicker = "Route · In progress";
+          badge = "In progress";
+          heading = active.title;
+          detail = `Stage ${active.index} of ${total} · ${doneCount} done`;
+          signal = `Running · ${active.title}`;
+          signalKind = "run";
+          footer = SUPERPOWERS_FOOTERS.running;
+        } else if (status === "blocked" && blocked) {
+          kicker = "Route · Blocked";
+          badge = "Blocked";
+          heading = `Blocked at stage ${blocked.index}.`;
+          detail = `${stepOf} · ${blocked.title} reported a blocker. Clear it, then retry the stage.`;
+          signal = `Blocked · ${blocked.title}`;
+          signalKind = "blocked";
+          footer = SUPERPOWERS_FOOTERS.running;
+        } else if (status === "stale" && staleStage) {
+          kicker = "Route · Needs recheck";
+          badge = "Recheck needed";
+          heading = "One stage needs a recheck.";
+          detail = `${stepOf} · ${staleStage.title} was marked stale. Rerun it before the route moves on.`;
+          signal = `Recheck · ${staleStage.title}`;
+          signalKind = "stale";
+          footer = SUPERPOWERS_FOOTERS.running;
+        } else if (status === "progress" && current) {
+          kicker = "Route · In progress";
+          badge = "In progress";
+          heading = "Keep the route moving.";
+          detail = `${stepOf} · ${current.title} is next. The earlier stages are already on record.`;
+          signal = `Next · ${current.title}`;
+          signalKind = "ready";
+          footer = SUPERPOWERS_FOOTERS.running;
+        }
+        const events = Array.isArray(snapshot?.run?.events) ? snapshot.run.events : [];
+        const latestSeq = {};
+        for (const event of events) {
+          if (!event || typeof event.seq !== "number" || typeof event.stage !== "string") continue;
+          if (!(event.stage in latestSeq) || event.seq > latestSeq[event.stage]) latestSeq[event.stage] = event.seq;
+        }
+        const staleKeys = new Set(stages.filter((stage) => stage.stale).map((stage) => stage.key));
+        const stageByKey = new Map(stages.map((stage) => [stage.key, stage]));
+        const receipts = events
+          .flatMap((event) => {
+            if (!event || typeof event.seq !== "number") return [];
+            const stage = stageByKey.get(event.stage);
+            if (stage === undefined) return [];
+            const note = typeof event.note === "string" ? event.note : "";
+            return [{
+              key: String(event.seq),
+              seq: event.seq,
+              phase: stage.phase,
+              label: stage.label,
+              title: stage.title,
+              state: event.state === "running" ? "running" : event.state === "done" ? "done" : event.state === "skipped" ? "skipped" : "blocked",
+              note,
+              displayTime: formatReceiptTime(event.at),
+              attempt: Number.isInteger(event.attempt) && event.attempt > 0 ? event.attempt : 0,
+              stale: staleKeys.has(event.stage) && latestSeq[event.stage] === event.seq
+            }];
+          })
+          .sort((a, b) => b.seq - a.seq);
+        return {
+          creator: {
+            id: creator.id,
+            name: creator.name,
+            initials: creator.initials ?? "SP",
+            kind: creator.kind ?? "",
+            tagline: creator.tagline ?? ""
+          },
+          status,
+          state: status,
+          kicker,
+          badge,
+          heading,
+          detail,
+          signal,
+          signalKind,
+          countLabel: `${doneCount} / ${total} done`,
+          footer,
+          stages,
+          segments,
+          skills: buildSuperpowersSkillLibrary(),
+          receipts,
+          activeKey: current?.key ?? null
+        };
+      }
+
+      function SpFooter({ text }) {
+        return h("footer", { className: "sp-footer" }, h("span", { className: "sp-info", "aria-hidden": true }, "i"), h("span", null, text));
+      }
+
+      function SpSummary({ model }) {
+        return h("section", { className: "sp-summary", "data-state": model.state, "aria-label": "Superpowers route status" },
+          h("div", { className: "sp-s-top" }, h("span", { className: "sp-kicker" }, model.kicker), h("span", { className: "sp-badge" }, model.badge)),
+          h("h2", { className: "sp-heading" }, model.heading),
+          h("p", { className: "sp-detail" }, model.detail),
+          model.segments.length > 0
+            ? h("div", { className: "sp-progress", "aria-hidden": true },
+                model.segments.map((seg) => h("span", { key: seg.key, className: `is-${seg.state}`, style: { "--seg": ADDY_PHASE_COLORS[seg.tone] ?? SUPERPOWERS_ACCENT } }))
+              )
+            : null,
+          h("div", { className: "sp-s-foot" },
+            h("span", { className: "sp-signal", "data-kind": model.signalKind }, h("i", { "aria-hidden": true }), h("span", null, model.signal)),
+            h("span", { className: "sp-count" }, model.countLabel)
+          )
+        );
+      }
+
+      function SpStep({ stage }) {
+        const expanded = stage.state === "active" || stage.state === "blocked" || stage.state === "stale";
+        return h("li", { className: "sp-step", "data-tone": stage.tone, "data-state": stage.state },
+          h("div", { className: "sp-rail", "aria-hidden": true },
+            h("span", { className: "sp-mark" },
+              h("svg", { className: "sp-check", viewBox: "0 0 12 12", fill: "none", "aria-hidden": true }, h("path", { d: "M2.5 6.2 5 8.6l4.5-5", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })),
+              h("span", { className: "sp-num" }, String(stage.index).padStart(2, "0"))
+            )
+          ),
+          h("div", { className: "sp-card" },
+            h("div", { className: "sp-top" },
+              h("span", { className: "sp-label" }, stage.label),
+              h("span", { className: "sp-state" },
+                stage.attemptLabel ? h("span", { className: "sp-attempt" }, stage.attemptLabel) : null,
+                h("span", { className: "sp-status" }, stage.statusText)
+              )
+            ),
+            h("h3", { className: "sp-title" }, stage.title),
+            h("p", { className: "sp-meta" }, stage.meta),
+            expanded
+              ? h("div", { className: "sp-more" },
+                  stage.detail ? h("p", { className: "sp-detail-line" }, stage.detail) : null,
+                  stage.doneWhen
+                    ? h("div", { className: "sp-done" }, h("span", { className: "sp-done-label" }, "DONE WHEN"), h("p", null, stage.doneWhen))
+                    : null,
+                  stage.skills.length > 0
+                    ? h("div", { className: "sp-skills" }, h("span", { className: "sp-skills-label" }, "SKILLS"),
+                        stage.skills.map((skill) => h("code", { key: skill, className: "sp-skill" }, skill)))
+                    : null
+                )
+              : null
+          )
+        );
+      }
+
+      function SpSkillsView({ skills }) {
+        return h("div", { className: "sp-library" },
+          h("p", { className: "sp-library-note" }, `${skills.total} skills · ${skills.counts.route} route · ${skills.counts.reserve} reserve`),
+          skills.groups.map((group) => h("section", { key: group.id, className: "sp-group", "data-group": group.id, "aria-label": `${group.name} skills` },
+            h("div", { className: "sp-group-head" },
+              h("span", { className: "sp-group-name" }, group.name),
+              h("span", { className: "sp-group-count" }, String(group.skills.length)),
+              h("span", { className: "sp-group-note" }, group.note)
+            ),
+            h("ul", { className: "sp-skill-list" },
+              group.skills.map((skill) => h("li", { key: skill.id, className: "sp-skill-row", "data-role": skill.role },
+                h("span", { className: "sp-skill-name" }, skill.name),
+                h("span", { className: "sp-skill-tag" }, skill.tag)
+              ))
+            )
+          ))
+        );
+      }
+
+      function SpHistory({ model }) {
+        if (model.receipts.length === 0) {
+          return h("div", { className: "sp-empty" },
+            h("strong", null, "No checkpoints recorded yet."),
+            h("span", null, "When the agent reports a stage, its note and time appear here.")
+          );
+        }
+        const labels = { running: "In progress", done: "Done", skipped: "Skipped", blocked: "Blocked" };
+        return h("ol", { className: "sp-receipts", "aria-label": "Superpowers route receipts" },
+          model.receipts.map((receipt) => h("li", { key: receipt.key, className: `sp-receipt is-${receipt.state}${receipt.stale ? " is-stale" : ""}`, style: { "--phase": ADDY_PHASE_COLORS[receipt.phase] ?? SUPERPOWERS_ACCENT } },
+            h("div", { className: "sp-receipt-top" },
+              h("span", { className: "sp-receipt-phase" }, receipt.label),
+              h("span", { className: "sp-receipt-time" }, receipt.displayTime || "Time not recorded")
+            ),
+            h("div", { className: "sp-receipt-title-row" },
+              h("h3", { className: "sp-receipt-title" }, receipt.title),
+              h("span", { className: "sp-receipt-tags" },
+                receipt.attempt > 1 ? h("span", { className: "sp-attempt" }, `Attempt ${receipt.attempt}`) : null,
+                h("span", { className: `sp-receipt-state is-${receipt.state}` }, receipt.stale ? "Needs recheck" : labels[receipt.state] ?? receipt.state)
+              )
+            ),
+            receipt.note !== "" ? h("p", { className: "sp-receipt-note" }, receipt.note) : null
+          ))
+        );
+      }
+
+      function SuperpowersDeck(props) {
+        const { sessionId, readPathway, closeSuperpowersDeck } = props;
+        const [snapshot, setSnapshot] = useState(null);
+        const [loading, setLoading] = useState(true);
+        const [error, setError] = useState(null);
+        const [tab, setTab] = useState("route");
+        const alive = useRef(true);
+        const requests = useRef(0);
+        const readRef = useRef(readPathway);
+        readRef.current = readPathway;
+
+        const fetchSnapshot = useCallback(async ({ silent = false } = {}) => {
+          const ticket = ++requests.current;
+          if (!silent) setLoading(true);
+          try {
+            const next = await readRef.current();
+            if (!alive.current || ticket !== requests.current) return;
+            setSnapshot(next);
+            setError(null);
+          } catch (cause) {
+            if (!alive.current || ticket !== requests.current) return;
+            setError(errorText(cause));
+          } finally {
+            if (alive.current && ticket === requests.current && !silent) setLoading(false);
+          }
+        }, []);
+
+        useEffect(() => {
+          alive.current = true;
+          fetchSnapshot();
+          return () => { alive.current = false; };
+        }, [fetchSnapshot, sessionId]);
+
+        useEffect(() => {
+          const tick = () => {
+            if (document.visibilityState === "visible") fetchSnapshot({ silent: true });
+          };
+          const timer = setInterval(tick, 2000);
+          window.addEventListener("focus", tick);
+          return () => {
+            clearInterval(timer);
+            window.removeEventListener("focus", tick);
+          };
+        }, [fetchSnapshot]);
+
+        const model = buildSuperpowersDeck(snapshot);
+        const creator = model?.creator ?? CREATOR_BY_ID.get("superpowers");
+        const tabs = [["route", "Route"], ["skills", "Skills"], ["history", "History"]];
+
+        function renderBody() {
+          if (loading && !snapshot) return h("div", { className: "sp-loading" }, "Loading Superpowers deck…");
+          if (error && !snapshot) {
+            return h("div", { className: "sp-empty", role: "alert" },
+              h("strong", null, "Could not load the deck"),
+              h("span", null, error),
+              h(RetryButton, { onRetry: () => fetchSnapshot(), className: "sp-retry" })
+            );
+          }
+          if (!model) {
+            return h("div", { className: "sp-empty" },
+              h("strong", null, "Superpowers is not on this pathway"),
+              h("span", null, "Choose Superpowers in the Pathway menu to open a deck for this session."),
+              h("button", { type: "button", className: "sp-retry", onClick: closeSuperpowersDeck }, "Close tab")
+            );
+          }
+          if (tab === "skills") {
+            return h(React.Fragment, null,
+              h("div", { className: "sp-library-head" },
+                h("span", { className: "sp-kicker" }, "Skills · Discipline library"),
+                h("h2", { className: "sp-heading-sm" }, "Fifteen skills, two in reserve."),
+                h("p", { className: "sp-detail" }, "Route skills carry a stage. Reserve skills shape the workflow itself when it stalls.")
+              ),
+              h(SpSkillsView, { skills: model.skills }),
+              h(SpFooter, { text: "Every stage names the skills that carry it. Reserve skills stay off the route on purpose." })
+            );
+          }
+          if (tab === "history") {
+            return h(React.Fragment, null,
+              h(SpHistory, { model }),
+              h(SpFooter, { text: "Receipts are chronological agent-reported checkpoints, including re-runs. Times come from this session." })
+            );
+          }
+          return h(React.Fragment, null,
+            h(SpSummary, { model }),
+            h("ol", { className: "sp-route", "aria-label": "Superpowers route stages" },
+              model.stages.map((stage) => h(SpStep, { key: stage.key, stage }))
+            ),
+            h(SpFooter, { text: model.footer })
+          );
+        }
+
+        return h("div", { className: "dsh-superpowers-deck" },
+          h("div", { className: "sp-shell" },
+            h("header", { className: "sp-head" },
+              h("div", { className: "sp-brand", "aria-hidden": true }, creator?.initials ?? "SP"),
+              h("div", { className: "sp-identity" },
+                h("div", { className: "sp-eyebrow" }, "SUPERPOWERS · DISCIPLINED DELIVERY"),
+                h("h1", { className: "sp-title-main" }, "Superpowers")
+              ),
+              h("button", { type: "button", className: "sp-close", "aria-label": "Close Superpowers deck", title: "Close Superpowers deck", onClick: closeSuperpowersDeck }, h(CloseIcon, { size: 16 }))
+            ),
+            h("p", { className: "sp-subtitle" }, creator?.tagline ?? "Brainstorm, plan, isolate, test-drive, review, finish."),
+            h("div", { className: "sp-tabs", "data-active": tab, role: "tablist", "aria-label": "Superpowers views" },
+              tabs.map(([id, label]) => h("button", {
+                key: id, type: "button", role: "tab", "aria-selected": tab === id,
+                "aria-label": label, id: `sp-tab-${id}`, "aria-controls": "sp-panel",
+                className: `sp-tab sp-tab-${id}`, onClick: () => setTab(id)
+              }, label))
+            ),
+            h("div", { className: "sp-body", id: "sp-panel", role: "tabpanel", "aria-labelledby": `sp-tab-${tab}` },
+              error && snapshot ? h("div", { className: "sp-inline-error", role: "alert" }, "Could not refresh. Showing the last report.") : null,
+              renderBody()
+            )
+          )
+        );
+      }
+
       const CSS = `
 .dsh-pathway-picker-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -3207,6 +3655,155 @@
 @media (prefers-reduced-motion: reduce) {
   .addy-summary, .addy-stage-card, .addy-stage-head { transition: none; }
 }
+
+.dsh-superpowers-deck {
+  --color-sp: #a371f7; --color-plan: #a499c4; --color-build: #7cb2a6; --color-review: #c395a9; --color-success: #85ad92;
+  --color-ink: #e8edf3; --color-ink-muted: #99a3b0; --color-ink-faint: #6c7684;
+  --color-panel: #111419; --color-panel-raised: #161a21; --color-ground: #0a0c10;
+  --color-border: #242b35; --color-border-strong: #323b48;
+  --radius-full: 999px; --radius-md: 12px; --radius-sm: 8px;
+  --font-sans: var(--dsw-font-family, "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif);
+  --font-mono: ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, monospace;
+  --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700;
+  --tracking-wide: .08em; --tracking-wider: .12em;
+  --text-2xs: 10px; --text-xs: 11px; --text-sm: 12px;
+  height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 12px; line-height: 1.5; text-align: left; -webkit-font-smoothing: antialiased;
+}
+.dsh-superpowers-deck *, .dsh-superpowers-deck *::before, .dsh-superpowers-deck *::after { box-sizing: border-box; }
+.dsh-superpowers-deck button { font-family: inherit; }
+.dsh-superpowers-deck button:focus-visible { outline: 2px solid var(--color-sp); outline-offset: 2px; }
+.sp-shell { width: 100%; max-width: 460px; min-height: 100%; margin: 0 auto; padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+.sp-head { display: flex; align-items: flex-start; gap: 11px; }
+.sp-brand { width: 38px; height: 38px; flex: none; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(145deg, color-mix(in srgb, var(--color-sp) 86%, #fff), color-mix(in srgb, var(--color-sp) 58%, var(--color-panel))); border: 1px solid color-mix(in srgb, var(--color-sp) 58%, var(--color-border)); color: #170F26; font: var(--font-weight-bold) 13px/1 var(--font-sans); letter-spacing: .01em; box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.sp-identity { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sp-eyebrow { font: var(--font-weight-semibold) 9px/1.2 var(--font-mono); letter-spacing: .19em; text-transform: uppercase; color: var(--color-sp); }
+.sp-title-main { margin: 0; font: var(--font-weight-semibold) 20px/1.1 var(--font-sans); letter-spacing: -.015em; color: var(--color-ink); }
+.sp-close { appearance: none; background: transparent; border: 0; color: var(--color-ink-faint); width: 24px; height: 24px; margin: -2px -4px 0 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 6px; }
+.sp-close:hover { color: var(--color-ink); }
+.sp-subtitle { margin: 0; color: var(--color-ink-muted); font: var(--font-weight-regular) 12px/1.5 var(--font-sans); }
+.sp-tabs { display: flex; align-items: center; gap: 24px; width: 100%; border-bottom: 1px solid var(--color-border); }
+.sp-tab { appearance: none; border: 0; background: transparent; padding: 0 0 11px; position: relative; color: var(--color-ink-muted); font: var(--font-weight-medium) var(--text-sm)/1 var(--font-sans); cursor: pointer; }
+.sp-tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--color-sp); opacity: 0; }
+.sp-tabs[data-active="route"] .sp-tab-route, .sp-tabs[data-active="skills"] .sp-tab-skills, .sp-tabs[data-active="history"] .sp-tab-history { color: var(--color-ink); }
+.sp-tabs[data-active="route"] .sp-tab-route::after, .sp-tabs[data-active="skills"] .sp-tab-skills::after, .sp-tabs[data-active="history"] .sp-tab-history::after { opacity: 1; }
+.sp-body { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.sp-loading { padding: 36px 12px; text-align: center; color: #8b96a5; font-size: 11px; }
+.sp-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; border: 1px dashed #2a3340; border-radius: 12px; background: var(--color-panel); color: var(--color-ink-muted); font-size: 12px; text-align: center; }
+.sp-empty p { margin: 0; }
+.sp-retry { appearance: none; border: 1px solid #2f3947; background: var(--color-panel-raised); color: var(--color-ink); border-radius: 8px; padding: 6px 12px; font: 500 11px/1.4 var(--font-sans); cursor: pointer; }
+.sp-retry:hover { border-color: #3a4656; }
+.sp-inline-error { padding: 8px 11px; border: 1px solid #5a3c33; border-radius: 8px; background: #241815; color: #d78072; font-size: 11px; line-height: 1.4; }
+.sp-summary { position: relative; padding: 15px 16px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--color-sp) 27%, var(--color-border)); background: linear-gradient(160deg, color-mix(in srgb, var(--color-sp) 8%, var(--color-panel-raised)) 0%, var(--color-panel) 56%, var(--color-panel) 100%); display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+.sp-summary::after { content: ""; position: absolute; right: -32px; top: -44px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--color-sp) 14%, transparent), transparent 68%); pointer-events: none; }
+.sp-summary > * { position: relative; z-index: 1; }
+.sp-summary[data-state="complete"] { border-color: color-mix(in srgb, var(--color-success) 30%, var(--color-border)); background: linear-gradient(160deg, color-mix(in srgb, var(--color-success) 7%, var(--color-panel-raised)) 0%, var(--color-panel) 58%, var(--color-panel) 100%); }
+.sp-summary[data-state="complete"]::after { background: radial-gradient(circle, color-mix(in srgb, var(--color-success) 13%, transparent), transparent 68%); }
+.sp-summary[data-state="blocked"] { border-color: color-mix(in srgb, #d78072 34%, var(--color-border)); background: linear-gradient(160deg, color-mix(in srgb, #d78072 8%, var(--color-panel-raised)) 0%, var(--color-panel) 58%, var(--color-panel) 100%); }
+.sp-summary[data-state="blocked"]::after { background: radial-gradient(circle, color-mix(in srgb, #d78072 13%, transparent), transparent 68%); }
+.sp-summary[data-state="stale"] { border-color: color-mix(in srgb, #c7aa70 34%, var(--color-border)); background: linear-gradient(160deg, color-mix(in srgb, #c7aa70 8%, var(--color-panel-raised)) 0%, var(--color-panel) 58%, var(--color-panel) 100%); }
+.sp-summary[data-state="stale"]::after { background: radial-gradient(circle, color-mix(in srgb, #c7aa70 13%, transparent), transparent 68%); }
+.sp-s-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sp-kicker { font: var(--font-weight-semibold) 9px/1.25 var(--font-mono); letter-spacing: .12em; color: var(--color-sp); text-transform: uppercase; }
+.sp-badge { font: var(--font-weight-semibold) 9px/1 var(--font-mono); letter-spacing: .08em; padding: 4px 7px; border-radius: var(--radius-full); color: var(--color-sp); border: 1px solid color-mix(in srgb, var(--color-sp) 38%, transparent); background: color-mix(in srgb, var(--color-sp) 9%, transparent); white-space: nowrap; }
+.sp-summary[data-state="complete"] .sp-badge { color: var(--color-success); border-color: color-mix(in srgb, var(--color-success) 40%, transparent); background: color-mix(in srgb, var(--color-success) 9%, transparent); }
+.sp-summary[data-state="blocked"] .sp-badge { color: #d78072; border-color: color-mix(in srgb, #d78072 40%, transparent); background: color-mix(in srgb, #d78072 9%, transparent); }
+.sp-summary[data-state="stale"] .sp-badge { color: #c7aa70; border-color: color-mix(in srgb, #c7aa70 40%, transparent); background: color-mix(in srgb, #c7aa70 9%, transparent); }
+.sp-heading { margin: 0; font: var(--font-weight-semibold) 19px/1.25 var(--font-sans); letter-spacing: -.012em; color: var(--color-ink); }
+.sp-heading-sm { margin: 0; font: var(--font-weight-semibold) 16px/1.3 var(--font-sans); letter-spacing: -.01em; color: var(--color-ink); }
+.sp-detail { margin: 0; max-width: 372px; font: var(--font-weight-regular) 12px/1.55 var(--font-sans); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.sp-progress { display: flex; gap: 5px; margin-top: 3px; }
+.sp-progress span { height: 4px; flex: 1; border-radius: var(--radius-full); background: var(--color-border); }
+.sp-progress .is-done { background: var(--seg); }
+.sp-progress .is-active { background: linear-gradient(90deg, var(--seg) 0 58%, var(--color-border) 58% 100%); }
+.sp-progress .is-next { background: color-mix(in srgb, var(--seg) 28%, var(--color-ground)); }
+.sp-progress .is-blocked { background: #d78072; }
+.sp-progress .is-stale { background: #c7aa70; }
+.sp-s-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 1px; }
+.sp-signal { --sig: var(--color-sp); display: inline-flex; align-items: center; gap: 6px; font: var(--font-weight-medium) 9px/1.2 var(--font-mono); letter-spacing: .055em; color: var(--sig); text-transform: uppercase; }
+.sp-signal i { width: 5px; height: 5px; border-radius: 50%; background: var(--sig); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sig) 14%, transparent); }
+.sp-signal[data-kind="ready"] { --sig: var(--color-sp); }
+.sp-signal[data-kind="run"] { --sig: var(--color-build); }
+.sp-signal[data-kind="done"] { --sig: var(--color-success); }
+.sp-signal[data-kind="blocked"] { --sig: #d78072; }
+.sp-signal[data-kind="stale"] { --sig: #c7aa70; }
+.sp-count { font: var(--font-weight-medium) 9px/1.2 var(--font-mono); letter-spacing: .055em; color: var(--color-ink-faint); }
+.sp-route { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sp-step { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; position: relative; }
+.sp-step:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 30px; bottom: -2px; width: 1px; background: var(--color-border); }
+.sp-rail { display: flex; justify-content: center; padding-top: 12px; }
+.sp-mark { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--color-panel-raised); border: 1px solid var(--color-border-strong); color: var(--color-ink-faint); position: relative; z-index: 1; }
+.sp-num { font: var(--font-weight-semibold) 9px/1 var(--font-mono); }
+.sp-check { display: none; width: 12px; height: 12px; }
+.sp-step[data-state="done"] .sp-mark, .sp-step[data-state="skipped"] .sp-mark { background: color-mix(in srgb, var(--color-success) 16%, var(--color-panel)); border-color: color-mix(in srgb, var(--color-success) 44%, var(--color-border)); color: var(--color-success); }
+.sp-step[data-state="done"] .sp-check { display: block; }
+.sp-step[data-state="done"] .sp-num, .sp-step[data-state="skipped"] .sp-num { display: none; }
+.sp-step[data-state="active"] .sp-mark { border-color: color-mix(in srgb, var(--color-sp) 52%, var(--color-border)); color: var(--color-sp); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-sp) 14%, transparent); }
+.sp-step[data-state="blocked"] .sp-mark { border-color: color-mix(in srgb, #d78072 52%, var(--color-border)); color: #d78072; }
+.sp-step[data-state="stale"] .sp-mark { border-color: color-mix(in srgb, #c7aa70 52%, var(--color-border)); color: #c7aa70; }
+.sp-step[data-state="ready"] .sp-mark { border-color: color-mix(in srgb, var(--color-sp) 44%, var(--color-border)); color: var(--color-sp); }
+.sp-card { padding: 11px 13px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-panel-raised); display: flex; flex-direction: column; gap: 5px; margin: 6px 0; }
+.sp-step[data-state="active"] .sp-card { border-color: color-mix(in srgb, var(--color-sp) 34%, var(--color-border)); }
+.sp-step[data-state="blocked"] .sp-card { border-color: color-mix(in srgb, #d78072 40%, var(--color-border)); background: color-mix(in srgb, #d78072 5%, var(--color-panel-raised)); }
+.sp-step[data-state="stale"] .sp-card { border-color: color-mix(in srgb, #c7aa70 40%, var(--color-border)); background: color-mix(in srgb, #c7aa70 5%, var(--color-panel-raised)); }
+.sp-step[data-tone="ship"][data-state="blocked"] .sp-card::before { content: ""; display: block; height: 3px; margin: -11px -13px 8px; border-radius: var(--radius-md) var(--radius-md) 0 0; background: #d78072; }
+.sp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sp-label { font: var(--font-weight-semibold) 8px/1.4 var(--font-mono); letter-spacing: var(--tracking-wider); color: var(--color-ink-faint); }
+.sp-state { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.sp-attempt { font: var(--font-weight-semibold) 8px/1.2 var(--font-mono); letter-spacing: .06em; padding: 2px 5px; border-radius: 4px; color: #c7aa70; border: 1px solid color-mix(in srgb, #c7aa70 34%, transparent); }
+.sp-status { font: var(--font-weight-medium) 9px/1.2 var(--font-mono); letter-spacing: .05em; color: var(--color-ink-faint); text-transform: uppercase; }
+.sp-step[data-state="done"] .sp-status { color: var(--color-success); }
+.sp-step[data-state="active"] .sp-status { color: var(--color-sp); }
+.sp-step[data-state="ready"] .sp-status { color: var(--color-sp); }
+.sp-step[data-state="blocked"] .sp-status { color: #d78072; }
+.sp-step[data-state="stale"] .sp-status { color: #c7aa70; }
+.sp-title { margin: 0; font: var(--font-weight-semibold) 13px/1.35 var(--font-sans); color: var(--color-ink); }
+.sp-meta { margin: 0; font: var(--font-weight-regular) var(--text-xs)/1.5 var(--font-sans); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.sp-more { display: flex; flex-direction: column; gap: 8px; margin-top: 5px; padding-top: 9px; border-top: 1px solid var(--color-border); }
+.sp-detail-line { margin: 0; font: var(--font-weight-regular) var(--text-xs)/1.5 var(--font-sans); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.sp-done { display: flex; flex-direction: column; gap: 3px; }
+.sp-done-label, .sp-skills-label { font: var(--font-weight-semibold) 8px/1.4 var(--font-mono); letter-spacing: var(--tracking-wider); color: var(--color-ink-faint); }
+.sp-done p { margin: 0; font: var(--font-weight-regular) var(--text-xs)/1.5 var(--font-sans); color: var(--color-ink); overflow-wrap: anywhere; }
+.sp-skills { display: flex; flex-direction: column; gap: 4px; }
+.sp-skill { font: 500 10px/1.4 var(--font-mono); color: var(--color-sp); overflow-wrap: anywhere; }
+.sp-skill + .sp-skill::before { content: "·"; margin-right: 5px; color: var(--color-ink-faint); }
+.sp-footer { display: flex; align-items: flex-start; gap: 6px; padding-top: 10px; border-top: 1px solid var(--color-border); color: var(--color-ink-faint); font: var(--font-weight-regular) 10px/1.5 var(--font-sans); }
+.sp-info { flex: none; width: 12px; height: 12px; margin-top: 1px; border-radius: 50%; border: 1px solid var(--color-border-strong); display: grid; place-items: center; font: var(--font-weight-semibold) 8px/1 var(--font-mono); font-style: normal; }
+.sp-library { display: flex; flex-direction: column; gap: 10px; }
+.sp-library-note { margin: 0; font: var(--font-weight-medium) 9px/1.3 var(--font-mono); letter-spacing: .05em; color: var(--color-ink-faint); text-transform: uppercase; }
+.sp-library-head { display: flex; flex-direction: column; gap: 6px; }
+.sp-group { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-panel-raised); padding: 11px 13px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sp-group-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.sp-group-name { font: var(--font-weight-semibold) 12px/1.3 var(--font-sans); color: var(--color-ink); }
+.sp-group-count { font: var(--font-weight-semibold) 9px/1 var(--font-mono); padding: 2px 5px; border-radius: var(--radius-full); color: var(--color-sp); border: 1px solid color-mix(in srgb, var(--color-sp) 34%, transparent); }
+.sp-group-note { flex-basis: 100%; font: var(--font-weight-regular) var(--text-xs)/1.4 var(--font-sans); color: var(--color-ink-faint); }
+.sp-skill-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sp-skill-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sp-skill-name { font: var(--font-weight-regular) var(--text-sm)/1.4 var(--font-sans); color: var(--color-ink); overflow-wrap: anywhere; }
+.sp-skill-tag { flex: none; font: var(--font-weight-semibold) 8px/1.2 var(--font-mono); letter-spacing: .07em; color: var(--color-ink-faint); }
+.sp-skill-row[data-role="route"] .sp-skill-tag { color: var(--color-sp); }
+.sp-receipts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.sp-receipt { --phase: var(--color-sp); padding: 11px 13px 12px; border: 1px solid var(--color-border); border-left: 3px solid var(--phase); border-radius: var(--radius-sm); background: var(--color-panel-raised); display: flex; flex-direction: column; gap: 5px; }
+.sp-receipt.is-blocked { border-left-color: #d78072; }
+.sp-receipt.is-stale { border-left-color: #c7aa70; }
+.sp-receipt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sp-receipt-phase { font: var(--font-weight-semibold) 8px/1.4 var(--font-mono); letter-spacing: var(--tracking-wider); color: var(--phase); }
+.sp-receipt-time { font: var(--font-weight-regular) 10px/1.4 var(--font-mono); color: var(--color-ink-faint); }
+.sp-receipt-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sp-receipt-title { margin: 0; font: var(--font-weight-semibold) 12px/1.35 var(--font-sans); color: var(--color-ink); }
+.sp-receipt-tags { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.sp-receipt-state { font: var(--font-weight-medium) 9px/1.2 var(--font-mono); letter-spacing: .05em; color: var(--color-ink-faint); text-transform: uppercase; }
+.sp-receipt-state.is-done { color: var(--color-success); }
+.sp-receipt-state.is-running { color: var(--color-build); }
+.sp-receipt-state.is-blocked { color: #d78072; }
+.sp-receipt-note { margin: 0; font: var(--font-weight-regular) var(--text-xs)/1.5 var(--font-sans); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .sp-shell { padding: 16px 12px 22px; }
+  .sp-card { padding: 10px 12px 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-summary, .sp-card { transition: none; }
+}
 `;
       const stylesheets = { "styles.css": { text: () => CSS } };
 
@@ -3273,6 +3870,23 @@
           if (wanted) openMattDeck(sessionId);
           else closeMattDeck(sessionId);
         };
+        const superpowersTabsFor = (sessionId) => {
+          const tabs = sidebarRight?.openTabs?.getSnapshot?.() ?? [];
+          return tabs.filter((tab) => tab.sessionId === sessionId && tab.kind === SUPERPOWERS_KIND);
+        };
+        const openSuperpowersDeck = (sessionId) => {
+          if (!sidebarRight || superpowersTabsFor(sessionId).length > 0) return;
+          sidebarRight.openTabIn(sessionId, SUPERPOWERS_KIND);
+        };
+        const closeSuperpowersDeck = (sessionId) => {
+          if (!sidebarRight) return;
+          for (const tab of superpowersTabsFor(sessionId)) sidebarRight.closeIn(sessionId, tab.tabId);
+        };
+        const syncSuperpowersDeck = (sessionId, wanted) => {
+          if (!sidebarRight) return;
+          if (wanted) openSuperpowersDeck(sessionId);
+          else closeSuperpowersDeck(sessionId);
+        };
         const injectProps = (sessionId) => ({
           sessionId,
           readPathway: async () => {
@@ -3295,7 +3909,10 @@
           syncPstackDeck: (wanted) => syncPstackDeck(sessionId, wanted),
           openMattDeck: () => openMattDeck(sessionId),
           closeMattDeck: () => closeMattDeck(sessionId),
-          syncMattDeck: (wanted) => syncMattDeck(sessionId, wanted)
+          syncMattDeck: (wanted) => syncMattDeck(sessionId, wanted),
+          openSuperpowersDeck: () => openSuperpowersDeck(sessionId),
+          closeSuperpowersDeck: () => closeSuperpowersDeck(sessionId),
+          syncSuperpowersDeck: (wanted) => syncSuperpowersDeck(sessionId, wanted)
         });
         ctx.inject(["sidebarRightTabs"], (scope) => {
           scope.effect(() => scope.sidebarRightTabs.register({
@@ -3336,6 +3953,19 @@
             }]
           }), "dsh-pathway.matt-deck-tab");
         });
+        ctx.inject(["sidebarRightTabs"], (scope) => {
+          scope.effect(() => scope.sidebarRightTabs.register({
+            id: SUPERPOWERS_KIND,
+            kind: SUPERPOWERS_KIND,
+            title: () => "Superpowers deck",
+            guide: [{
+              id: "open-superpowers",
+              order: 63,
+              title: () => "Superpowers delivery deck",
+              description: () => "Follow the Superpowers route: brainstorm, plan, isolate, test-drive, verify, review, and finish, with the full skill library beside it."
+            }]
+          }), "dsh-pathway.superpowers-deck-tab");
+        });
         ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
           name: "conversation.input.dock",
           id: "dsh-pathway-deck",
@@ -3357,6 +3987,11 @@
           key: MATT_KIND,
           inject: (sessionId) => injectProps(sessionId)
         }, MattDeck));
+        ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({
+          name: "sidebar.right.pane.tab",
+          key: SUPERPOWERS_KIND,
+          inject: (sessionId) => injectProps(sessionId)
+        }, SuperpowersDeck));
         ctx.slots.inject("conversation.input.left", () => ctx.slots.register({
           name: "conversation.input.left",
           id: "dsh-pathway-picker",
@@ -3388,7 +4023,7 @@
       exports.apply = apply;
       exports.inject = inject;
       exports.stylesheets = stylesheets;
-      exports.__model = { buildAddyDeck, parseAddyNote, getProgress, buildPstackDeck, buildMattDeck };
+      exports.__model = { buildAddyDeck, parseAddyNote, getProgress, buildPstackDeck, buildMattDeck, buildSuperpowersDeck };
       registeredStylesheets = module.exports.stylesheets;
       return module.exports;
     }
