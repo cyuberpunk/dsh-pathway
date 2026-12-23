@@ -1,0 +1,45 @@
+{
+  "name": "dsh-pathway",
+  "version": "0.3.0",
+  "description": "Pathway menu and playbook decks for DeepSeek Harness: choose or blend three creator workflows, inspect every stage, and track agent-reported progress.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./client": "./dist/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "pathway-data.mjs",
+    "pathway-pstack.mjs",
+    "pathway-pstack-data.mjs",
+    "pathway-run.mjs",
+    "pathway-state.mjs",
+    "dist/client.js",
+    "cordis.patch.yml",
+    "skills",
+    "vendor",
+    "client",
+    "scripts",
+    "README.md",
+    "NOTICE.md",
+    "NOTES.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  }
+}

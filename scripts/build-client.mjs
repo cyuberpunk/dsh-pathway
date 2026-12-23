@@ -1,0 +1,89 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ACTIVE_CREATORS, COMING_SOON_CREATORS, MATT_FIELD_GUIDE, PHASES, PHASE_BY_ID } from "../pathway-data.mjs";
+import { PSTACK_PLAYBOOKS } from "../pathway-pstack-data.mjs";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const template = readFileSync(join(root, "client", "index.js"), "utf8");
+const placeholder = "__PATHWAY_CLIENT_DATA__";
+if (template.split(placeholder).length !== 2) throw new Error("client template must contain exactly one data placeholder");
+
+function readPurpose(creatorId, skillId) {
+  const slug = skillId.slice(creatorId.length + 1);
+  const file = join(root, "vendor", creatorId, "skills", slug, "SKILL.md");
+  if (!existsSync(file)) return undefined;
+  const raw = readFileSync(file, "utf8");
+  const match = raw.match(/^description:\s*(.+)$/m);
+  if (!match) return undefined;
+  let text = match[1].trim().replace(/^(["'])(.*)\1$/, "$2");
+  text = text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text;
+  text = text.replace(/\s+/g, " ").trim();
+  return text.length > 240 ? `${text.slice(0, 237).trimEnd()}...` : text;
+}
+
+const skillPurposes = {};
+for (const creator of ACTIVE_CREATORS) {
+  for (const id of creator.stages.flatMap((stage) => stage.skills)) {
+    if (id in skillPurposes) continue;
+    skillPurposes[id] = readPurpose(creator.id, id) ?? id.slice(creator.id.length + 1).replaceAll("-", " ");
+  }
+}
+
+const pstackLogo = `data:image/png;base64,${readFileSync(join(root, "assets", "pstack-logo.png")).toString("base64")}`;
+const pstackPlaybooks = PSTACK_PLAYBOOKS.map(({ id, label, name, view, description, doneWhen, steps }) => ({
+  id, label, name, view, description, doneWhen,
+  steps: steps.map(({ id: stepId, label: stepLabel, title, doneWhen: stepDone, skills }) => ({
+    id: stepId, label: stepLabel, title, doneWhen: stepDone, skills: [...skills]
+  }))
+}));
+
+const data = {
+  pstackLogo,
+  pstackPlaybooks,
+  mattFieldGuide: {
+    branches: MATT_FIELD_GUIDE.branches.map(({ flow, command, when, returns, back }) => ({ flow, command, when, returns, back })),
+    anytime: [...MATT_FIELD_GUIDE.anytime]
+  },
+  phases: PHASES.map(({ id, label, hint }) => ({ id, label, hint })),
+  skillPurposes,
+  comingSoon: COMING_SOON_CREATORS.map((creator) => ({
+    id: creator.id,
+    name: creator.name,
+    shortName: creator.shortName,
+    initials: creator.initials,
+    kind: creator.kind,
+    tagline: creator.tagline
+  })),
+  creators: ACTIVE_CREATORS.map((creator) => ({
+    id: creator.id,
+    name: creator.name,
+    shortName: creator.shortName,
+    initials: creator.initials,
+    kind: creator.kind,
+    repo: creator.repo,
+    tagline: creator.tagline,
+    description: creator.description,
+    stages: creator.stages.map((stage) => ({
+      id: stage.id,
+      phase: stage.phase,
+      phaseLabel: PHASE_BY_ID.get(stage.phase).label,
+      command: stage.command,
+      title: stage.title,
+      directive: stage.directive,
+      doneWhen: stage.doneWhen,
+      skills: stage.skills,
+      ...(typeof stage.tone === "string" ? { tone: stage.tone } : {}),
+      ...(typeof stage.label === "string" ? { label: stage.label } : {}),
+      ...(typeof stage.summary === "string" ? { summary: stage.summary } : {}),
+      ...(typeof stage.detail === "string" ? { detail: stage.detail } : {}),
+      ...(typeof stage.input === "string" ? { input: stage.input } : {}),
+      ...(typeof stage.output === "string" ? { output: stage.output } : {}),
+      ...(typeof stage.pairs === "string" ? { pairs: stage.pairs } : {})
+    }))
+  }))
+};
+const literal = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+mkdirSync(join(root, "dist"), { recursive: true });
+writeFileSync(join(root, "dist", "client.js"), template.replace(placeholder, literal));
+console.log(`Built dist/client.js with ${data.creators.length} live creators, ${data.comingSoon.length} coming soon, ${Object.keys(skillPurposes).length} skill purposes, and ${data.pstackPlaybooks.length} PStack playbooks.`);
