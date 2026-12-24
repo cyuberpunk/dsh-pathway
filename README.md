@@ -168,15 +168,34 @@ Calling `checkpoint` on `pstack:prove` while `pstack:design` is still active is 
 
 ## Install
 
-Pathway is installed as a local DSH bundle linked to this checkout, so the workspace stays the source of truth. In the verified desktop profile the link is:
+Pathway ships as one package with all five bundles, 151 skills, five agent presets, and the prebuilt web client. No creator bundle needs a separate install.
 
-```text
-~/.dsh/profiles/desktop/node_modules/dsh-pathway -> <path to this checkout>
+```sh
+dsh plugin --profile web add @cyuberpunk/dsh-pathway
+# or, for the desktop app profile
+dsh plugin --profile desktop add @cyuberpunk/dsh-pathway
+```
+
+Restart DSH, or reload a desktop window that already runs the bundle, then open the Pathway picker beside the message box. The plugin adds five presets named `Pathway · Addy`, `Pathway · Superpowers`, `Pathway · Matt`, `Pathway · pstack`, and `Pathway · Emil`.
+
+To update or remove it:
+
+```sh
+dsh plugin --profile web update @cyuberpunk/dsh-pathway
+dsh plugin --profile web remove @cyuberpunk/dsh-pathway
+```
+
+The package requires DSH `^0.2.1-rc.5` and declares that range in `engines.dsh`.
+
+For local development, link the checkout instead of installing from the registry:
+
+```sh
+dsh plugin --profile desktop add @cyuberpunk/dsh-pathway@link:$PWD
 ```
 
 Requirements:
 
-- A DeepSeek Harness desktop build with local bundle support, right-sidebar tabs, and the `dsh-skill-filesystem` / Cordis service APIs used here.
+- A DeepSeek Harness build that supports bundle plugins, right-sidebar tabs, and the `dsh-skill-filesystem` and Cordis service APIs used here.
 - Node.js with the built-in `node:test` runner for development.
 - macOS is the verified environment for v0.5.
 
@@ -199,10 +218,10 @@ State lives in `~/.dsh/pathway/state.json` (or `$DSH_HOME/pathway/state.json`). 
 npm run build:client      # rebuild dist/client.js from client/index.js
 npm test                  # node --test tests/*.test.mjs
 node scripts/verify-native-gate.mjs [state.json]   # check a live store for native gate evidence
-node scripts/build.mjs    # regenerate bundled skills and cordis.patch.yml
+DSH_STANDARD_PRESET_PATCH=/path/to/standard.patch.yml node scripts/build.mjs   # regenerate bundled skills, presets, and cordis.patch.yml
 ```
 
-The test suite covers route shapes, guidance progression, evidence and stale marking, skip approval states, blocked attempt metadata, prompt rendering, shared-history persistence, the pstack proof ledger, and that the built client mounts.
+The test suite covers route shapes, guidance progression, evidence and stale marking, skip approval states, blocked attempt metadata, prompt rendering, shared-history persistence, the pstack proof ledger, the built client mounting, and the npm package manifest resolving its own scoped name.
 
 The v0.5 native gate was verified against a running DSH session with real `pathway` and `skill` calls, native Approve and Reject dialogs, and a reload, with screenshots and store snapshots kept in the verification worktree.
 

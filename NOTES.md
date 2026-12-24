@@ -9,3 +9,4 @@
 - Semua bundle memakai satu `events` per sesi di `pathway-guidance.mjs`. Tab History seragam untuk kelima bundle dengan filter bundle dan tipe event.
 - `pathway-run.mjs` masih dipakai oleh `pathway-pstack.mjs` untuk playbook pstack. `pathway-state.mjs` dihapus.
 - Uji baru ada di `tests/guidance.test.mjs`.
+- Rilis npm `@cyuberpunk/dsh-pathway@0.5.0`. Satu paket memuat kelima bundle, 151 skill, lima preset, dan `dist/client.js` siap pakai. `cordis.patch.yml` memakai nama paket scoped dan `engines.dsh: ^0.2.1-rc.5` agar lolos pemeriksaan kompatibilitas DSH.
