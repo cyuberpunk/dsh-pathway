@@ -4,6 +4,8 @@ Pathway turns five creator workflows (Addy Osmani, Superpowers, Matt Pocock, pst
 
 Version 0.5.0 replaces the v0.4 picker-and-decks UI with one guidance surface.
 
+![Pathway demo — pick a workflow, skip asks you first, later stages stay locked, one shared history](docs/shots/pathway-demo.gif)
+
 ## What it does
 
 - **One bundle at a time.** The Pathway picker is single-select. Picking another bundle starts its flow at stage 1 while the previous bundle keeps its progress. Picking an old bundle resumes its current stage.
