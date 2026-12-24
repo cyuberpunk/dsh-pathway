@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ACTIVE_CREATORS, COMING_SOON_CREATORS, DONE_WHEN, EMIL_SKILL_GROUPS, EMIL_SKILLS, MATT_FIELD_GUIDE, PHASES, PHASE_BY_ID, SUPERPOWERS_SKILLS } from "../pathway-data.mjs";
@@ -23,11 +23,24 @@ function readPurpose(creatorId, skillId) {
 }
 
 const skillPurposes = {};
+const skillLibrary = {};
 for (const creator of ACTIVE_CREATORS) {
-  for (const id of creator.stages.flatMap((stage) => stage.skills)) {
+  const routeIds = new Set(creator.stages.flatMap((stage) => stage.skills));
+  for (const id of routeIds) {
     if (id in skillPurposes) continue;
     skillPurposes[id] = readPurpose(creator.id, id) ?? id.slice(creator.id.length + 1).replaceAll("-", " ");
   }
+  const vendorDir = join(root, "vendor", creator.id, "skills");
+  const extras = existsSync(vendorDir)
+    ? readdirSync(vendorDir).map((slug) => `${creator.id}-${slug}`).filter((id) => !routeIds.has(id)).sort()
+    : [];
+  skillLibrary[creator.id] = {
+    total: routeIds.size + extras.length,
+    routeCount: routeIds.size,
+    extraCount: extras.length,
+    groups: creator.stages.map((stage) => ({ stageId: stage.id, title: stage.title, phase: stage.phase, skills: stage.skills.map((id) => ({ id, role: "route" })) })),
+    extras: extras.map((id) => ({ id, role: "extra" }))
+  };
 }
 
 const pstackLogo = `data:image/png;base64,${readFileSync(join(root, "assets", "pstack-logo.png")).toString("base64")}`;
@@ -51,6 +64,7 @@ const data = {
   doneWhen: { ...DONE_WHEN },
   phases: PHASES.map(({ id, label, hint }) => ({ id, label, hint })),
   skillPurposes,
+  skillLibrary,
   comingSoon: COMING_SOON_CREATORS.map((creator) => ({
     id: creator.id,
     name: creator.name,

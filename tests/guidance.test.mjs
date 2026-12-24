@@ -1,0 +1,173 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import vm from "node:vm";
+import {
+  ACTIVE_CREATORS,
+  CREATOR_IDS,
+  buildPathway,
+  buildPresetPersona,
+  normalizeCreatorIds,
+  renderPathwayPrompt
+} from "../pathway-data.mjs";
+import {
+  SkipApprovalRequired,
+  beginSkipRequest,
+  checkpointStage,
+  deriveBundle,
+  emptySession,
+  normalizeSession,
+  readStore,
+  recordBlockedAttempt,
+  resolveSkip,
+  selectBundle,
+  switchNote,
+  writeStore
+} from "../pathway-guidance.mjs";
+
+const root = new URL("..", import.meta.url).pathname;
+const valid = new Set(CREATOR_IDS);
+const at = (minute) => `2026-12-24T10:${String(minute).padStart(2, "0")}:00.000Z`;
+
+function start(bundle = "addy", now = at(0)) {
+  const session = selectBundle(emptySession(), bundle, { now, note: `Started ${bundle} at stage 1` });
+  return { session, route: buildPathway([bundle]) };
+}
+
+test("one bundle per session: multi-select is rejected and every route belongs to one creator", () => {
+  assert.deepEqual(normalizeCreatorIds(["matt"]), ["matt"]);
+  assert.deepEqual(normalizeCreatorIds([]), []);
+  assert.throws(() => normalizeCreatorIds(["matt", "emil"]), /one bundle at a time/);
+  assert.throws(() => normalizeCreatorIds(["nobody"]), /unknown creator/);
+  for (const creator of ACTIVE_CREATORS) {
+    const route = buildPathway([creator.id]);
+    assert.equal(route.id, creator.id);
+    assert.equal(route.blend, false);
+    assert.ok(route.stages.every((stage) => stage.owner === creator.id));
+  }
+  assert.match(buildPresetPersona("emil"), /one bundle at a time/);
+  assert.doesNotMatch(buildPresetPersona("emil"), /blend/);
+});
+
+test("a stage starts, needs evidence to finish, then unlocks the next stage", () => {
+  const { session, route } = start();
+  assert.equal(deriveBundle(route, session.events).currentStage.key, "addy:define");
+  const running = checkpointStage(session, route, "addy:define", "running", "", { now: at(1) });
+  assert.equal(deriveBundle(route, running.events).currentStage.state, "running");
+  assert.throws(() => checkpointStage(running, route, "addy:define", "done", "", { now: at(2) }), /requires a short note/);
+  const done = checkpointStage(running, route, "addy:define", "done", "problem note + 3 user reports", { now: at(2) });
+  const derived = deriveBundle(route, done.events);
+  assert.equal(derived.stages[0].state, "done");
+  assert.equal(derived.stages[0].note, "problem note + 3 user reports");
+  assert.equal(derived.currentStage.key, "addy:plan");
+  assert.equal(derived.currentStage.state, "pending");
+  assert.equal(derived.counts.resolved, 1);
+  assert.equal(derived.counts.total, route.stages.length);
+  assert.equal(derived.status, "progress");
+});
+
+test("later stages cannot be recorded or started before the active stage is done", () => {
+  const { session, route } = start();
+  assert.throws(() => checkpointStage(session, route, "addy:build", "running", "", { now: at(1) }), /is locked until/);
+  assert.throws(() => checkpointStage(session, route, "addy:build", "done", "skipped ahead", { now: at(1) }), /is locked until/);
+  assert.throws(() => checkpointStage(session, route, "addy:define", "done", "never started", { now: at(1) }), /Start "Define the problem" first/);
+});
+
+test("switching bundles keeps each bundle's progress and resumes it when switched back", () => {
+  const { session, route } = start("addy", at(0));
+  const running = checkpointStage(session, route, "addy:define", "running", "", { now: at(1) });
+  const done = checkpointStage(running, route, "addy:define", "done", "problem written", { now: at(2) });
+  const emil = buildPathway(["emil"]);
+  const switched = selectBundle(done, "emil", { now: at(3), note: "Switched Addy → Emil" });
+  assert.equal(switched.active, "emil");
+  assert.equal(deriveBundle(emil, switched.events).currentStage.key, "emil:research");
+  const emilDone = checkpointStage(switched, emil, "emil:research", "running", "", { now: at(4) });
+  const back = selectBundle(emilDone, "addy", { now: at(5), note: "Switched Emil → Addy" });
+  const addyDerived = deriveBundle(route, back.events);
+  assert.equal(addyDerived.currentStage.key, "addy:plan");
+  assert.equal(addyDerived.stages[0].state, "done");
+  assert.equal(deriveBundle(emil, back.events).currentStage.state, "running");
+  assert.deepEqual(back.events.filter((event) => event.type === "switch").map((event) => [event.from, event.bundle]), [[null, "addy"], ["addy", "emil"], ["emil", "addy"]]);
+  assert.match(switchNote("addy", "emil", addyDerived, deriveBundle(emil, emilDone.events), "Emil"), /resumed/);
+});
+
+test("skipping needs approval: requested, declined stays on stage, approved advances and is recorded", () => {
+  const { session, route } = start("addy", at(0));
+  assert.throws(() => checkpointStage(session, route, "addy:plan", "skipped", "quick fix", { now: at(1), approvedSkip: true }), /Only the active stage|is locked/);
+  const running = checkpointStage(session, route, "addy:define", "running", "", { now: at(1) });
+  assert.throws(() => checkpointStage(running, route, "addy:define", "skipped", "hotfix", { now: at(2) }), SkipApprovalRequired);
+  const requested = beginSkipRequest(running, route, "addy:define", "one-line config fix", { now: at(3) });
+  assert.equal(requested.pending.stage, "addy:define");
+  assert.equal(requested.events.at(-1).type, "approval");
+  assert.equal(requested.events.at(-1).outcome, "requested");
+  const denied = resolveSkip(requested, route, "addy:define", false, { now: at(4) });
+  assert.equal(denied.pending, null);
+  assert.equal(denied.events.at(-1).outcome, "denied");
+  assert.equal(deriveBundle(route, denied.events).currentStage.key, "addy:define");
+  const again = beginSkipRequest(denied, route, "addy:define", "", { now: at(5) });
+  assert.equal(again.pending.reason, "");
+  const approved = resolveSkip(again, route, "addy:define", true, { now: at(6) });
+  assert.equal(approved.pending, null);
+  assert.deepEqual(approved.events.slice(-2).map((event) => [event.type, event.outcome ?? ""]), [["approval", "approved"], ["skip", ""]]);
+  const derived = deriveBundle(route, approved.events);
+  assert.equal(derived.stages[0].state, "skipped");
+  assert.equal(derived.counts.resolved, 1);
+  assert.equal(derived.currentStage.key, "addy:plan");
+});
+
+test("blocked attempts are linked to the active stage and do not advance it", () => {
+  const { session, route } = start("addy", at(0));
+  const running = checkpointStage(session, route, "addy:define", "running", "", { now: at(1) });
+  const blocked = recordBlockedAttempt(running, route, "addy:define", { tool: "skill", targetStage: "addy:verify", targetTitle: "Prove it in a real browser", targetSkill: "addy-browser-testing-with-devtools" }, { now: at(2) });
+  const event = blocked.events.at(-1);
+  assert.equal(event.type, "blocked");
+  assert.equal(event.stage, "addy:define");
+  assert.equal(event.targetStage, "addy:verify");
+  assert.match(event.note, /before "Define the problem" was finished/);
+  const derived = deriveBundle(route, blocked.events);
+  assert.equal(derived.currentStage.key, "addy:define");
+  assert.equal(derived.stages.find((stage) => stage.key === "addy:define").blocked.targetSkill, "addy-browser-testing-with-devtools");
+  const reloaded = normalizeSession(JSON.parse(JSON.stringify(blocked)), valid);
+  assert.equal(deriveBundle(route, reloaded.events).stages[0].blocked.targetTitle, "Prove it in a real browser");
+  assert.equal(reloaded.events.at(-1).tool, "skill");
+});
+
+test("store keeps every bundle's history in one file and both bundles derive from it", () => {
+  const dir = mkdtempSync(join(tmpdir(), "dsh-pathway-test-"));
+  try {
+    const file = join(dir, "state.json");
+    const store = readStore(file, valid);
+    const { session, route } = start("matt", at(0));
+    const running = checkpointStage(session, route, "matt:grill", "running", "", { now: at(1) });
+    const switched = selectBundle(running, "superpowers", { now: at(2), note: "Switched Matt → Superpowers" });
+    store.sessions["session-1"] = switched;
+    writeStore(file, store);
+    const loaded = readStore(file, valid);
+    const restored = normalizeSession(loaded.sessions["session-1"], valid);
+    assert.equal(restored.active, "superpowers");
+    assert.deepEqual(restored.events.map((event) => event.type), ["switch", "start", "switch"]);
+    assert.equal(deriveBundle(buildPathway(["matt"]), restored.events).currentStage.state, "running");
+    assert.equal(deriveBundle(buildPathway(["superpowers"]), restored.events).currentStage.key, "superpowers:brainstorm");
+    const prompt = renderPathwayPrompt({ route: buildPathway(["superpowers"]), bundles: { superpowers: deriveBundle(buildPathway(["superpowers"]), restored.events) }, selected: ["superpowers"], source: "session" });
+    assert.match(prompt, /Superpowers/);
+    assert.match(prompt, /Brainstorm the design/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("built client mounts and carries the single-select guidance surfaces", () => {
+  const source = readFileSync(join(root, "dist", "client.js"), "utf8");
+  let definition;
+  vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { definition = value; } } }, document: {} });
+  assert.ok(definition);
+  const react = { createElement() {}, Fragment: {} };
+  const exports = definition.factory((id) => (id === "react" ? react : { createPortal() {} }));
+  assert.equal(typeof exports.apply, "function");
+  for (const text of ["Pick a workflow", "Approval needed", "Open signals", "Proof ledger", "Field guide", "Off the route", "All events"]) {
+    assert.ok(source.includes(text), `client carries "${text}"`);
+  }
+  assert.ok(!source.includes("blend five creator workflows"));
+});

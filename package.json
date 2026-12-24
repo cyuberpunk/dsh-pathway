@@ -1,7 +1,7 @@
 {
   "name": "dsh-pathway",
-  "version": "0.4.0",
-  "description": "Pathway menu and playbook decks for DeepSeek Harness: choose or blend five creator workflows, inspect every stage, and track agent-reported progress.",
+  "version": "0.5.0",
+  "description": "Guided workflow stages for DeepSeek Harness: one creator bundle per session, enforced stage gates, evidence checkpoints, and one shared history across five creator workflows.",
   "license": "MIT",
   "type": "module",
   "peerDependencies": {
@@ -16,11 +16,11 @@
   },
   "files": [
     "index.mjs",
+    "pathway-guidance.mjs",
     "pathway-data.mjs",
     "pathway-pstack.mjs",
     "pathway-pstack-data.mjs",
     "pathway-run.mjs",
-    "pathway-state.mjs",
     "dist/client.js",
     "cordis.patch.yml",
     "skills",

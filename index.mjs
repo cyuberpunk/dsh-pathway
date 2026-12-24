@@ -3,6 +3,7 @@ import { TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
 import {
   ACTIVE_CREATORS,
   COMING_SOON_CREATORS,
+  CREATOR_BY_ID,
   CREATOR_IDS,
   buildPathway,
   buildPresetPersona,
@@ -13,6 +14,19 @@ import {
   renderPathwayPrompt,
   renderStatusText
 } from "./pathway-data.mjs";
+import {
+  beginSkipRequest,
+  checkpointStage,
+  deriveBundle,
+  normalizeSession,
+  readStore,
+  recordBlockedAttempt,
+  resolveSkip,
+  selectBundle,
+  stateFilePath,
+  switchNote,
+  writeStore
+} from "./pathway-guidance.mjs";
 import { PSTACK_PLAYBOOK_BY_ID } from "./pathway-pstack-data.mjs";
 import {
   pstackSnapshot,
@@ -21,21 +35,12 @@ import {
   setPstackLanes,
   setPstackPlaybook
 } from "./pathway-pstack.mjs";
-import { normalizeRun, progressSummary, recordCheckpoint } from "./pathway-run.mjs";
-import {
-  readState,
-  stateFilePath,
-  storedPstack,
-  storedRun,
-  storedSelection,
-  writePstack,
-  writeRun,
-  writeSelection
-} from "./pathway-state.mjs";
 
 export const name = "pathway";
 export const REMOTE_PACKAGE = "dsh-pathway";
 export const PATHWAY_SERVICE = "pathway";
+const VALID_IDS = new Set(CREATOR_IDS);
+const pad = (number) => String(number).padStart(2, "0");
 
 function codec(typeSymbol, parse) {
   return { mode: "strict", typeSymbol, create: () => ({ parse }), decode: parse };
@@ -95,7 +100,7 @@ function parseString(value, field) {
 
 function parseCreators(value) {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-    throw new TypeError("creators must be an array of creator ids");
+    throw new TypeError("creators must be an array with zero or one creator id");
   }
   return normalizeCreatorIds(value);
 }
@@ -138,6 +143,15 @@ export class PathwayService extends TypertRemoteService {
   [Service.init]() {
     this.ctx.typert.register(hostContribution);
     this.registerTool();
+    this.ctx.effect(() => this.ctx.tools.guard((exec) => this.enforce(exec)), "dsh-pathway.tool-gate");
+    this.ctx.on("tools/post-execute", async (exec, result, next) => {
+      try {
+        this.settleDeniedSkip(exec, result);
+      } catch {
+        // A failed bookkeeping write must not change the tool outcome.
+      }
+      return next();
+    });
     this.ctx.effect(() => this.ctx.systemPrompt.section({
       name: "pathway:workflow",
       order: 10,
@@ -147,6 +161,14 @@ export class PathwayService extends TypertRemoteService {
         return id === undefined ? "" : renderPathwayPrompt(this.snapshot(id));
       }
     }), "dsh-pathway.workflow-section");
+  }
+
+  read() {
+    return readStore(this.stateFile, VALID_IDS);
+  }
+
+  write(store) {
+    writeStore(this.stateFile, store);
   }
 
   presetDefault(sessionId) {
@@ -162,23 +184,43 @@ export class PathwayService extends TypertRemoteService {
   }
 
   snapshot(sessionId) {
-    const state = readState(this.stateFile);
-    const stored = storedSelection(state, sessionId);
-    const selected = stored === undefined ? this.presetDefault(sessionId) : stored;
-    const source = stored !== undefined ? "session" : selected.length > 0 ? "preset" : "none";
+    const store = this.read();
+    const entry = store.sessions[sessionId];
+    const session = normalizeSession(entry, VALID_IDS);
+    const selected = entry === undefined ? this.presetDefault(sessionId) : session.active === null ? [] : [session.active];
+    const source = entry !== undefined ? "session" : selected.length > 0 ? "preset" : "none";
     const route = buildPathway(selected);
+    const history = session.events;
+    const bundles = {};
+    for (const id of CREATOR_IDS) {
+      if (id === route?.id || history.some((event) => event.bundle === id)) {
+        bundles[id] = deriveBundle(buildPathway([id]), history, id);
+      }
+    }
     const snapshot = {
       sessionId,
       selected,
       source,
-      updatedAt: state.sessions[sessionId]?.updatedAt ?? null,
+      updatedAt: session.updatedAt,
       creators: ACTIVE_CREATORS.map(creatorSummary),
       comingSoon: COMING_SOON_CREATORS.map(comingSoonSummary),
       route,
-      run: route === null ? null : (normalizeRun(storedRun(state, sessionId), route) ?? null),
-      pstack: selected.includes("pstack") ? pstackSnapshot(storedPstack(state, sessionId)) : null
+      history,
+      bundles,
+      pendingApproval: session.pending,
+      run: route === null ? null : { version: 2, bundle: route.id, events: history.filter((event) => event.bundle === route.id), stages: bundles[route.id]?.stages ?? [] },
+      pstack: route?.id === "pstack" ? pstackSnapshot(session.pstack) : null
     };
-    if (route !== null) snapshot.progress = progressSummary(snapshot);
+    if (route !== null) {
+      const derived = bundles[route.id];
+      snapshot.progress = {
+        stages: derived.stages,
+        counts: derived.counts,
+        status: derived.status,
+        percent: derived.percent,
+        currentStage: derived.currentStage
+      };
+    }
     return snapshot;
   }
 
@@ -189,82 +231,170 @@ export class PathwayService extends TypertRemoteService {
   async select(sessionId, creatorIds) {
     const id = parseString(sessionId, "sessionId");
     const normalized = normalizeCreatorIds(creatorIds);
-    writeSelection(this.stateFile, id, normalized);
+    const store = this.read();
+    const current = store.sessions[id] === undefined ? null : normalizeSession(store.sessions[id], VALID_IDS);
+    const session = current ?? normalizeSession(undefined, VALID_IDS);
+    if (normalized.length === 0) {
+      if (session.active !== null) {
+        store.sessions[id] = { ...session, active: null, pending: null, updatedAt: new Date().toISOString() };
+        this.write(store);
+      }
+      return this.snapshot(id);
+    }
+    const target = normalized[0];
+    if (session.active === target) return this.snapshot(id);
+    const now = new Date().toISOString();
+    const fromId = session.active;
+    const fromDerived = fromId === null ? null : deriveBundle(buildPathway([fromId]), session.events, fromId);
+    const toDerived = deriveBundle(buildPathway([target]), session.events, target);
+    const note = switchNote(fromId, target, fromDerived, toDerived, CREATOR_BY_ID.get(target)?.shortName);
+    store.sessions[id] = selectBundle(session, target, { now, note });
+    this.write(store);
     return this.snapshot(id);
   }
 
-  async checkpoint(sessionId, stage, state, note) {
+  async checkpoint(sessionId, stage, state, note, { approvedSkip = false } = {}) {
     const id = parseString(sessionId, "sessionId");
     const current = this.snapshot(id);
     const playbook = PSTACK_PLAYBOOK_BY_ID.get(current.pstack?.playbook);
-    if (playbook?.steps.some((step) => step.id === stage)) {
+    if (current.route?.id === "pstack" && playbook?.steps.some((step) => step.id === stage)) {
       const updated = recordPstackStep(current.pstack, stage, state, note);
-      if (storedSelection(readState(this.stateFile), id) === undefined) writeSelection(this.stateFile, id, current.selected);
-      writePstack(this.stateFile, id, updated);
+      const store = this.read();
+      const session = normalizeSession(store.sessions[id], VALID_IDS);
+      const now = new Date().toISOString();
+      const detail = typeof note === "string" && note.trim() ? `: ${note.trim().slice(0, 300)}` : "";
+      const event = { seq: (session.events.at(-1)?.seq ?? 0) + 1, at: now, bundle: "pstack", stage: "pstack:prove", type: "evidence", note: `Playbook step ${stage} ${state}${detail}` };
+      store.sessions[id] = { ...session, events: [...session.events, event], pstack: updated, updatedAt: now };
+      this.write(store);
       return this.snapshot(id);
     }
     if (current.route === null) throw new Error("Select a pathway before recording stage progress.");
-    const run = recordCheckpoint(current.run, current.route, parseString(stage, "stage"), parseString(state, "state"), note);
-    writeRun(this.stateFile, id, current.selected, run);
+    const store = this.read();
+    const session = normalizeSession(store.sessions[id], VALID_IDS);
+    const next = checkpointStage(session, current.route, parseString(stage, "stage"), parseString(state, "state"), typeof note === "string" ? note : "", { approvedSkip });
+    store.sessions[id] = next;
+    this.write(store);
     return this.snapshot(id);
   }
 
-  pstackState(sessionId, action) {
+  pstackSession(sessionId, action) {
     const current = this.snapshot(sessionId);
-    if (!current.selected.includes("pstack")) {
-      throw new Error(`Select pstack in the pathway menu before using ${action}.`);
-    }
-    const state = readState(this.stateFile);
-    if (storedSelection(state, sessionId) === undefined) writeSelection(this.stateFile, sessionId, current.selected);
-    return storedPstack(state, sessionId);
+    if (current.route?.id !== "pstack") throw new Error(`Select pstack before using ${action}.`);
+    const store = this.read();
+    return { store, session: normalizeSession(store.sessions[sessionId], VALID_IDS) };
   }
 
   async setPlaybook(sessionId, playbookId, doneWhen = "") {
     const id = parseString(sessionId, "sessionId");
     if (typeof doneWhen !== "string") throw new TypeError("doneWhen must be a string");
-    const current = this.pstackState(id, "a playbook");
-    writePstack(this.stateFile, id, setPstackPlaybook(current, playbookId, { doneWhen }));
+    const { store, session } = this.pstackSession(id, "a playbook");
+    store.sessions[id] = { ...session, pstack: setPstackPlaybook(pstackSnapshot(session.pstack), playbookId, { doneWhen }) };
+    this.write(store);
     return this.snapshot(id);
   }
 
   async recordEvidence(sessionId, evidence) {
     const id = parseString(sessionId, "sessionId");
-    const current = this.pstackState(id, "evidence");
-    writePstack(this.stateFile, id, recordPstackEvidence(current, evidence));
+    const { store, session } = this.pstackSession(id, "evidence");
+    const updated = recordPstackEvidence(pstackSnapshot(session.pstack), evidence);
+    const now = new Date().toISOString();
+    const { runId, adversaries, reruns, findings } = updated.evidence;
+    const event = { seq: (session.events.at(-1)?.seq ?? 0) + 1, at: now, bundle: "pstack", stage: "pstack:prove", type: "evidence", note: `Proof ledger updated: ${findings.length} findings, ${adversaries} adversaries, ${reruns} reruns${runId ? ` (run ${runId})` : ""}` };
+    store.sessions[id] = { ...session, pstack: updated, events: [...session.events, event], updatedAt: now };
+    this.write(store);
     return this.snapshot(id);
   }
 
   async setQueue(sessionId, lanes) {
     const id = parseString(sessionId, "sessionId");
-    const current = this.pstackState(id, "a queue");
-    writePstack(this.stateFile, id, setPstackLanes(current, lanes));
+    const { store, session } = this.pstackSession(id, "a queue");
+    store.sessions[id] = { ...session, pstack: setPstackLanes(pstackSnapshot(session.pstack), lanes) };
+    this.write(store);
     return this.snapshot(id);
+  }
+
+  settleDeniedSkip(exec, result) {
+    if (exec.name !== "pathway" || exec.arguments?.action !== "checkpoint" || exec.arguments?.state !== "skipped") return;
+    if (!result?.isError) return;
+    const id = exec.agent?.session?.header?.id;
+    if (typeof id !== "string") return;
+    const store = this.read();
+    const session = store.sessions[id];
+    if (!session?.pending) return;
+    const route = buildPathway([session.active]);
+    if (route === null) return;
+    store.sessions[id] = resolveSkip(normalizeSession(session, VALID_IDS), route, session.pending.stage, false);
+    this.write(store);
+  }
+
+  enforce(exec) {
+    const sessionKey = exec.agent?.session?.header?.id;
+    if (typeof sessionKey !== "string") return undefined;
+    const store = this.read();
+    const raw = store.sessions[sessionKey];
+    if (raw === undefined || raw.active === null) return undefined;
+    const session = normalizeSession(raw, VALID_IDS);
+    const route = buildPathway([session.active]);
+    const derived = deriveBundle(route, session.events);
+    const current = derived.currentStage;
+    if (current === null) return undefined;
+    const args = exec.arguments ?? {};
+    const now = new Date().toISOString();
+
+    if (exec.name === "pathway" && args.action === "checkpoint" && typeof args.stage === "string") {
+      const target = route.stages.find((stage) => stage.key === args.stage);
+      if (target !== undefined && target.number > current.number && args.state !== "skipped") {
+        store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "pathway", targetStage: target.key, targetTitle: target.title }, { now });
+        this.write(store);
+        return `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} is not finished yet. Finish "${current.key}" with state "done" and evidence before reporting "${target.title}". Skipping requires the user's approval.`;
+      }
+    }
+
+    if (exec.name === "pathway" && args.action === "checkpoint" && args.state === "skipped" && args.stage === current.key) {
+      const reason = typeof args.note === "string" ? args.note : "";
+      const next = beginSkipRequest(session, route, current.key, reason, { now });
+      store.sessions[sessionKey] = next;
+      this.write(store);
+      return {
+        kind: "ask",
+        reason: `Skip stage "${current.title}"?`,
+        displayReason: {
+          en: `Skip "${current.title}"?\n\nThe agent wants to move from ${pad(current.number)} ${current.title} straight to the next stage without finishing it. Later stages stay locked until you decide.\n\nAgent's reason: "${reason.slice(0, 400)}"\n\nApproving marks this stage Skipped - approved; it counts as resolved. Your approval and the reason are recorded in History.`
+        }
+      };
+    }
+
+    if (exec.name === "skill") {
+      const requested = args.name ?? args.skill ?? args.id;
+      if (typeof requested !== "string") return undefined;
+      const target = route.stages.find((stage) => stage.skills.includes(requested));
+      if (target === undefined || target.number <= current.number) return undefined;
+      store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "skill", targetStage: target.key, targetTitle: target.title, targetSkill: requested }, { now });
+      this.write(store);
+      return `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} (${current.state === "running" ? "in progress" : current.stale ? "needs recheck" : "not finished"}) has no finished evidence yet, so "${target.title}" cannot start. Skill "${requested}" belongs to stage ${pad(target.number)} ${target.title}, which is locked. Keep working on "${current.title}", attach evidence, then call the pathway tool with stage "${current.key}" and state "done". The blocked attempt was recorded in History.`;
+    }
+    return undefined;
   }
 
   registerTool() {
     this.ctx.tools.register({
       name: "pathway",
-      description: "Read or change the user's creator-workflow preference for this session, and report real stage progress. Use action status when starting or resuming a task to see the active route and its stage keys. Use action select when the user names a preferred creator or method (Addy Osmani, Matt Pocock, pstack) or asks to blend several. Use action checkpoint with a stage key from the route and state running, done, skipped, or blocked. done, skipped, and blocked require a short note with evidence or a reason. When pstack is selected, choose the playbook that fits the real task with action playbook (bug-fix or autopilot-stack) before reporting playbook progress. On an active bug-fix playbook, checkpoint with the plain playbook step id as stage (reproduce, investigate, fix, verify, ship) records playbook progress, including a new attempt when fix reopens. After interrogation, action evidence records the proof ledger. On autopilot-stack, action queue records PR lanes with their independent verdicts. When Matt Pocock is selected, the main flow is six stages with keys matt:grill, matt:spec, matt:tickets, matt:implement, matt:review, matt:retro. The Matt field guide's optional branches (/wayfinder, /prototype, /research, /diagnosing-bugs, /improve-codebase-architecture, /triage) return to the main flow and are not checkpoint stages; never pass a branch name as stage. Report only progress that actually happened.",
+      description: "Read and update the active guided workflow (one bundle per session). Use action status when starting or resuming a task to see the active stage, its done criteria, and its skills. Use action checkpoint with stage key and state running when starting the active stage, then state done with a short evidence note when the stage is actually finished. Use blocked with a reason if work cannot proceed. Never pass skipped directly to skip work: state skipped asks the user for approval, and the harness records whether they approved or declined. Tools and skills that belong to later stages are blocked until the active stage is done. When pstack is active, action playbook, evidence, and queue keep the legacy pstack proof ledger available.",
       parameters: {
         type: "object",
         properties: {
-          action: { type: "string", enum: ["status", "select", "checkpoint", "playbook", "evidence", "queue"], description: "status reads the active route and progress; select stores the chosen creators; checkpoint records a stage or pstack step state; playbook chooses the pstack playbook for the task; evidence records the bug-fix proof ledger; queue records autopilot-stack PR lanes." },
-          creators: {
-            type: "array",
-            items: { type: "string", enum: [...CREATOR_IDS] },
-            description: "Creator ids to follow, in preference order. Required for select. An empty array clears the preference."
-          },
+          action: { type: "string", enum: ["status", "select", "checkpoint", "playbook", "evidence", "queue"], description: "status reads the active route and progress; select stores the chosen bundle; checkpoint records a stage state; playbook, evidence, and queue manage the pstack proof ledger." },
+          creators: { type: "array", maxItems: 1, items: { type: "string", enum: [...CREATOR_IDS] }, description: "Single creator id to follow. Required for select. An empty array clears the choice while keeping progress." },
           stage: { type: "string", description: "Stage key from the active route, for example addy:build or matt:implement. Required for checkpoint." },
-          state: { type: "string", enum: ["running", "done", "skipped", "blocked"], description: "New state for the stage. Required for checkpoint." },
+          state: { type: "string", enum: ["running", "done", "skipped", "blocked"], description: "running starts the active stage; done records evidence for the active stage; blocked marks the active stage blocked; skipped asks the user to approve skipping the active stage." },
           note: { type: "string", description: "Short evidence for done, reason for skipped or blocked, optional progress note for running. At most 400 characters." },
-          playbook: { type: "string", enum: ["bug-fix", "autopilot-stack"], description: "pstack playbook to use. Required for action playbook." },
-          doneWhen: { type: "string", description: "Optional task-specific done-when override for action playbook. At most 240 characters." },
-          runId: { type: "string", description: "Run or round identifier for the evidence proof ledger." },
-          adversaries: { type: "integer", minimum: 0, maximum: 9999, description: "How many adversaries attacked the work for action evidence." },
-          reruns: { type: "integer", minimum: 0, maximum: 9999, description: "How many proof reruns backed the findings for action evidence." },
+          playbook: { type: "string", enum: ["bug-fix", "autopilot-stack"], description: "pstack playbook for action playbook." },
+          doneWhen: { type: "string", description: "Optional task-specific done-when override for action playbook." },
+          runId: { type: "string" },
+          adversaries: { type: "integer", minimum: 0, maximum: 9999 },
+          reruns: { type: "integer", minimum: 0, maximum: 9999 },
           findings: {
             type: "array",
-            description: "Proof ledger findings for action evidence. Order is kept.",
             items: {
               type: "object",
               properties: {
@@ -279,7 +409,6 @@ export class PathwayService extends TypertRemoteService {
           },
           lanes: {
             type: "array",
-            description: "PR lanes for action queue. Land from the root; every PR needs its own verdict.",
             items: {
               type: "object",
               properties: {
@@ -304,36 +433,35 @@ export class PathwayService extends TypertRemoteService {
         }
       },
       execute: async (args, exec) => {
-        const sessionId = exec?.agent?.session?.header?.id;
-        if (typeof sessionId !== "string") throw new Error("pathway requires a session-scoped tool call");
+        const id = exec?.agent?.session?.header?.id;
+        if (typeof id !== "string") throw new Error("pathway requires a session-scoped tool call");
         let snapshot;
-        if (args.action === "status") snapshot = await this.status(sessionId);
+        if (args.action === "status") snapshot = await this.status(id);
         else if (args.action === "select") {
           if (!Array.isArray(args.creators)) throw new TypeError("select requires a creators array");
-          snapshot = await this.select(sessionId, args.creators);
+          snapshot = await this.select(id, args.creators);
         } else if (args.action === "checkpoint") {
-          snapshot = await this.checkpoint(sessionId, args.stage, args.state, typeof args.note === "string" ? args.note : "");
+          snapshot = await this.checkpoint(id, args.stage, args.state, typeof args.note === "string" ? args.note : "", { approvedSkip: args.state === "skipped" });
         } else if (args.action === "playbook") {
           if (typeof args.playbook !== "string") throw new TypeError("playbook requires a playbook id");
           if (args.doneWhen !== undefined && typeof args.doneWhen !== "string") throw new TypeError("doneWhen must be a string");
-          snapshot = await this.setPlaybook(sessionId, args.playbook, args.doneWhen ?? "");
+          snapshot = await this.setPlaybook(id, args.playbook, args.doneWhen ?? "");
         } else if (args.action === "evidence") {
-          snapshot = await this.recordEvidence(sessionId, {
-            runId: args.runId,
-            adversaries: args.adversaries,
-            reruns: args.reruns,
-            findings: args.findings
-          });
+          snapshot = await this.recordEvidence(id, { runId: args.runId, adversaries: args.adversaries, reruns: args.reruns, findings: args.findings });
         } else if (args.action === "queue") {
-          snapshot = await this.setQueue(sessionId, args.lanes);
+          snapshot = await this.setQueue(id, args.lanes);
         } else throw new TypeError(`unknown pathway action: ${String(args.action)}`);
-        const progress = snapshot.progress ?? progressSummary(snapshot);
+        const progress = snapshot.progress ?? null;
         return {
           text: renderStatusText(snapshot),
           selected: snapshot.selected,
           route: snapshot.route?.name ?? null,
-          stages: progress.stages,
-          counts: progress.counts,
+          stages: progress?.stages ?? [],
+          counts: progress?.counts ?? null,
+          percent: progress?.percent ?? 0,
+          status: progress?.status ?? "idle",
+          activeStage: progress?.currentStage?.key ?? null,
+          pendingApproval: snapshot.pendingApproval,
           pstack: snapshot.pstack
         };
       }
