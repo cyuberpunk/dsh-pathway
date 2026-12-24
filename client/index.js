@@ -733,7 +733,7 @@
       }
 
       function PathwayDock(props) {
-        const { sessionId, readPathway, selectPathway, openAddyDeck, syncAddyDeck, openPstackDeck, syncPstackDeck, openMattDeck, syncMattDeck, openSuperpowersDeck, syncSuperpowersDeck } = props;
+        const { sessionId, readPathway, selectPathway, openAddyDeck, syncAddyDeck, openPstackDeck, syncPstackDeck, openMattDeck, syncMattDeck, openSuperpowersDeck, syncSuperpowersDeck, openEmilDeck, syncEmilDeck } = props;
         const [snapshot, setSnapshot] = useState(null);
         const [loading, setLoading] = useState(true);
         const [busy, setBusy] = useState(null);
@@ -752,6 +752,7 @@
         const pstackTabSelections = useRef(new Map());
         const mattTabSelections = useRef(new Map());
         const superpowersTabSelections = useRef(new Map());
+        const emilTabSelections = useRef(new Map());
 
         const fetchSnapshot = useCallback(async ({ silent = false } = {}) => {
           const ticket = ++requests.current;
@@ -909,6 +910,11 @@
             superpowersTabSelections.current.set(sessionId, superpowersSelected);
             syncSuperpowersDeck(superpowersSelected);
           }
+          const emilSelected = ids.includes("emil");
+          if (emilTabSelections.current.get(sessionId) !== emilSelected) {
+            emilTabSelections.current.set(sessionId, emilSelected);
+            syncEmilDeck(emilSelected);
+          }
         }, [hasSnapshot, selectedKey, sessionId]);
         const route = snapshot?.route ?? null;
         const progress = getProgress(snapshot);
@@ -990,6 +996,15 @@
                         "aria-label": "Open Superpowers deck",
                         onClick: openSuperpowersDeck
                       }, "Superpowers deck")
+                    : null,
+                  selected.includes("emil")
+                    ? h("button", {
+                        type: "button",
+                        className: "pw-bar-deck",
+                        title: "Open the Emil Kowalski design engineering deck",
+                        "aria-label": "Open Emil deck",
+                        onClick: openEmilDeck
+                      }, "Emil deck")
                     : null,
                   h("button", {
                     type: "button",
@@ -2745,6 +2760,445 @@
         );
       }
 
+      const EMIL_KIND = "dsh-pathway-emil";
+      const EMIL_ACCENT = "#e3b341";
+      const EMIL_PHASE_COLORS = {
+        discover: "#829cc0", shape: "#a499c4", build: "#7cb2a6",
+        motion: "#d8ab5e", verify: "#c8ad7c", review: "#c395a9"
+      };
+      const EMIL_FOOTERS = {
+        ready: "Six stages, one direction. Skip a stage only when you can say why.",
+        running: "Agent-reported progress. Nothing moves unless the agent records a checkpoint.",
+        complete: "Six stages reported. The next screen starts from the same craft."
+      };
+      const EMIL_SKILL_GROUPS = Array.isArray(DATA.emilSkillGroups) && DATA.emilSkillGroups.length > 0
+        ? DATA.emilSkillGroups.map((group) => ({ id: group.id, name: group.name, note: group.note }))
+        : [
+            { id: "research", name: "Before you build", note: "Research the pattern, the library, the words" },
+            { id: "craft", name: "Building the interface", note: "Hierarchy, spacing, states, platform feel" },
+            { id: "motion", name: "Motion", note: "Purpose, choreography, and frame budget" },
+            { id: "review", name: "Refine and review", note: "Break it, interrupt it, then judge it" }
+          ];
+
+      function buildEmilSkillLibrary() {
+        const raw = Array.isArray(DATA.emilSkills) ? DATA.emilSkills : [];
+        const known = new Set(EMIL_SKILL_GROUPS.map((group) => group.id));
+        const fallbackGroup = EMIL_SKILL_GROUPS[0]?.id ?? "research";
+        const skills = raw
+          .filter((skill) => skill && typeof skill === "object" && typeof skill.id === "string" && skill.id !== "")
+          .map((skill) => {
+            const role = skill.role === "reserve" ? "reserve" : "route";
+            return {
+              id: skill.id,
+              name: typeof skill.name === "string" && skill.name !== "" ? skill.name : skill.id,
+              role,
+              tag: role === "reserve" ? "RESERVE" : "ROUTE",
+              group: known.has(skill.group) ? skill.group : fallbackGroup
+            };
+          });
+        const groups = EMIL_SKILL_GROUPS.map((group) => ({
+          id: group.id,
+          name: group.name,
+          note: group.note,
+          skills: skills.filter((skill) => skill.group === group.id).map(({ id, name, role, tag }) => ({ id, name, role, tag }))
+        })).filter((group) => group.skills.length > 0);
+        return {
+          total: skills.length,
+          counts: {
+            route: skills.filter((skill) => skill.role === "route").length,
+            reserve: skills.filter((skill) => skill.role === "reserve").length
+          },
+          groups
+        };
+      }
+
+      function buildEmilDeck(snapshot) {
+        if (!snapshot?.selected?.includes("emil")) return null;
+        const creator = CREATOR_BY_ID.get("emil") ?? null;
+        if (!creator || !Array.isArray(creator.stages)) return null;
+        const entries = runEntries(snapshot);
+        const doneWhenMap = DATA.doneWhen && typeof DATA.doneWhen === "object" ? DATA.doneWhen : {};
+        const stages = creator.stages.map((stage, position) => {
+          const key = stage.key ?? `${creator.id}:${stage.id}`;
+          const record = entries && typeof entries === "object" && !Array.isArray(entries) ? entries[key] : null;
+          const entry = record && typeof record === "object" ? record : {};
+          const raw = PROGRESS_STATES.includes(entry.state) ? entry.state : "pending";
+          const stale = entry.stale === true && (raw === "done" || raw === "skipped");
+          const state = stale ? "stale" : raw === "running" ? "active" : raw === "done" ? "done" : raw === "blocked" ? "blocked" : raw === "skipped" ? "skipped" : "upcoming";
+          const note = typeof entry.note === "string" ? entry.note.trim() : "";
+          const attempt = Number.isFinite(entry.attempt) && entry.attempt > 0 ? Math.trunc(entry.attempt) : 0;
+          const directive = typeof stage.directive === "string" ? stage.directive : "";
+          const phase = stage.phase ?? "";
+          return {
+            index: position + 1,
+            key,
+            id: stage.id,
+            phase,
+            phaseLabel: DATA.phases.find((item) => item.id === phase)?.label ?? phase,
+            tone: phase,
+            label: String(phase).toUpperCase(),
+            command: "",
+            title: stage.title ?? "",
+            summary: "",
+            detail: directive,
+            directive,
+            doneWhen: doneWhenMap[key] ?? "",
+            skills: Array.isArray(stage.skills) ? [...stage.skills] : [],
+            state,
+            stale,
+            note,
+            meta: note !== "" ? note : directive,
+            attempt,
+            attemptLabel: attempt > 1 ? `ATTEMPT ${attempt}` : "",
+            statusText: state === "done" ? "Done" : state === "active" ? "Running" : state === "blocked" ? "Blocked" : state === "stale" ? "Recheck" : state === "skipped" ? "Skipped" : state === "ready" ? "Start here" : "Pending",
+            isNext: false
+          };
+        });
+        const total = stages.length;
+        const doneCount = stages.filter((stage) => stage.state === "done" || stage.state === "skipped").length;
+        const complete = total > 0 && doneCount === total;
+        const active = stages.find((stage) => stage.state === "active") ?? null;
+        const blocked = stages.find((stage) => stage.state === "blocked") ?? null;
+        const staleStage = stages.find((stage) => stage.state === "stale") ?? null;
+        const status = complete ? "complete" : active ? "running" : blocked ? "blocked" : staleStage ? "stale" : doneCount > 0 ? "progress" : "ready";
+        const next = stages.find((stage) => stage.state === "upcoming") ?? null;
+        if (next && (status === "ready" || status === "progress" || status === "running")) {
+          next.isNext = true;
+          if (status === "ready") {
+            next.statusText = "Start here";
+          } else {
+            next.statusText = "Up next";
+          }
+        }
+        const current = status === "running" ? active : status === "blocked" ? blocked : status === "stale" ? staleStage : next;
+        const stepOf = current ? `Stage ${current.index} of ${total}` : "";
+        const segments = stages.map((stage) => ({
+          key: stage.key,
+          id: stage.id,
+          tone: stage.tone,
+          state: stage.state === "done" || stage.state === "skipped" ? "done" : stage.state === "active" ? "active" : stage.state === "blocked" ? "blocked" : stage.state === "stale" ? "stale" : stage.state === "ready" || stage.isNext ? "next" : "upcoming"
+        }));
+        let kicker = "Route · Reference → Polish";
+        let badge = "Ready";
+        let heading = "Start from a reference.";
+        let detail = "Six stages. Research the pattern before any pixels, then set direction, build, choreograph motion, stress it, and polish.";
+        let signal = "Next · Research the interface";
+        let signalKind = "ready";
+        let footer = EMIL_FOOTERS.ready;
+        if (status === "complete") {
+          kicker = "Route · Complete";
+          badge = "Complete";
+          heading = "Branch finished.";
+          detail = "Six of six stages reported. Ship it, or hand it to a second pair of eyes.";
+          signal = "Route closed";
+          signalKind = "done";
+          footer = EMIL_FOOTERS.complete;
+        } else if (status === "running" && active) {
+          kicker = "Route · In progress";
+          badge = "In progress";
+          heading = active.title;
+          detail = `Stage ${active.index} of ${total} · ${doneCount} done`;
+          signal = `Running · ${active.title}`;
+          signalKind = "run";
+          footer = EMIL_FOOTERS.running;
+        } else if (status === "blocked" && blocked) {
+          kicker = "Route · Blocked";
+          badge = "Blocked";
+          heading = `Blocked at stage ${blocked.index}.`;
+          detail = `${stepOf} · ${blocked.title} reported a blocker. Clear it, then retry the stage.`;
+          signal = `Blocked · ${blocked.title}`;
+          signalKind = "blocked";
+          footer = EMIL_FOOTERS.running;
+        } else if (status === "stale" && staleStage) {
+          kicker = "Route · Needs recheck";
+          badge = "Recheck needed";
+          heading = "One stage needs a recheck.";
+          detail = `${stepOf} · ${staleStage.title} was marked stale. Rerun it before the route moves on.`;
+          signal = `Recheck · ${staleStage.title}`;
+          signalKind = "stale";
+          footer = EMIL_FOOTERS.running;
+        } else if (status === "progress" && current) {
+          kicker = "Route · In progress";
+          badge = "In progress";
+          heading = "Keep the route moving.";
+          detail = `${stepOf} · ${current.title} is next. The earlier stages are already on record.`;
+          signal = `Next · ${current.title}`;
+          signalKind = "ready";
+          footer = EMIL_FOOTERS.running;
+        }
+        const events = Array.isArray(snapshot?.run?.events) ? snapshot.run.events : [];
+        const latestSeq = {};
+        for (const event of events) {
+          if (!event || typeof event.seq !== "number" || typeof event.stage !== "string") continue;
+          if (!(event.stage in latestSeq) || event.seq > latestSeq[event.stage]) latestSeq[event.stage] = event.seq;
+        }
+        const staleKeys = new Set(stages.filter((stage) => stage.stale).map((stage) => stage.key));
+        const stageByKey = new Map(stages.map((stage) => [stage.key, stage]));
+        const receipts = events
+          .flatMap((event) => {
+            if (!event || typeof event.seq !== "number") return [];
+            const stage = stageByKey.get(event.stage);
+            if (stage === undefined) return [];
+            const note = typeof event.note === "string" ? event.note : "";
+            return [{
+              key: String(event.seq),
+              seq: event.seq,
+              phase: stage.phase,
+              label: stage.label,
+              title: stage.title,
+              state: event.state === "running" ? "running" : event.state === "done" ? "done" : event.state === "skipped" ? "skipped" : "blocked",
+              note,
+              displayTime: formatReceiptTime(event.at),
+              attempt: Number.isInteger(event.attempt) && event.attempt > 0 ? event.attempt : 0,
+              stale: staleKeys.has(event.stage) && latestSeq[event.stage] === event.seq
+            }];
+          })
+          .sort((a, b) => b.seq - a.seq);
+        return {
+          creator: {
+            id: creator.id,
+            name: creator.name,
+            initials: creator.initials ?? "EK",
+            kind: creator.kind ?? "",
+            tagline: creator.tagline ?? ""
+          },
+          status,
+          state: status,
+          kicker,
+          badge,
+          heading,
+          detail,
+          signal,
+          signalKind,
+          countLabel: `${doneCount} / ${total} done`,
+          footer,
+          stages,
+          segments,
+          skills: buildEmilSkillLibrary(),
+          receipts,
+          activeKey: current?.key ?? null
+        };
+      }
+
+      function EmFooter({ text }) {
+        return h("footer", { className: "em-footer" }, h("span", { className: "em-info", "aria-hidden": true }, "i"), h("span", null, text));
+      }
+
+      function EmSummary({ model }) {
+        return h("section", { className: "em-summary", "data-state": model.state, "aria-label": "Emil route status" },
+          h("div", { className: "em-s-top" }, h("span", { className: "em-kicker" }, model.kicker), h("span", { className: "em-badge" }, model.badge)),
+          h("h2", { className: "em-heading" }, model.heading),
+          h("p", { className: "em-detail" }, model.detail),
+          model.segments.length > 0
+            ? h("div", { className: "em-progress", "aria-hidden": true },
+                model.segments.map((seg) => h("span", { key: seg.key, className: `is-${seg.state}`, style: { "--seg": EMIL_PHASE_COLORS[seg.tone] ?? EMIL_ACCENT } }))
+              )
+            : null,
+          h("div", { className: "em-s-foot" },
+            h("span", { className: "em-signal", "data-kind": model.signalKind }, h("i", { "aria-hidden": true }), h("span", null, model.signal)),
+            h("span", { className: "em-count" }, model.countLabel)
+          )
+        );
+      }
+
+      function EmStep({ stage }) {
+        const expanded = stage.state === "active" || stage.state === "blocked" || stage.state === "stale";
+        return h("li", { className: "em-step", "data-tone": stage.tone, "data-state": stage.state },
+          h("div", { className: "em-rail", "aria-hidden": true },
+            h("span", { className: "em-mark" },
+              h("svg", { className: "em-check", viewBox: "0 0 12 12", fill: "none", "aria-hidden": true }, h("path", { d: "M2.5 6.2 5 8.6l4.5-5", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })),
+              h("span", { className: "em-num" }, String(stage.index).padStart(2, "0"))
+            )
+          ),
+          h("div", { className: "em-card" },
+            h("div", { className: "em-top" },
+              h("span", { className: "em-label" }, stage.label),
+              h("span", { className: "em-state" },
+                stage.attemptLabel ? h("span", { className: "em-attempt" }, stage.attemptLabel) : null,
+                h("span", { className: "em-status" }, stage.statusText)
+              )
+            ),
+            h("h3", { className: "em-title" }, stage.title),
+            h("p", { className: "em-meta" }, stage.meta),
+            expanded
+              ? h("div", { className: "em-more" },
+                  stage.detail ? h("p", { className: "em-detail-line" }, stage.detail) : null,
+                  stage.doneWhen
+                    ? h("div", { className: "em-done" }, h("span", { className: "em-done-label" }, "DONE WHEN"), h("p", null, stage.doneWhen))
+                    : null,
+                  stage.skills.length > 0
+                    ? h("div", { className: "em-skills" }, h("span", { className: "em-skills-label" }, "SKILLS"),
+                        stage.skills.map((skill) => h("code", { key: skill, className: "em-skill" }, skill)))
+                    : null
+                )
+              : null
+          )
+        );
+      }
+
+      function EmSkillsView({ skills }) {
+        return h("div", { className: "em-library" },
+          h("p", { className: "em-library-note" }, `${skills.total} skills · ${skills.counts.route} route · ${skills.counts.reserve} reserve`),
+          skills.groups.map((group) => h("section", { key: group.id, className: "em-group", "data-group": group.id, "aria-label": `${group.name} skills` },
+            h("div", { className: "em-group-head" },
+              h("span", { className: "em-group-name" }, group.name),
+              h("span", { className: "em-group-count" }, String(group.skills.length)),
+              h("span", { className: "em-group-note" }, group.note)
+            ),
+            h("ul", { className: "em-skill-list" },
+              group.skills.map((skill) => h("li", { key: skill.id, className: "em-skill-row", "data-role": skill.role },
+                h("span", { className: "em-skill-name" }, skill.name),
+                h("span", { className: "em-skill-tag" }, skill.tag)
+              ))
+            )
+          ))
+        );
+      }
+
+      function EmHistory({ model }) {
+        if (model.receipts.length === 0) {
+          return h("div", { className: "em-empty" },
+            h("strong", null, "No checkpoints recorded yet."),
+            h("span", null, "When the agent reports a stage, its note and time appear here.")
+          );
+        }
+        const labels = { running: "In progress", done: "Done", skipped: "Skipped", blocked: "Blocked" };
+        return h("ol", { className: "em-receipts", "aria-label": "Emil route receipts" },
+          model.receipts.map((receipt) => h("li", { key: receipt.key, className: `em-receipt is-${receipt.state}${receipt.stale ? " is-stale" : ""}`, style: { "--phase": EMIL_PHASE_COLORS[receipt.phase] ?? EMIL_ACCENT } },
+            h("div", { className: "em-receipt-top" },
+              h("span", { className: "em-receipt-phase" }, receipt.label),
+              h("span", { className: "em-receipt-time" }, receipt.displayTime || "Time not recorded")
+            ),
+            h("div", { className: "em-receipt-title-row" },
+              h("h3", { className: "em-receipt-title" }, receipt.title),
+              h("span", { className: "em-receipt-tags" },
+                receipt.attempt > 1 ? h("span", { className: "em-attempt" }, `Attempt ${receipt.attempt}`) : null,
+                h("span", { className: `em-receipt-state is-${receipt.state}` }, receipt.stale ? "Needs recheck" : labels[receipt.state] ?? receipt.state)
+              )
+            ),
+            receipt.note !== "" ? h("p", { className: "em-receipt-note" }, receipt.note) : null
+          ))
+        );
+      }
+
+      function EmilDeck(props) {
+        const { sessionId, readPathway, closeEmilDeck } = props;
+        const [snapshot, setSnapshot] = useState(null);
+        const [loading, setLoading] = useState(true);
+        const [error, setError] = useState(null);
+        const [tab, setTab] = useState("route");
+        const alive = useRef(true);
+        const requests = useRef(0);
+        const readRef = useRef(readPathway);
+        readRef.current = readPathway;
+
+        const fetchSnapshot = useCallback(async ({ silent = false } = {}) => {
+          const ticket = ++requests.current;
+          if (!silent) setLoading(true);
+          try {
+            const next = await readRef.current();
+            if (!alive.current || ticket !== requests.current) return;
+            setSnapshot(next);
+            setError(null);
+          } catch (cause) {
+            if (!alive.current || ticket !== requests.current) return;
+            setError(errorText(cause));
+          } finally {
+            if (alive.current && ticket === requests.current && !silent) setLoading(false);
+          }
+        }, []);
+
+        useEffect(() => {
+          alive.current = true;
+          fetchSnapshot();
+          return () => { alive.current = false; };
+        }, [fetchSnapshot, sessionId]);
+
+        useEffect(() => {
+          const tick = () => {
+            if (document.visibilityState === "visible") fetchSnapshot({ silent: true });
+          };
+          const timer = setInterval(tick, 2000);
+          window.addEventListener("focus", tick);
+          return () => {
+            clearInterval(timer);
+            window.removeEventListener("focus", tick);
+          };
+        }, [fetchSnapshot]);
+
+        const model = buildEmilDeck(snapshot);
+        const creator = model?.creator ?? CREATOR_BY_ID.get("emil");
+        const tabs = [["route", "Route"], ["skills", "Skills"], ["history", "History"]];
+
+        function renderBody() {
+          if (loading && !snapshot) return h("div", { className: "em-loading" }, "Loading Emil deck…");
+          if (error && !snapshot) {
+            return h("div", { className: "em-empty", role: "alert" },
+              h("strong", null, "Could not load the deck"),
+              h("span", null, error),
+              h(RetryButton, { onRetry: () => fetchSnapshot(), className: "em-retry" })
+            );
+          }
+          if (!model) {
+            return h("div", { className: "em-empty" },
+              h("strong", null, "Emil is not on this pathway"),
+              h("span", null, "Choose Emil Kowalski in the Pathway menu to open a deck for this session."),
+              h("button", { type: "button", className: "em-retry", onClick: closeEmilDeck }, "Close tab")
+            );
+          }
+          if (tab === "skills") {
+            return h(React.Fragment, null,
+              h("div", { className: "em-library-head" },
+                h("span", { className: "em-kicker" }, "Skills · Discipline library"),
+                h("h2", { className: "em-heading-sm" }, "Twenty-three skills, two in reserve."),
+                h("p", { className: "em-detail" }, "Route skills carry a stage. Reserve skills shape the workflow itself when it stalls.")
+              ),
+              h(EmSkillsView, { skills: model.skills }),
+              h(EmFooter, { text: "Every stage names the skills that carry it. Reserve skills stay off the route on purpose." })
+            );
+          }
+          if (tab === "history") {
+            return h(React.Fragment, null,
+              h(EmHistory, { model }),
+              h(EmFooter, { text: "Receipts are chronological agent-reported checkpoints, including re-runs. Times come from this session." })
+            );
+          }
+          return h(React.Fragment, null,
+            h(EmSummary, { model }),
+            h("ol", { className: "em-route", "aria-label": "Emil route stages" },
+              model.stages.map((stage) => h(EmStep, { key: stage.key, stage }))
+            ),
+            h(EmFooter, { text: model.footer })
+          );
+        }
+
+        return h("div", { className: "dsh-emil-deck" },
+          h("div", { className: "em-shell" },
+            h("header", { className: "em-head" },
+              h("div", { className: "em-brand", "aria-hidden": true }, creator?.initials ?? "EK"),
+              h("div", { className: "em-identity" },
+                h("div", { className: "em-eyebrow" }, "EMIL KOWALSKI · DESIGN ENGINEERING"),
+                h("h1", { className: "em-title-main" }, "Emil")
+              ),
+              h("button", { type: "button", className: "em-close", "aria-label": "Close Emil deck", title: "Close Emil deck", onClick: closeEmilDeck }, h(CloseIcon, { size: 16 }))
+            ),
+            h("p", { className: "em-subtitle" }, creator?.tagline ?? "Brainstorm, plan, isolate, test-drive, review, finish."),
+            h("div", { className: "em-tabs", "data-active": tab, role: "tablist", "aria-label": "Emil views" },
+              tabs.map(([id, label]) => h("button", {
+                key: id, type: "button", role: "tab", "aria-selected": tab === id,
+                "aria-label": label, id: `em-tab-${id}`, "aria-controls": "em-panel",
+                className: `em-tab em-tab-${id}`, onClick: () => setTab(id)
+              }, label))
+            ),
+            h("div", { className: "em-body", id: "em-panel", role: "tabpanel", "aria-labelledby": `em-tab-${tab}` },
+              error && snapshot ? h("div", { className: "em-inline-error", role: "alert" }, "Could not refresh. Showing the last report.") : null,
+              renderBody()
+            )
+          )
+        );
+      }
+
+
       const CSS = `
 .dsh-pathway-picker-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -3804,6 +4258,154 @@
 @media (prefers-reduced-motion: reduce) {
   .sp-summary, .sp-card { transition: none; }
 }
+.dsh-emil-deck {
+  --color-em: #e3b341; --color-plan: #a499c4; --color-build: #7cb2a6; --color-review: #c395a9; --color-success: #85ad92;
+  --color-ink: #e8edf3; --color-ink-muted: #99a3b0; --color-ink-faint: #6c7684;
+  --color-panel: #111419; --color-panel-raised: #161a21; --color-ground: #0a0c10;
+  --color-border: #242b35; --color-border-strong: #323b48;
+  --radius-full: 999px; --radius-md: 12px; --radius-sm: 8px;
+  --font-sans: var(--dsw-font-family, "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif);
+  --font-mono: ui-monospace, "SFMono-Regular", "Geist Mono", Menlo, monospace;
+  --font-weight-regular: 400; --font-weight-medium: 500; --font-weight-semibold: 600; --font-weight-bold: 700;
+  --tracking-wide: .08em; --tracking-wider: .12em;
+  --text-2xs: 10px; --text-xs: 11px; --text-sm: 12px;
+  height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 12px; line-height: 1.5; text-align: left; -webkit-font-smoothing: antialiased;
+}
+.dsh-emil-deck *, .dsh-emil-deck *::before, .dsh-emil-deck *::after { box-sizing: border-box; }
+.dsh-emil-deck button { font-family: inherit; }
+.dsh-emil-deck button:focus-visible { outline: 2px solid var(--color-em); outline-offset: 2px; }
+.em-shell { width: 100%; max-width: 460px; min-height: 100%; margin: 0 auto; padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 14px; }
+.em-head { display: flex; align-items: flex-start; gap: 11px; }
+.em-brand { width: 38px; height: 38px; flex: none; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(145deg, color-mix(in srgb, var(--color-em) 86%, #fff), color-mix(in srgb, var(--color-em) 58%, var(--color-panel))); border: 1px solid color-mix(in srgb, var(--color-em) 58%, var(--color-border)); color: #170F26; font: var(--font-weight-bold) 13px/1 var(--font-sans); letter-spacing: .01em; box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.em-identity { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.em-eyebrow { font: var(--font-weight-semibold) 9px/1.2 var(--font-mono); letter-spacing: .19em; text-transform: uppercase; color: var(--color-em); }
+.em-title-main { margin: 0; font: var(--font-weight-semibold) 20px/1.1 var(--font-sans); letter-spacing: -.015em; color: var(--color-ink); }
+.em-close { appearance: none; background: transparent; border: 0; color: var(--color-ink-faint); width: 24px; height: 24px; margin: -2px -4px 0 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 6px; }
+.em-close:hover { color: var(--color-ink); }
+.em-subtitle { margin: 0; color: var(--color-ink-muted); font: var(--font-weight-regular) 12px/1.5 var(--font-sans); }
+.em-tabs { display: flex; align-items: center; gap: 24px; width: 100%; border-bottom: 1px solid var(--color-border); }
+.em-tab { appearance: none; border: 0; background: transparent; padding: 0 0 11px; position: relative; color: var(--color-ink-muted); font: var(--font-weight-medium) var(--text-sm)/1 var(--font-sans); cursor: pointer; }
+.em-tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--color-em); opacity: 0; }
+.em-tabs[data-active="route"] .em-tab-route, .em-tabs[data-active="skills"] .em-tab-skills, .em-tabs[data-active="history"] .em-tab-history { color: var(--color-ink); }
+.em-tabs[data-active="route"] .em-tab-route::after, .em-tabs[data-active="skills"] .em-tab-skills::after, .em-tabs[data-active="history"] .em-tab-history::after { opacity: 1; }
+.em-body { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.em-loading { padding: 36px 12px; text-align: center; color: #8b96a5; font-size: 11px; }
+.em-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; border: 1px dashed #2a3340; border-radius: 12px; background: var(--color-panel); color: var(--color-ink-muted); font-size: 12px; text-align: center; }
+.em-empty p { margin: 0; }
+.em-retry { appearance: none; border: 1px solid #2f3947; background: var(--color-panel-raised); color: var(--color-ink); border-radius: 8px; padding: 6px 12px; font: 500 11px/1.4 var(--font-sans); cursor: pointer; }
+.em-retry:hover { border-color: #3a4656; }
+.em-inline-error { padding: 8px 11px; border: 1px solid #5a3c33; border-radius: 8px; background: #241815; color: #d78072; font-size: 11px; line-height: 1.4; }
+.em-summary { position: relative; padding: 15px 16px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--color-em) 27%, var(--color-border)); background: linear-gradient(160deg, color-mix(in srgb, var(--color-em) 8%, var(--color-panel-raised)) 0%, var(--color-panel) 56%, var(--color-panel) 100%); display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+.em-summary::after { content: ""; position: absolute; right: -32px; top: -44px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--color-em) 14%, transparent), transparent 68%); pointer-events: none; }
+.em-summary > * { position: relative; z-index: 1; }
+.em-summary[data-state="complete"] { border-color: color-mix(in srgb, var(--color-success) 30%, var(--color-border)); background: linear-gradient(160deg, color-mix(in srgb, var(--color-success) 7%, var(--color-panel-raised)) 0%, var(--color-panel) 58%, var(--color-panel) 100%); }
+.em-summary[data-state="complete"]::after { background: radial-gradient(circle, color-mix(in srgb, var(--color-success) 13%, transparent), transparent 68%); }
+.em-summary[data-state="blocked"] { border-color: color-mix(in srgb, #d78072 34%, var(--color-border)); background: linear-gradient(160deg, color-mix(in srgb, #d78072 8%, var(--color-panel-raised)) 0%, var(--color-panel) 58%, var(--color-panel) 100%); }
+.em-summary[data-state="blocked"]::after { background: radial-gradient(circle, color-mix(in srgb, #d78072 13%, transparent), transparent 68%); }
+.em-summary[data-state="stale"] { border-color: color-mix(in srgb, #c7aa70 34%, var(--color-border)); background: linear-gradient(160deg, color-mix(in srgb, #c7aa70 8%, var(--color-panel-raised)) 0%, var(--color-panel) 58%, var(--color-panel) 100%); }
+.em-summary[data-state="stale"]::after { background: radial-gradient(circle, color-mix(in srgb, #c7aa70 13%, transparent), transparent 68%); }
+.em-s-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.em-kicker { font: var(--font-weight-semibold) 9px/1.25 var(--font-mono); letter-spacing: .12em; color: var(--color-em); text-transform: uppercase; }
+.em-badge { font: var(--font-weight-semibold) 9px/1 var(--font-mono); letter-spacing: .08em; padding: 4px 7px; border-radius: var(--radius-full); color: var(--color-em); border: 1px solid color-mix(in srgb, var(--color-em) 38%, transparent); background: color-mix(in srgb, var(--color-em) 9%, transparent); white-space: nowrap; }
+.em-summary[data-state="complete"] .em-badge { color: var(--color-success); border-color: color-mix(in srgb, var(--color-success) 40%, transparent); background: color-mix(in srgb, var(--color-success) 9%, transparent); }
+.em-summary[data-state="blocked"] .em-badge { color: #d78072; border-color: color-mix(in srgb, #d78072 40%, transparent); background: color-mix(in srgb, #d78072 9%, transparent); }
+.em-summary[data-state="stale"] .em-badge { color: #c7aa70; border-color: color-mix(in srgb, #c7aa70 40%, transparent); background: color-mix(in srgb, #c7aa70 9%, transparent); }
+.em-heading { margin: 0; font: var(--font-weight-semibold) 19px/1.25 var(--font-sans); letter-spacing: -.012em; color: var(--color-ink); }
+.em-heading-sm { margin: 0; font: var(--font-weight-semibold) 16px/1.3 var(--font-sans); letter-spacing: -.01em; color: var(--color-ink); }
+.em-detail { margin: 0; max-width: 372px; font: var(--font-weight-regular) 12px/1.55 var(--font-sans); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.em-progress { display: flex; gap: 5px; margin-top: 3px; }
+.em-progress span { height: 4px; flex: 1; border-radius: var(--radius-full); background: var(--color-border); }
+.em-progress .is-done { background: var(--seg); }
+.em-progress .is-active { background: linear-gradient(90deg, var(--seg) 0 58%, var(--color-border) 58% 100%); }
+.em-progress .is-next { background: color-mix(in srgb, var(--seg) 28%, var(--color-ground)); }
+.em-progress .is-blocked { background: #d78072; }
+.em-progress .is-stale { background: #c7aa70; }
+.em-s-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 1px; }
+.em-signal { --sig: var(--color-em); display: inline-flex; align-items: center; gap: 6px; font: var(--font-weight-medium) 9px/1.2 var(--font-mono); letter-spacing: .055em; color: var(--sig); text-transform: uppercase; }
+.em-signal i { width: 5px; height: 5px; border-radius: 50%; background: var(--sig); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sig) 14%, transparent); }
+.em-signal[data-kind="ready"] { --sig: var(--color-em); }
+.em-signal[data-kind="run"] { --sig: var(--color-build); }
+.em-signal[data-kind="done"] { --sig: var(--color-success); }
+.em-signal[data-kind="blocked"] { --sig: #d78072; }
+.em-signal[data-kind="stale"] { --sig: #c7aa70; }
+.em-count { font: var(--font-weight-medium) 9px/1.2 var(--font-mono); letter-spacing: .055em; color: var(--color-ink-faint); }
+.em-route { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.em-step { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; position: relative; }
+.em-step:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 30px; bottom: -2px; width: 1px; background: var(--color-border); }
+.em-rail { display: flex; justify-content: center; padding-top: 12px; }
+.em-mark { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--color-panel-raised); border: 1px solid var(--color-border-strong); color: var(--color-ink-faint); position: relative; z-index: 1; }
+.em-num { font: var(--font-weight-semibold) 9px/1 var(--font-mono); }
+.em-check { display: none; width: 12px; height: 12px; }
+.em-step[data-state="done"] .em-mark, .em-step[data-state="skipped"] .em-mark { background: color-mix(in srgb, var(--color-success) 16%, var(--color-panel)); border-color: color-mix(in srgb, var(--color-success) 44%, var(--color-border)); color: var(--color-success); }
+.em-step[data-state="done"] .em-check { display: block; }
+.em-step[data-state="done"] .em-num, .em-step[data-state="skipped"] .em-num { display: none; }
+.em-step[data-state="active"] .em-mark { border-color: color-mix(in srgb, var(--color-em) 52%, var(--color-border)); color: var(--color-em); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-em) 14%, transparent); }
+.em-step[data-state="blocked"] .em-mark { border-color: color-mix(in srgb, #d78072 52%, var(--color-border)); color: #d78072; }
+.em-step[data-state="stale"] .em-mark { border-color: color-mix(in srgb, #c7aa70 52%, var(--color-border)); color: #c7aa70; }
+.em-step[data-state="ready"] .em-mark { border-color: color-mix(in srgb, var(--color-em) 44%, var(--color-border)); color: var(--color-em); }
+.em-card { padding: 11px 13px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-panel-raised); display: flex; flex-direction: column; gap: 5px; margin: 6px 0; }
+.em-step[data-state="active"] .em-card { border-color: color-mix(in srgb, var(--color-em) 34%, var(--color-border)); }
+.em-step[data-state="blocked"] .em-card { border-color: color-mix(in srgb, #d78072 40%, var(--color-border)); background: color-mix(in srgb, #d78072 5%, var(--color-panel-raised)); }
+.em-step[data-state="stale"] .em-card { border-color: color-mix(in srgb, #c7aa70 40%, var(--color-border)); background: color-mix(in srgb, #c7aa70 5%, var(--color-panel-raised)); }
+.em-step[data-tone="ship"][data-state="blocked"] .em-card::before { content: ""; display: block; height: 3px; margin: -11px -13px 8px; border-radius: var(--radius-md) var(--radius-md) 0 0; background: #d78072; }
+.em-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.em-label { font: var(--font-weight-semibold) 8px/1.4 var(--font-mono); letter-spacing: var(--tracking-wider); color: var(--color-ink-faint); }
+.em-state { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.em-attempt { font: var(--font-weight-semibold) 8px/1.2 var(--font-mono); letter-spacing: .06em; padding: 2px 5px; border-radius: 4px; color: #c7aa70; border: 1px solid color-mix(in srgb, #c7aa70 34%, transparent); }
+.em-status { font: var(--font-weight-medium) 9px/1.2 var(--font-mono); letter-spacing: .05em; color: var(--color-ink-faint); text-transform: uppercase; }
+.em-step[data-state="done"] .em-status { color: var(--color-success); }
+.em-step[data-state="active"] .em-status { color: var(--color-em); }
+.em-step[data-state="ready"] .em-status { color: var(--color-em); }
+.em-step[data-state="blocked"] .em-status { color: #d78072; }
+.em-step[data-state="stale"] .em-status { color: #c7aa70; }
+.em-title { margin: 0; font: var(--font-weight-semibold) 13px/1.35 var(--font-sans); color: var(--color-ink); }
+.em-meta { margin: 0; font: var(--font-weight-regular) var(--text-xs)/1.5 var(--font-sans); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.em-more { display: flex; flex-direction: column; gap: 8px; margin-top: 5px; padding-top: 9px; border-top: 1px solid var(--color-border); }
+.em-detail-line { margin: 0; font: var(--font-weight-regular) var(--text-xs)/1.5 var(--font-sans); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.em-done { display: flex; flex-direction: column; gap: 3px; }
+.em-done-label, .em-skills-label { font: var(--font-weight-semibold) 8px/1.4 var(--font-mono); letter-spacing: var(--tracking-wider); color: var(--color-ink-faint); }
+.em-done p { margin: 0; font: var(--font-weight-regular) var(--text-xs)/1.5 var(--font-sans); color: var(--color-ink); overflow-wrap: anywhere; }
+.em-skills { display: flex; flex-direction: column; gap: 4px; }
+.em-skill { font: 500 10px/1.4 var(--font-mono); color: var(--color-em); overflow-wrap: anywhere; }
+.em-skill + .em-skill::before { content: none; }
+.em-footer { display: flex; align-items: flex-start; gap: 6px; padding-top: 10px; border-top: 1px solid var(--color-border); color: var(--color-ink-faint); font: var(--font-weight-regular) 10px/1.5 var(--font-sans); }
+.em-info { flex: none; width: 12px; height: 12px; margin-top: 1px; border-radius: 50%; border: 1px solid var(--color-border-strong); display: grid; place-items: center; font: var(--font-weight-semibold) 8px/1 var(--font-mono); font-style: normal; }
+.em-library { display: flex; flex-direction: column; gap: 10px; }
+.em-library-note { margin: 0; font: var(--font-weight-medium) 9px/1.3 var(--font-mono); letter-spacing: .05em; color: var(--color-ink-faint); text-transform: uppercase; }
+.em-library-head { display: flex; flex-direction: column; gap: 6px; }
+.em-group { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-panel-raised); padding: 11px 13px 12px; display: flex; flex-direction: column; gap: 8px; }
+.em-group-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.em-group-name { font: var(--font-weight-semibold) 12px/1.3 var(--font-sans); color: var(--color-ink); }
+.em-group-count { font: var(--font-weight-semibold) 9px/1 var(--font-mono); padding: 2px 5px; border-radius: var(--radius-full); color: var(--color-em); border: 1px solid color-mix(in srgb, var(--color-em) 34%, transparent); }
+.em-group-note { flex-basis: 100%; font: var(--font-weight-regular) var(--text-xs)/1.4 var(--font-sans); color: var(--color-ink-faint); }
+.em-skill-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.em-skill-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.em-skill-name { font: var(--font-weight-regular) var(--text-sm)/1.4 var(--font-sans); color: var(--color-ink); overflow-wrap: anywhere; }
+.em-skill-tag { flex: none; font: var(--font-weight-semibold) 8px/1.2 var(--font-mono); letter-spacing: .07em; color: var(--color-ink-faint); }
+.em-skill-row[data-role="route"] .em-skill-tag { color: var(--color-em); }
+.em-receipts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.em-receipt { --phase: var(--color-em); padding: 11px 13px 12px; border: 1px solid var(--color-border); border-left: 3px solid var(--phase); border-radius: var(--radius-sm); background: var(--color-panel-raised); display: flex; flex-direction: column; gap: 5px; }
+.em-receipt.is-blocked { border-left-color: #d78072; }
+.em-receipt.is-stale { border-left-color: #c7aa70; }
+.em-receipt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.em-receipt-phase { font: var(--font-weight-semibold) 8px/1.4 var(--font-mono); letter-spacing: var(--tracking-wider); color: var(--phase); }
+.em-receipt-time { font: var(--font-weight-regular) 10px/1.4 var(--font-mono); color: var(--color-ink-faint); }
+.em-receipt-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.em-receipt-title { margin: 0; font: var(--font-weight-semibold) 12px/1.35 var(--font-sans); color: var(--color-ink); }
+.em-receipt-tags { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.em-receipt-state { font: var(--font-weight-medium) 9px/1.2 var(--font-mono); letter-spacing: .05em; color: var(--color-ink-faint); text-transform: uppercase; }
+.em-receipt-state.is-done { color: var(--color-success); }
+.em-receipt-state.is-running { color: var(--color-build); }
+.em-receipt-state.is-blocked { color: #d78072; }
+.em-receipt-note { margin: 0; font: var(--font-weight-regular) var(--text-xs)/1.5 var(--font-sans); color: var(--color-ink-muted); overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .em-shell { padding: 16px 12px 22px; }
+  .em-card { padding: 10px 12px 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .em-summary, .em-card { transition: none; }
+}
 `;
       const stylesheets = { "styles.css": { text: () => CSS } };
 
@@ -3887,6 +4489,23 @@
           if (wanted) openSuperpowersDeck(sessionId);
           else closeSuperpowersDeck(sessionId);
         };
+        const emilTabsFor = (sessionId) => {
+          const tabs = sidebarRight?.openTabs?.getSnapshot?.() ?? [];
+          return tabs.filter((tab) => tab.sessionId === sessionId && tab.kind === EMIL_KIND);
+        };
+        const openEmilDeck = (sessionId) => {
+          if (!sidebarRight || emilTabsFor(sessionId).length > 0) return;
+          sidebarRight.openTabIn(sessionId, EMIL_KIND);
+        };
+        const closeEmilDeck = (sessionId) => {
+          if (!sidebarRight) return;
+          for (const tab of emilTabsFor(sessionId)) sidebarRight.closeIn(sessionId, tab.tabId);
+        };
+        const syncEmilDeck = (sessionId, wanted) => {
+          if (!sidebarRight) return;
+          if (wanted) openEmilDeck(sessionId);
+          else closeEmilDeck(sessionId);
+        };
         const injectProps = (sessionId) => ({
           sessionId,
           readPathway: async () => {
@@ -3912,7 +4531,10 @@
           syncMattDeck: (wanted) => syncMattDeck(sessionId, wanted),
           openSuperpowersDeck: () => openSuperpowersDeck(sessionId),
           closeSuperpowersDeck: () => closeSuperpowersDeck(sessionId),
-          syncSuperpowersDeck: (wanted) => syncSuperpowersDeck(sessionId, wanted)
+          syncSuperpowersDeck: (wanted) => syncSuperpowersDeck(sessionId, wanted),
+          openEmilDeck: () => openEmilDeck(sessionId),
+          closeEmilDeck: () => closeEmilDeck(sessionId),
+          syncEmilDeck: (wanted) => syncEmilDeck(sessionId, wanted)
         });
         ctx.inject(["sidebarRightTabs"], (scope) => {
           scope.effect(() => scope.sidebarRightTabs.register({
@@ -3966,6 +4588,19 @@
             }]
           }), "dsh-pathway.superpowers-deck-tab");
         });
+        ctx.inject(["sidebarRightTabs"], (scope) => {
+          scope.effect(() => scope.sidebarRightTabs.register({
+            id: EMIL_KIND,
+            kind: EMIL_KIND,
+            title: () => "Emil deck",
+            guide: [{
+              id: "open-emil",
+              order: 64,
+              title: () => "Emil Kowalski design engineering deck",
+              description: () => "Follow Emil Kowalski's craft route: research the interface, set direction, build, choreograph motion, stress it, and polish, with the full skill library beside it."
+            }]
+          }), "dsh-pathway.emil-deck-tab");
+        });
         ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
           name: "conversation.input.dock",
           id: "dsh-pathway-deck",
@@ -3992,6 +4627,11 @@
           key: SUPERPOWERS_KIND,
           inject: (sessionId) => injectProps(sessionId)
         }, SuperpowersDeck));
+        ctx.slots.inject("sidebar.right.pane.tab", () => ctx.slots.register({
+          name: "sidebar.right.pane.tab",
+          key: EMIL_KIND,
+          inject: (sessionId) => injectProps(sessionId)
+        }, EmilDeck));
         ctx.slots.inject("conversation.input.left", () => ctx.slots.register({
           name: "conversation.input.left",
           id: "dsh-pathway-picker",
@@ -4023,7 +4663,7 @@
       exports.apply = apply;
       exports.inject = inject;
       exports.stylesheets = stylesheets;
-      exports.__model = { buildAddyDeck, parseAddyNote, getProgress, buildPstackDeck, buildMattDeck, buildSuperpowersDeck };
+      exports.__model = { buildAddyDeck, parseAddyNote, getProgress, buildPstackDeck, buildMattDeck, buildSuperpowersDeck, buildEmilDeck };
       registeredStylesheets = module.exports.stylesheets;
       return module.exports;
     }

@@ -1,6 +1,6 @@
 # Catatan implementasi dsh-pathway
 
-Status per 23 Desember 2026. Addy, Superpowers, PStack, dan Matt Pocock berjalan di DSH desktop sebagai bagian dari `dsh-pathway`. Emil Kowalski masih disembunyikan sebagai **Coming soon**. Catatan ini menyimpan keputusan, bukti, dan batas implementasinya.
+Status per 24 Desember 2026, versi 0.4.0. Addy, Superpowers, PStack, Matt Pocock, dan Emil Kowalski berjalan di DSH desktop sebagai bagian dari `dsh-pathway`. Catatan ini menyimpan keputusan, bukti, dan batas implementasinya.
 
 ## Perilaku yang tersedia
 
@@ -32,11 +32,20 @@ Status per 23 Desember 2026. Addy, Superpowers, PStack, dan Matt Pocock berjalan
 - Warna aksen deck adalah violet `#a371f7`, sama dengan aksen creator Superpowers di plugin.
 - Deck hanya membaca laporan agen. Deck tidak menjalankan perintah dan tidak mengesahkan bukti.
 
+### Deck Emil
+
+- Deck Emil memakai kind `dsh-pathway-emil` dan tiga tab: Route, Skills, History. Tombol bar bernama **Emil deck**.
+- Route menampilkan enam stage. Segmen progres memakai warna per fase Emil (`discover`, `shape`, `build`, `motion`, `verify`, `review`), bukan peta warna Addy.
+- Skills menampilkan 23 skill dalam empat grup dengan 21 route dan 2 reserve. Reserve tidak dirujuk stage mana pun, sama seperti Superpowers.
+- History menampilkan receipt kronologis dari checkpoint yang dicatat, termasuk re-run dan penanda stale.
+- Warna aksen `#e3b341`; panel dan latar tetap sama dengan deck lain supaya plugin tidak punya dua bahasa visual.
+- Render di luar aplikasi memakai `dist/client.js` asli lewat host tiruan. Tiga tab tampil tanpa overflow, dan screenshot tersimpan di `verification/19-emil-route.png`, `19-emil-skills.png`, serta `19-emil-history.png`.
+
 ## Verifikasi
 
-- `node scripts/build-client.mjs` membangun ulang `dist/client.js` dengan 4 creator aktif, 1 creator coming soon, 95 tujuan skill, 2 playbook PStack, dan field guide Matt.
-- `DSH_STANDARD_PRESET_PATCH=/tmp/standard.patch.yml node scripts/build.mjs` menghasilkan 128 skill ber-namespace untuk Addy, Superpowers, Matt, dan PStack, serta 4 preset. Template diambil dari arsip aplikasi dengan `@electron/asar`.
-- `npm test` menjalankan 67 tes dan semuanya lulus, termasuk 6 tes deck Superpowers di `tests/ui-superpowers.test.mjs`. Dua stage yang gagal pada percobaan pertama (stage setelah stale tampil `upcoming` alih-alih `next`, dan receipt belum terbentuk dari snapshot) sudah diperbaiki di kode deck sebelum lulusan akhir.
+- `node scripts/build-client.mjs` membangun ulang `dist/client.js` dengan 5 creator aktif, 0 creator coming soon, 2 playbook PStack, field guide Matt, 15 skill Superpowers, dan 23 skill Emil.
+- `DSH_STANDARD_PRESET_PATCH=/tmp/standard.patch.yml node scripts/build.mjs` menghasilkan 151 skill ber-namespace untuk Addy, Superpowers, Matt, PStack, dan Emil, serta 5 preset. Template diambil dari arsip aplikasi dengan `@electron/asar`.
+- `npm test` menjalankan 72 tes dan semuanya lulus, termasuk 6 tes deck Superpowers di `tests/ui-superpowers.test.mjs` dan 5 tes deck Emil di `tests/ui-emil.test.mjs`. Dua stage yang gagal pada percobaan pertama (stage setelah stale tampil `upcoming` alih-alih `next`, dan receipt belum terbentuk dari snapshot) sudah diperbaiki di kode deck sebelum lulusan akhir.
 - Revisi ini belum diuji dengan login ke aplikasi desktop, jadi tampilan deck di sidebar kanan yang asli belum dilihat. Render di luar aplikasi (420 px dan 320 px) memakai kode plugin asli dengan host tiruan dan data sesi contoh: ketiga tab tampil, bar empat tombol deck muat, dan tidak ada overflow horizontal.
 - Uji desktop menjalankan playbook `bug-fix` dari state awal sampai selesai. Evidence menemukan satu finding, Fix dibuka kembali, lalu semua langkah selesai.
 - Screenshot hidup tersimpan di `verification/08-pstack-guidance.jpg` sampai `verification/12-pstack-complete.jpg`.
@@ -54,13 +63,22 @@ Status per 23 Desember 2026. Addy, Superpowers, PStack, dan Matt Pocock berjalan
 - Directory state ditulis dengan mode `0700`, file state dengan mode `0600`, file temp acak exclusive, lalu `fsync` sebelum rename. State tetap plaintext dan bukan bukti yang anti-tamper.
 - `LICENSE` MIT untuk kode plugin sudah ada. `NOTICE.md` dan lisensi vendor tetap berlaku untuk skill pihak ketiga.
 
+### Reaktivasi Emil Kowalski
+
+- Flag `availability: "coming-soon"` milik Emil dihapus dari `pathway-data.mjs`, dan blok creator dipindah ke akhir daftar `CREATORS`. Rute enam stage (research, direction, build, motion, stress, polish) dan 23 skill-nya sudah lengkap, jadi tidak ada data rute yang perlu ditulis ulang.
+- `EMIL_SKILLS` dan `EMIL_SKILL_GROUPS` ditambahkan ke `pathway-data.mjs`. Empat grup: research "Before you build", craft "Building the interface", motion, dan review "Refine and review". Dua skill tetap cadangan, yaitu `emil-learn-taste` dan `emil-ask-sonner`.
+- Build menghasilkan `skills/emil/` berisi 23 skill ber-namespace, skill provider `pathway-skills-emil`, dan preset `pathway-emil`.
+- Deck Emil memakai struktur deck Superpowers dengan prefix `em-` dan kind `dsh-pathway-emil`. Tiga tab: Route, Skills, dan History. Warna aksen `#e3b341`, tombol bar bernama **Emil deck**. CSS disalin dari blok `.dsh-superpowers-deck` menjadi `.dsh-emil-deck` dengan variabel `--color-em`.
+- State sesi lama dengan pilihan `["emil"]` kini dibaca kembali sebagai pilihan aktif, bukan diabaikan.
+- Palet warna deck Emil sengaja tetap memakai tanah gelap dan panel yang sama seperti deck lain. Yang berubah hanya aksen, supaya satu plugin tidak punya dua bahasa visual.
+
 ### Reaktivasi Superpowers
 
 - Flag `availability: "coming-soon"` milik Superpowers dihapus dari `pathway-data.mjs`. Rute tujuh stage dan 13 skill-nya sudah lengkap, jadi tidak ada data rute yang perlu ditulis ulang.
 - Build menghasilkan `skills/superpowers/` berisi 13 skill ber-namespace, skill provider `pathway-skills-superpowers`, dan preset `pathway-superpowers` dengan urutan 102.
 - Dua skill Superpowers yang tidak dirujuk rute (`superpowers-writing-skills`, `superpowers-diagnosing-superpowers`) tetap ikut tersalin oleh build, sama seperti perilaku vendor lain. Totalnya 15 direktori; rute memakai 13.
 - State sesi lama dengan pilihan `["superpowers"]` kini dibaca kembali sebagai pilihan aktif, bukan diabaikan. Sesi dengan pilihan `["emil"]` tetap menjadi tanpa pilihan.
-- Emil tetap `coming-soon`. Deck Superpowers sudah dibuat dan dibahas di bagian Superpowers.
+- Emil saat itu masih `coming-soon`, jadi deck Emil belum dibuat. Bagian Superpowers di atas mencatat deck yang dibuat pada langkah itu.
 
 ## Perbaikan dari verifikasi
 

@@ -23,7 +23,7 @@ _Guidance is not progress. Evidence moves the markers._
 
 Choose how DeepSeek Harness helps you build. Pick one creator workflow for a session, or blend several into one route. The choice appears beside and above the chat bar, persists for that session, and reaches the agent as workflow guidance and a `pathway` tool.
 
-The plugin also ships read-only sidebar decks for the Addy Osmani, Superpowers, pstack, and Matt Pocock workflows. Progress is reported by the agent. The deck never advances a stage on its own.
+The plugin also ships read-only sidebar decks for the Addy Osmani, Superpowers, pstack, Matt Pocock, and Emil Kowalski workflows. Progress is reported by the agent. The deck never advances a stage on its own.
 
 ## Status
 
@@ -33,9 +33,9 @@ The plugin also ships read-only sidebar decks for the Addy Osmani, Superpowers, 
 | Superpowers | Available | Brainstorm, plan, isolate, execute, verify, finish | `pathway-superpowers` | `superpowers-` |
 | Matt Pocock | Available | Grill into decisions, write a spec, slice tickets, implement test-first, review the diff, retro | `pathway-matt` | `matt-` |
 | pstack | Available | Pick a playbook, report proof, reopen Fix on kept findings, verify PR lanes | `pathway-pstack` | `pstack-` |
-| Emil Kowalski | Coming soon | Design engineering and motion | None yet | None loaded |
+| Emil Kowalski | Available | Research the interface, set direction, build, choreograph motion, stress it, polish | `pathway-emil` | `emil-` |
 
-Emil Kowalski remains in the composer picker as a disabled **Coming soon** row. Its vendor snapshot stays in this repository for attribution, but its skills are not copied to `skills/`, not loaded by DSH, and not exposed as a preset. See [Coming soon](#coming-soon) for the compatibility impact.
+All five creators are selectable. Emil's 23 vendored skills are copied to `skills/emil/`, loaded by DSH, and exposed as the `pathway-emil` preset.
 
 ## Features
 
@@ -43,8 +43,8 @@ Emil Kowalski remains in the composer picker as a disabled **Coming soon** row. 
 - **Session-scoped workflow.** The selection is stored per DSH session and injected into the agent prompt while active.
 - **Agent progress tool.** The `pathway` tool reads or changes the selection, records checkpoints, and handles PStack playbooks.
 - **Composer status capsule.** Shows the route, active stage, reported progress, and last change.
-- **Right-sidebar decks.** Addy shows release phases and signals, Superpowers shows a route, skill catalogue, and receipts, Matt shows a six-command skill chain and field guide, and pstack shows a runbook, proof ledger, or PR stack according to the selected playbook.
-- **Four agent presets.** `Pathway · Addy`, `Pathway · Superpowers`, `Pathway · Matt`, and `Pathway · pstack` start with their creator's route and skills.
+- **Right-sidebar decks.** Addy shows release phases and signals, Superpowers and Emil show a route, skill catalogue, and receipts, Matt shows a six-command skill chain and field guide, and pstack shows a runbook, proof ledger, or PR stack according to the selected playbook.
+- **Five agent presets.** `Pathway · Addy`, `Pathway · Superpowers`, `Pathway · Matt`, `Pathway · pstack`, and `Pathway · Emil` start with their creator's route and skills.
 - **Local state only.** No network calls, telemetry, or runtime npm dependencies.
 
 ## Requirements
@@ -139,7 +139,7 @@ The `pathway` tool exposes six actions.
 | `evidence` | `runId`; `adversaries` and `reruns`; `findings`: `{ verdict: "kept" or "dismissed", title, proof?, detail? }[]` | Replaces the bug-fix proof ledger. At most 24 findings. |
 | `queue` | `lanes`: `{ pr, state: "verified" or "held" or "queued", title, detail?, meta? }[]` | Replaces the autopilot-stack PR lanes. At most 32 lanes. |
 
-Active creator ids are `addy`, `superpowers`, `matt`, and `pstack`. Unknown ids, duplicates, non-array values, and ids for coming-soon creators are rejected.
+Active creator ids are `addy`, `superpowers`, `matt`, `pstack`, and `emil`. Unknown ids, duplicates, non-array values, and ids for coming-soon creators are rejected.
 
 ### Progress semantics
 
@@ -159,7 +159,7 @@ The bundle contributes one filesystem skill provider per active creator. Each lo
 
 ## Presets
 
-The bundle declares four agent presets in `cordis.patch.yml`.
+The bundle declares five agent presets in `cordis.patch.yml`.
 
 | Display name | Preset config id | Skills provider |
 | --- | --- | --- |
@@ -167,21 +167,21 @@ The bundle declares four agent presets in `cordis.patch.yml`.
 | Pathway · Superpowers | `pathway-superpowers` | `pathway-skills-superpowers` |
 | Pathway · Matt | `pathway-matt` | `pathway-skills-matt` |
 | Pathway · pstack | `pathway-pstack` | `pathway-skills-pstack` |
+| Pathway · Emil | `pathway-emil` | `pathway-skills-emil` |
 
 Each preset uses the standard DSH tool set, adds its creator's skills, and includes a persona that calls `pathway` with `status` on session start. The returned route may still be changed or blended through the picker.
 
-## Coming soon
+## Re-enabled creators
 
-Emil Kowalski is paused at the routing layer as of version 0.3.0. Superpowers left this list in 0.3.1.
+Emil Kowalski was paused at the routing layer and is active again in 0.4.0.
 
-- The picker shows it as a disabled row with a **Coming soon** badge. It cannot be selected.
-- `CREATOR_IDS`, name normalization, preset resolution, the tool schema, generated skills, and `cordis.patch.yml` omit Emil.
-- `skills/emil/` is not generated or loaded. Existing copies are removed by the build.
-- The preset row `pathway-emil` is not declared.
-- Old `state.json` entries whose saved selection includes a coming-soon creator are ignored by `readState`. A saved selection of only `["emil"]` therefore becomes no selection. Other sessions are unaffected.
-- The vendor snapshot remains under `vendor/emil/` for attribution and future work. It is not an active runtime asset.
+- The picker offers Emil as a normal selectable row. The **Coming soon** badge path stays in the client for future pauses, but no creator currently uses it.
+- `CREATOR_IDS`, name normalization, preset resolution, the tool schema, generated skills, and `cordis.patch.yml` all include Emil.
+- `skills/emil/` is generated with 23 namespaced skills and loaded by DSH.
+- The preset row `pathway-emil` is declared.
+- `readState` still drops saved selections that name an unknown creator. A stored `["emil"]` now reads back as an active selection instead of being discarded.
 
-Re-enabling a creator means removing its `availability: "coming-soon"` flag, restoring any intentionally paused skills, regenerating outputs, and extending tests for its route.
+Pausing a creator again means re-adding `availability: "coming-soon"`, regenerating outputs, and extending tests for its absence.
 
 ## State and security
 
@@ -226,7 +226,7 @@ Confirmed and fixed:
 - Tightened state directory and file permissions, and replaced predictable temp names with exclusive random temp files plus `fsync`.
 - Blocked prototype-key session ids and hardened session lookup against inherited object properties.
 - Bounded stored timestamps, findings, and lanes, and rejected oversized direct evidence or queue input.
-- Removed paused Emil and Superpowers code from generated client data, skills, and presets. Superpowers came back in 0.3.1.
+- Removed paused creator code from generated client data, skills, and presets. Superpowers came back in 0.3.1 and Emil in 0.4.0.
 - Corrected package metadata so published files include PStack modules, the license, and notes.
 
 Not applicable to this local, account-authenticated desktop plugin: HTTP auth, CORS, cookies, SQL, server-side URL fetching, payments, and multi-tenant authorization. The plugin makes no HTTP requests and runs no shell commands from user or model input.
@@ -245,12 +245,12 @@ Not applicable to this local, account-authenticated desktop plugin: HTTP auth, C
 | Path | Role |
 | --- | --- |
 | `index.mjs` | Host service, prompt contribution, `pathway` tool, snapshot API. |
-| `pathway-data.mjs` | Active and coming-soon creator definitions, routes, validation, prompts. |
+| `pathway-data.mjs` | Active creator definitions, routes, validation, prompts. |
 | `pathway-run.mjs` | Append-only checkpoint events, attempts, stale derivation, migration. |
 | `pathway-pstack-data.mjs` | PStack playbook definitions and synthetic step routes. |
 | `pathway-pstack.mjs` | Playbook selection, evidence ledger, and PR lanes. |
 | `pathway-state.mjs` | Per-session persistence and filesystem safety. |
-| `client/index.js` | Picker, capsule, shortcut, and Addy, Superpowers, PStack, and Matt decks. |
+| `client/index.js` | Picker, capsule, shortcut, and Addy, Superpowers, PStack, Matt, and Emil decks. |
 | `dist/client.js` | Generated browser bundle. Do not edit by hand. |
 | `assets/pstack-logo.png` | Local PStack mascot used by the deck header. |
 | `scripts/build.mjs` | Regenerates `skills/` and `cordis.patch.yml` from active vendors and the DSH standard preset template. |
@@ -267,15 +267,15 @@ Not applicable to this local, account-authenticated desktop plugin: HTTP auth, C
 
 The suite covers:
 
-- Route shapes for Addy, Superpowers, Matt, and pstack, blending order, and rejection of paused creators.
+- Route shapes for Addy, Superpowers, Matt, pstack, and Emil, blending order, and rejection of unknown creators.
 - Prompt and status rendering, including hostile checkpoint notes.
 - Preset ids and personas only for active creators.
 - Session persistence, permissions, invalid session ids, prototype keys, and ignored legacy selections.
 - Append-only run events, attempts, stale propagation, legacy migration, timestamp validation, and event caps.
 - PStack playbooks, evidence-led reopening, verdict lanes, proof limits, and queue limits.
-- Generated skill count (128), namespacing, and absence of paused skills.
+- Generated skill count (151), namespacing, and absence of paused skills.
 - Bundle manifest, presets, and client registration strings.
-- Addy, Superpowers, PStack, and Matt deck models and live-ready copy.
+- Addy, Superpowers, PStack, Matt, and Emil deck models and live-ready copy.
 
 ## Develop and verify
 
@@ -295,7 +295,7 @@ node scripts/build-client.mjs
 
 `scripts/build.mjs` expects a readable DSH `standard.patch.yml`. On this machine that file lives inside the app archive, so extract it first with `@electron/asar` and pass its path through `DSH_STANDARD_PRESET_PATCH`. The build fails if a route references a missing active skill. It writes `cordis.patch.yml` and replaces `skills/` with only the active providers.
 
-`scripts/build-client.mjs` has no external inputs beyond the repository. It prints the serialized creator, coming-soon, skill-purpose, and playbook counts.
+`scripts/build-client.mjs` has no external inputs beyond the repository. It prints the serialized creator, coming-soon, skill-purpose, Superpowers-skill, and Emil-skill counts.
 
 There are no runtime npm dependencies. `npm test` runs `node --test tests/*.test.mjs`.
 
@@ -303,7 +303,7 @@ There are no runtime npm dependencies. `npm test` runs `node --test tests/*.test
 
 - Rebuild `dist/client.js`.
 - Reload the DSH desktop window.
-- Open Pathway and confirm the four active rows and one disabled Coming soon row.
+- Open Pathway and confirm the five active rows.
 - Select each active creator and confirm its deck tab opens. Deselecting one closes its tab.
 - Use the `pathway` tool to report checkpoints and confirm the tab updates on a later poll.
 - Check both Matt tabs and both PStack tabs where touched.

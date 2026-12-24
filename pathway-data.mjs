@@ -77,62 +77,6 @@ export const CREATORS = [
     ]
   },
   {
-    id: "emil",
-    availability: "coming-soon",
-    name: "Emil Kowalski",
-    shortName: "Emil",
-    initials: "EK",
-    kind: "Design engineering",
-    repo: "https://github.com/emilkowalski/skills",
-    source: "skills",
-    tagline: "Taste, interface craft, and motion that earns its place.",
-    description: "Design engineering workflow: research the interface, set a visual and motion direction, build with craft, choreograph motion, and stress-test the result.",
-    stages: [
-      {
-        id: "research",
-        phase: "discover",
-        title: "Research the interface",
-        directive: "Study real references, the product's taste, and the user's request before touching pixels. Ask what the screen should make someone feel and do.",
-        skills: ["emil-ui-research", "emil-ask-emil", "emil-ask-sonner", "emil-learn-taste"]
-      },
-      {
-        id: "direction",
-        phase: "shape",
-        title: "Set direction",
-        directive: "Choose the visual direction, motion vocabulary, and UI foundation deliberately. Name the few principles that decide the details.",
-        skills: ["emil-emil-design-eng", "emil-apple-design", "emil-animation-vocabulary", "emil-pick-ui-library"]
-      },
-      {
-        id: "build",
-        phase: "build",
-        title: "Build with craft",
-        directive: "Build the interface with attention to hierarchy, spacing, states, gestures, and platform feel. Prefer native interaction patterns for the target platform.",
-        skills: ["emil-emil-design-eng", "emil-gestures", "emil-mobile-native", "emil-write-swift"]
-      },
-      {
-        id: "motion",
-        phase: "motion",
-        title: "Choreograph motion",
-        directive: "Add motion only where it clarifies hierarchy, state, or feedback. Tune easing and timing, coordinate sequences, and remove decoration that does not earn its place.",
-        skills: ["emil-find-animation-opportunities", "emil-animate", "emil-animate-expo", "emil-choreograph", "emil-animation-performance", "emil-remove-animations"]
-      },
-      {
-        id: "stress",
-        phase: "verify",
-        title: "Stress the interface",
-        directive: "Try to break the UI. Interrupt transitions, inspect layout shift and animation cost, and exercise slow or awkward states.",
-        skills: ["emil-break-ui", "emil-interrupt-ui", "emil-fix-layout-shift", "emil-animation-performance"]
-      },
-      {
-        id: "polish",
-        phase: "review",
-        title: "Review and polish",
-        directive: "Review the motion and interface with a critical eye. Prototype the subtle interaction when a static review cannot settle it.",
-        skills: ["emil-review-animations", "emil-improve-animations", "emil-prototype"]
-      }
-    ]
-  },
-  {
     id: "superpowers",
     name: "Superpowers",
     shortName: "Superpowers",
@@ -358,6 +302,61 @@ export const CREATORS = [
         skills: ["pstack-reflect", "pstack-show-me-your-work", "pstack-principle-encode-lessons-in-structure"]
       }
     ]
+  },
+  {
+    id: "emil",
+    name: "Emil Kowalski",
+    shortName: "Emil",
+    initials: "EK",
+    kind: "Design engineering",
+    repo: "https://github.com/emilkowalski/skills",
+    source: "skills",
+    tagline: "Taste, interface craft, and motion that earns its place.",
+    description: "Design engineering workflow: research the interface, set a visual and motion direction, build with craft, choreograph motion, and stress-test the result.",
+    stages: [
+      {
+        id: "research",
+        phase: "discover",
+        title: "Research the interface",
+        directive: "Study real references, the product's taste, and the user's request before touching pixels. Ask what the screen should make someone feel and do.",
+        skills: ["emil-ui-research", "emil-ask-emil"]
+      },
+      {
+        id: "direction",
+        phase: "shape",
+        title: "Set direction",
+        directive: "Choose the visual direction, motion vocabulary, and UI foundation deliberately. Name the few principles that decide the details.",
+        skills: ["emil-emil-design-eng", "emil-apple-design", "emil-animation-vocabulary", "emil-pick-ui-library"]
+      },
+      {
+        id: "build",
+        phase: "build",
+        title: "Build with craft",
+        directive: "Build the interface with attention to hierarchy, spacing, states, gestures, and platform feel. Prefer native interaction patterns for the target platform.",
+        skills: ["emil-emil-design-eng", "emil-gestures", "emil-mobile-native", "emil-write-swift"]
+      },
+      {
+        id: "motion",
+        phase: "motion",
+        title: "Choreograph motion",
+        directive: "Add motion only where it clarifies hierarchy, state, or feedback. Tune easing and timing, coordinate sequences, and remove decoration that does not earn its place.",
+        skills: ["emil-find-animation-opportunities", "emil-animate", "emil-animate-expo", "emil-choreograph", "emil-animation-performance", "emil-remove-animations"]
+      },
+      {
+        id: "stress",
+        phase: "verify",
+        title: "Stress the interface",
+        directive: "Try to break the UI. Interrupt transitions, inspect layout shift and animation cost, and exercise slow or awkward states.",
+        skills: ["emil-break-ui", "emil-interrupt-ui", "emil-fix-layout-shift", "emil-animation-performance"]
+      },
+      {
+        id: "polish",
+        phase: "review",
+        title: "Review and polish",
+        directive: "Review the motion and interface with a critical eye. Prototype the subtle interaction when a static review cannot settle it.",
+        skills: ["emil-review-animations", "emil-improve-animations", "emil-prototype"]
+      }
+    ]
   }
 ];
 
@@ -389,6 +388,39 @@ export const SUPERPOWERS_SKILLS = [
   { id: "superpowers-verification-before-completion", name: "Verification Before Completion", group: "debugging", role: "route" },
   { id: "superpowers-diagnosing-superpowers", name: "Diagnosing Superpowers", group: "meta", role: "reserve" },
   { id: "superpowers-writing-skills", name: "Writing Skills", group: "meta", role: "reserve" }
+];
+
+export const EMIL_SKILLS = [
+  { id: "emil-ui-research", name: "UI research", group: "research", role: "route" },
+  { id: "emil-ask-emil", name: "Ask Emil", group: "research", role: "route" },
+  { id: "emil-pick-ui-library", name: "Pick UI library", group: "research", role: "route" },
+  { id: "emil-animation-vocabulary", name: "Animation vocabulary", group: "research", role: "route" },
+  { id: "emil-learn-taste", name: "Learn taste", group: "research", role: "reserve" },
+  { id: "emil-ask-sonner", name: "Ask Sonner", group: "research", role: "reserve" },
+  { id: "emil-emil-design-eng", name: "Design engineering", group: "craft", role: "route" },
+  { id: "emil-apple-design", name: "Apple design", group: "craft", role: "route" },
+  { id: "emil-gestures", name: "Gestures", group: "craft", role: "route" },
+  { id: "emil-mobile-native", name: "Mobile native", group: "craft", role: "route" },
+  { id: "emil-write-swift", name: "Write Swift", group: "craft", role: "route" },
+  { id: "emil-animate", name: "Animate", group: "motion", role: "route" },
+  { id: "emil-animate-expo", name: "Animate in Expo", group: "motion", role: "route" },
+  { id: "emil-choreograph", name: "Choreograph", group: "motion", role: "route" },
+  { id: "emil-animation-performance", name: "Animation performance", group: "motion", role: "route" },
+  { id: "emil-find-animation-opportunities", name: "Find animation opportunities", group: "motion", role: "route" },
+  { id: "emil-remove-animations", name: "Remove animations", group: "motion", role: "route" },
+  { id: "emil-break-ui", name: "Break UI", group: "review", role: "route" },
+  { id: "emil-interrupt-ui", name: "Interrupt UI", group: "review", role: "route" },
+  { id: "emil-fix-layout-shift", name: "Fix layout shift", group: "review", role: "route" },
+  { id: "emil-review-animations", name: "Review animations", group: "review", role: "route" },
+  { id: "emil-improve-animations", name: "Improve animations", group: "review", role: "route" },
+  { id: "emil-prototype", name: "Prototype", group: "review", role: "route" }
+];
+
+export const EMIL_SKILL_GROUPS = [
+  { id: "research", name: "Before you build", note: "Research the pattern, the library, the words" },
+  { id: "craft", name: "Building the interface", note: "Hierarchy, spacing, states, platform feel" },
+  { id: "motion", name: "Motion", note: "Purpose, choreography, and frame budget" },
+  { id: "review", name: "Refine and review", note: "Break it, interrupt it, then judge it" }
 ];
 
 export const DONE_WHEN = {

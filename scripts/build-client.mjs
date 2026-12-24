@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ACTIVE_CREATORS, COMING_SOON_CREATORS, DONE_WHEN, MATT_FIELD_GUIDE, PHASES, PHASE_BY_ID, SUPERPOWERS_SKILLS } from "../pathway-data.mjs";
+import { ACTIVE_CREATORS, COMING_SOON_CREATORS, DONE_WHEN, EMIL_SKILL_GROUPS, EMIL_SKILLS, MATT_FIELD_GUIDE, PHASES, PHASE_BY_ID, SUPERPOWERS_SKILLS } from "../pathway-data.mjs";
 import { PSTACK_PLAYBOOKS } from "../pathway-pstack-data.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -46,6 +46,8 @@ const data = {
     anytime: [...MATT_FIELD_GUIDE.anytime]
   },
   superpowersSkills: SUPERPOWERS_SKILLS.map(({ id, name, group, role }) => ({ id, name, group, role })),
+  emilSkills: EMIL_SKILLS.map(({ id, name, group, role }) => ({ id, name, group, role })),
+  emilSkillGroups: EMIL_SKILL_GROUPS.map(({ id, name, note }) => ({ id, name, note })),
   doneWhen: { ...DONE_WHEN },
   phases: PHASES.map(({ id, label, hint }) => ({ id, label, hint })),
   skillPurposes,
@@ -88,4 +90,4 @@ const data = {
 const literal = JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 mkdirSync(join(root, "dist"), { recursive: true });
 writeFileSync(join(root, "dist", "client.js"), template.replace(placeholder, literal));
-console.log(`Built dist/client.js with ${data.creators.length} live creators, ${data.comingSoon.length} coming soon, ${Object.keys(skillPurposes).length} skill purposes, ${data.pstackPlaybooks.length} PStack playbooks, and ${data.superpowersSkills.length} Superpowers skills.`);
+console.log(`Built dist/client.js with ${data.creators.length} live creators, ${data.comingSoon.length} coming soon, ${Object.keys(skillPurposes).length} skill purposes, ${data.pstackPlaybooks.length} PStack playbooks, ${data.superpowersSkills.length} Superpowers skills, and ${data.emilSkills.length} Emil skills.`);
