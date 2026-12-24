@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ACTIVE_CREATORS, COMING_SOON_CREATORS, DONE_WHEN, EMIL_SKILL_GROUPS, EMIL_SKILLS, MATT_FIELD_GUIDE, PHASES, PHASE_BY_ID, SUPERPOWERS_SKILLS } from "../pathway-data.mjs";
+import { STAGE_COPY } from "./stage-copy.mjs";
 import { PSTACK_PLAYBOOKS } from "../pathway-pstack-data.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -32,7 +33,7 @@ for (const creator of ACTIVE_CREATORS) {
   }
   const vendorDir = join(root, "vendor", creator.id, "skills");
   const extras = existsSync(vendorDir)
-    ? readdirSync(vendorDir).map((slug) => `${creator.id}-${slug}`).filter((id) => !routeIds.has(id)).sort()
+    ? readdirSync(vendorDir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(join(vendorDir, entry.name, "SKILL.md"))).map((entry) => `${creator.id}-${entry.name}`).filter((id) => !routeIds.has(id)).sort()
     : [];
   skillLibrary[creator.id] = {
     total: routeIds.size + extras.length,
@@ -65,6 +66,7 @@ const data = {
   phases: PHASES.map(({ id, label, hint }) => ({ id, label, hint })),
   skillPurposes,
   skillLibrary,
+  stageCopy: STAGE_COPY,
   comingSoon: COMING_SOON_CREATORS.map((creator) => ({
     id: creator.id,
     name: creator.name,

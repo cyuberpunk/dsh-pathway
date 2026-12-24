@@ -140,9 +140,10 @@ export function deriveBundle(route, events, bundle = route.id) {
   let upstreamNewest = 0;
   const stages = route.stages.map((stage) => {
     const latest = byStage.get(stage.key);
+    const previous = events.filter((event) => event.bundle === bundle && event.stage === stage.key && STAGE_EVENT_TYPES.includes(event.type) && event.type !== "blocked" && event.seq < (latest?.seq ?? Infinity)).at(-1);
     const state = latest === undefined ? "pending" : STATE_BY_EVENT[latest.type];
     const terminal = state === "done" || state === "skipped";
-    const stale = terminal && latest !== undefined && latest.seq < upstreamNewest;
+    const stale = state === "done" && latest !== undefined && latest.seq < upstreamNewest;
     if (latest !== undefined && latest.seq > upstreamNewest) upstreamNewest = latest.seq;
     return {
       ...stage,
@@ -150,9 +151,10 @@ export function deriveBundle(route, events, bundle = route.id) {
       stale,
       attempt: latest?.attempt ?? 0,
       note: latest?.note ?? "",
+      evidence: latest?.type === "blocked" ? previous?.note ?? "" : latest?.note ?? "",
       updatedAt: latest?.at ?? null,
       blocked: latest?.type === "blocked"
-        ? { tool: latest.tool ?? "", targetStage: latest.targetStage ?? "", targetTitle: latest.targetTitle ?? "", targetSkill: latest.targetSkill ?? "" }
+        ? { tool: latest.tool ?? "", targetStage: latest.targetStage ?? "", targetTitle: latest.targetTitle ?? "", targetSkill: latest.targetSkill ?? "", note: latest.note ?? "" }
         : null
     };
   });
@@ -162,7 +164,10 @@ export function deriveBundle(route, events, bundle = route.id) {
     if (stage.state === "done" || stage.state === "skipped") counts.resolved += 1;
     if (stage.stale) counts.stale += 1;
   }
-  const current = stages.find((stage) => stage.state === "pending" || stage.state === "running" || stage.state === "blocked" || stage.stale) ?? null;
+  const current = stages.find((stage) => stage.state === "running" || stage.state === "blocked")
+    ?? stages.find((stage) => stage.stale)
+    ?? stages.find((stage) => stage.state === "pending")
+    ?? null;
   let status = "idle";
   if (counts.resolved === counts.total) status = "complete";
   else if (counts.blocked > 0) status = "blocked";
@@ -225,7 +230,7 @@ export function checkpointStage(session, route, stageKey, state, note, { now = n
     if (targetIndex > currentIndex) {
       throw new Error(`Stage "${stage.title}" is locked until "${current.title}" is done. Finish "${current.title}" first with stage "${current.key}". Skipping it needs the user's approval.`);
     }
-    throw new Error(`Stage "${current.title}" is the active stage. Finish or record it before reopening "${stage.title}".`);
+    if (state !== "running") throw new Error(`Stage "${current.title}" is the active stage. Finish or record it before reopening "${stage.title}".`);
   }
   const latest = [...session.events].reverse().find((event) => event.bundle === route.id && event.stage === stageKey && STAGE_EVENT_TYPES.includes(event.type));
   const lastState = latest === undefined ? "pending" : STATE_BY_EVENT[latest.type];

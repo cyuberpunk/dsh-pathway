@@ -1,5 +1,6 @@
 import { PSTACK_PLAYBOOKS, pstackStepRoute } from "./pathway-pstack-data.mjs";
 import { deriveBundle } from "./pathway-guidance.mjs";
+import { deriveRun } from "./pathway-run.mjs";
 
 export const PHASES = [
   { id: "discover", label: "Discover", hint: "Find the real problem before choosing a solution." },
@@ -23,7 +24,7 @@ export const CREATORS = [
     kind: "Engineering",
     repo: "https://github.com/addyosmani/agent-skills",
     source: "agent-skills",
-    tagline: "Spec first, then build, test in a real browser, and ship.",
+    tagline: "Spec first, build in thin slices, verify in a real browser, then ship.",
     description: "Product engineering workflow: define the problem, write a spec, build incrementally with tests, verify in a real browser, then review and ship.",
     stages: [
       {
@@ -146,7 +147,7 @@ export const CREATORS = [
     kind: "Skill chain",
     repo: "https://github.com/mattpocock/skills",
     source: "skills",
-    tagline: "Small, composable skills. Each output feeds the next.",
+    tagline: "Small, composable commands. Each output feeds the next.",
     description: "Skill chain: grill the idea into recorded decisions, turn them into a written spec and small tickets, build one ticket at a time test-first, review the diff, then run a retro on the session.",
     stages: [
       {
@@ -155,7 +156,7 @@ export const CREATORS = [
         tone: "plan",
         label: "Plan",
         command: "/grill-with-docs",
-        title: "Idea → Decisions",
+        title: "Grill the idea",
         summary: "Get interviewed. Record the decisions while they are fresh.",
         directive: "Get interviewed about the rough idea before proposing a solution. Ask sharp questions, check assumptions against the existing code and docs, and record each settled decision in shared language while the conversation is fresh.",
         detail: "Get interviewed one question at a time. Check each answer against the codebase and record the settled decisions in shared docs.",
@@ -170,7 +171,7 @@ export const CREATORS = [
         tone: "plan",
         label: "Plan",
         command: "/to-spec",
-        title: "Decisions → Written spec",
+        title: "Write the spec",
         summary: "Turn the agreed conversation into a spec with acceptance criteria.",
         directive: "Turn the agreed conversation into a written spec in the shared vocabulary. State acceptance criteria and non-goals, and link the decisions it rests on.",
         detail: "Write the settled decisions into one spec. Make every acceptance criterion checkable before slicing it.",
@@ -185,7 +186,7 @@ export const CREATORS = [
         tone: "plan",
         label: "Plan",
         command: "/to-tickets",
-        title: "Spec → Small tickets",
+        title: "Cut the tickets",
         summary: "Slice the spec into small tickets an agent can build.",
         directive: "Slice the spec into small tickets an agent can build. Give each ticket acceptance criteria and declare its blocking edges so the work can proceed one ticket at a time.",
         detail: "Cut the spec into tickets small enough for one agent pass. Mark acceptance criteria and blocking edges.",
@@ -200,7 +201,7 @@ export const CREATORS = [
         tone: "build",
         label: "Build",
         command: "/implement",
-        title: "Tickets → Tested code",
+        title: "Implement the tickets",
         summary: "Build one ticket at a time, test-first.",
         directive: "Build one ticket at a time, test-first. Write the test first, then the code that makes it pass, and keep each change small and verified.",
         detail: "Build one ticket at a time. Write the test first, then the code that makes it pass.",
@@ -215,7 +216,7 @@ export const CREATORS = [
         tone: "test",
         label: "Test",
         command: "/code-review",
-        title: "Diff → Reviewed change",
+        title: "Review the change",
         summary: "Review the diff against the repo's standards and the spec.",
         directive: "Review the diff against the repo's standards and the spec. Fix real findings or explain why they are dismissed before calling the change done.",
         detail: "Read the diff against the spec and the repo's standards. Fix what the review finds.",
@@ -230,7 +231,7 @@ export const CREATORS = [
         tone: "maintain",
         label: "Maintain",
         command: "/retro",
-        title: "Session → Repo improvements",
+        title: "Run the retro",
         summary: "Look back and suggest improvements to the repo.",
         directive: "Look back over the session and suggest concrete improvements to the repo, its docs, or its agent instructions. Leave the next loop a sharper place to start.",
         detail: "Look back over the session. Name what slowed the work and suggest concrete repo improvements.",
@@ -574,12 +575,17 @@ export function renderPathwayPrompt(snapshot) {
   if (current) {
     lines.push("", `Active stage: ${current.number}. ${current.title} [${current.key}] (${current.state === "running" ? "in progress" : current.state === "blocked" ? "blocked" : current.stale ? "needs recheck" : "ready"}).`);
     lines.push(`Done when: ${current.doneWhen}`);
-    lines.push(`Evidence so far: ${current.note || "none recorded"}.`);
-    if (current.blocked) lines.push(`Blocked attempt: ${current.blocked.note}`);
+    lines.push(`Evidence so far: ${current.evidence || "none recorded"}.`);
+    if (current.blocked) lines.push(`Blocked attempt: ${current.blocked.note || "the harness blocked an attempt to advance before this stage was complete."}`);
+    if (snapshot.pendingApproval) {
+      const asked = route.stages.find((stage) => stage.key === snapshot.pendingApproval.stage);
+      lines.push(`Pending approval: the user is deciding whether to skip ${asked ? `${asked.number}. ${asked.title}` : current.title}. Wait for their decision; do not advance or start work on later stages.`);
+    }
   } else {
     lines.push("", "Every stage is resolved. If new work changes an earlier stage, reopen it with state `running`; downstream stages then need rechecking.");
   }
-  return lines.join("\n");
+  const body = lines.join("\n");
+  return route.id === "pstack" ? `${body}\n\n${pstackGuide(snapshot.pstack ?? { playbook: null }).join("\n")}` : body;
 }
 
 function mattGuide() {

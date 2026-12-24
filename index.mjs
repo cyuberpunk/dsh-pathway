@@ -143,7 +143,10 @@ export class PathwayService extends TypertRemoteService {
   [Service.init]() {
     this.ctx.typert.register(hostContribution);
     this.registerTool();
-    this.ctx.effect(() => this.ctx.tools.guard((exec) => this.enforce(exec)), "dsh-pathway.tool-gate");
+    this.ctx.on("tools/pre-execute", async (exec, next) => {
+      const decision = this.enforce(exec);
+      return decision === undefined ? next() : decision;
+    });
     this.ctx.on("tools/post-execute", async (exec, result, next) => {
       try {
         this.settleDeniedSkip(exec, result);
@@ -346,7 +349,7 @@ export class PathwayService extends TypertRemoteService {
       if (target !== undefined && target.number > current.number && args.state !== "skipped") {
         store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "pathway", targetStage: target.key, targetTitle: target.title }, { now });
         this.write(store);
-        return `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} is not finished yet. Finish "${current.key}" with state "done" and evidence before reporting "${target.title}". Skipping requires the user's approval.`;
+        return { kind: "deny", reason: `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} is not finished yet. Finish "${current.key}" with state "done" and evidence before reporting "${target.title}". Skipping requires the user's approval.` };
       }
     }
 
@@ -371,7 +374,7 @@ export class PathwayService extends TypertRemoteService {
       if (target === undefined || target.number <= current.number) return undefined;
       store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "skill", targetStage: target.key, targetTitle: target.title, targetSkill: requested }, { now });
       this.write(store);
-      return `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} (${current.state === "running" ? "in progress" : current.stale ? "needs recheck" : "not finished"}) has no finished evidence yet, so "${target.title}" cannot start. Skill "${requested}" belongs to stage ${pad(target.number)} ${target.title}, which is locked. Keep working on "${current.title}", attach evidence, then call the pathway tool with stage "${current.key}" and state "done". The blocked attempt was recorded in History.`;
+      return { kind: "deny", reason: `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} (${current.state === "running" ? "in progress" : current.stale ? "needs recheck" : "not finished"}) has no finished evidence yet, so "${target.title}" cannot start. Skill "${requested}" belongs to stage ${pad(target.number)} ${target.title}, which is locked. Keep working on "${current.title}", attach evidence, then call the pathway tool with stage "${current.key}" and state "done". The blocked attempt was recorded in History.` };
     }
     return undefined;
   }
