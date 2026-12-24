@@ -2,14 +2,14 @@
 
 # dsh-pathway
 
-**Guided workflows for DeepSeek Harness. Pick one creator workflow per session, and let Pathway keep the agent on the current stage, gate what comes next, and record every decision.**
+**Guided, evidence-gated workflows for DeepSeek Harness. Pick one creator workflow per session, and Pathway keeps the agent on the current stage, locks what comes next, asks you before any skip, and records every decision in one history.**
 
 [![Version](https://img.shields.io/badge/version-0.5.0-8fb4ff?style=flat-square)](package.json)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-local%20bundle-7dd3fc?style=flat-square)](https://github.com/cyuberpunk/dsh-pathway)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20npm%20deps-none-6fd6a5?style=flat-square)](package.json)
 [![License](https://img.shields.io/badge/license-MIT-f5c56b?style=flat-square)](LICENSE)
 
-[Bundles](#bundles) · [How it works](#how-it-works) · [Surfaces](#surfaces) · [Agent tool](#agent-tool) · [Install](#install) · [State](#state-and-privacy) · [Development](#development) · [Limits](#known-limits)
+[Goal](#goal) · [Bundles](#bundles) · [How it works](#how-it-works) · [How to use it](#how-to-use-it) · [Agent tool](#agent-tool) · [Install](#install) · [State](#state-and-privacy) · [Development](#development) · [Limits](#known-limits)
 
 <img src="docs/shots/pathway-demo.gif" alt="Pathway demo: pick a workflow, skipping asks you first, later stages stay locked, and one shared history records every decision" width="860"/>
 
@@ -19,7 +19,19 @@ _Guidance is not progress. Evidence moves the markers._
 
 ---
 
-Pathway is a local DeepSeek Harness (DSH) bundle that turns five creator workflows into guided stages. The selected bundle drives four things at once: the agent's system prompt, the tool gate, the composer capsule, and the sidebar deck. Progress is reported by the agent through the `pathway` tool, and the gate enforces the active stage on real tool and skill calls.
+## Goal
+
+Pathway exists to make an agent work through a task the way a careful engineer would, not the way a shortcut-seeking autocomplete would.
+
+A session picks one creator workflow, such as Addy Osmani's ship-with-evidence pipeline or pstack's rigor-and-design route. The goal is that the agent:
+
+1. **Works in the right stage at the right time.** The active stage, its done criteria, and its skills reach the agent through the system prompt every turn.
+2. **Cannot jump ahead.** Later stages and their exclusive skills are locked by the harness gate, not by suggestion. A premature `pathway checkpoint` or `skill` call is denied and recorded.
+3. **Finishes stages with evidence, not claims.** `done` requires a short evidence note from the agent, and the next stage unlocks only after the active one is resolved.
+4. **Cannot skip you.** Skipping the active stage raises DSH's native approval dialog. Reject keeps the stage open; approve records the reason and marks it `Skipped - approved`.
+5. **Leaves a trail.** Starts, evidence, blocks, skips, approvals, and bundle switches all land in one per-session timeline shown in History.
+
+Progress is still agent-reported: Pathway enforces the workflow and records what the agent claims, it does not independently verify the truth of an evidence note.
 
 ## Bundles
 
@@ -35,30 +47,98 @@ All five bundles are available in v0.5. Each session follows one bundle at a tim
 
 ## How it works
 
-- **One bundle per session.** The picker is single-select. Picking another bundle records a `switch` event and starts that bundle while the previous one keeps its saved progress.
-- **Stages carry evidence.** A stage is started with `state: "running"` and finished with `state: "done"` plus a short evidence note. Reopening an upstream stage marks later completed stages stale until they are reported again.
-- **The gate is enforced.** While the active stage is open, a `pathway checkpoint` for a later stage, or a `skill` call whose skill belongs only to a later stage, is denied before it runs. The blocked attempt is recorded against the active stage and shown in the deck and History. Skills of the active or earlier stages stay allowed.
-- **Skipping asks the user.** Calling `pathway checkpoint` with `state: "skipped"` for the active stage does not skip anything by itself. It raises DSH's native approval dialog and records an `approval requested` event. Approving records `approval approved` followed by `skip`, with the agent's reason. Rejecting records `approval denied` and keeps the stage active.
-- **The prompt follows the state.** The workflow section injected into the agent prompt changes for the active stage, a pending approval, blocked attempts, attached evidence, approved skips, and the rule that later stages are locked.
-- **One history.** Switch, start, done, skip, blocked, approval, and evidence events for every bundle live in one append-only per-session timeline. The History tab reads from that same timeline.
+### One bundle drives four surfaces
 
-## Surfaces
+| Surface | What it does | Who reads it |
+| --- | --- | --- |
+| System prompt section | Names the active bundle, active stage, done criteria, locked later stages, and pending/blocked state. Rebuilt on every state change. | The agent |
+| Tool gate | Guards `pathway checkpoint` and `skill` calls before they run, and settles skipped or denied skip requests. | DSH runtime |
+| Composer capsule | Shows bundle, stage position, progress segments, and an attention badge above the message box. | You |
+| Sidebar deck | Route tab, bundle lens, Skills, and History for the running session. | You |
 
-| Surface | What it shows |
-| --- | --- |
-| Composer picker | Five bundles with kind, purpose, stage flow, and stage/skill/gate counts. Single select, remove action. |
-| Composer capsule | Bundle, stage position, stage name, progress segments, and an attention badge only when approval is needed, a stage is blocked or stale, or the route is complete. |
-| Sidebar deck | Shared shell with four tabs: the route, the bundle's second lens (Signals, Guide, Field guide, Evidence, or Guide), Skills, and History. |
-| Approval dialog | Native DSH ask raised by a skip request, with the agent's reason and what approving does. |
-| `pathway` tool | Reads and updates the active route, plus the legacy pstack proof-ledger actions. |
+### Stage lifecycle
 
-## Use
+Each bundle is a fixed ordered list of stages. A session stores an append-only `events` list, and every displayed state is derived from it.
 
-1. Open **Pathway** beside the message box and choose a bundle.
-2. Review the route, the current stage's done criteria, and its skills in the sidebar deck.
-3. Send your task. The agent receives the workflow section and reports progress with the `pathway` tool.
-4. When the agent asks to skip a stage, DSH shows an approval dialog. Approve to mark the stage `Skipped - approved` and unlock the next stage, or reject to keep the stage active.
-5. Watch the capsule for state changes and open **History** in the deck to review every event.
+| State | How it is reached | What it means |
+| --- | --- | --- |
+| `pending` | No event yet | Not started. Locked while an earlier stage is unresolved. |
+| `running` | Agent calls `pathway checkpoint` with `state: "running"` | The active stage. Its skills and earlier stages' skills are allowed. |
+| `done` | Agent calls `checkpoint` with `state: "done"` and an evidence note | Resolved. The next stage unlocks. |
+| `skipped` | You approve the agent's `state: "skipped"` request in the native dialog | Resolved with approval. The decision and reason stay in History. |
+| `blocked` | Agent calls `checkpoint` with `state: "blocked"` and a reason, or a blocked tool attempt is recorded | The agent reports it cannot proceed. Tools and skills still stay gated. |
+| stale (`Needs recheck`) | A completed upstream stage is reopened | Earlier evidence stops counting until the stage is reported done again. |
+
+### The gate
+
+While an active stage is unfinished:
+
+- `pathway checkpoint` for a later stage is denied before it runs, the active stage does not move, and a `blocked` event is recorded against the active stage.
+- `skill` for a skill that belongs only to a later stage is denied and recorded the same way.
+- `skill` for the active stage or an earlier stage stays allowed.
+- Prompt instructions alone never enforce this. The denial comes from DSH's `tools/pre-execute` hook.
+
+### Skip approval
+
+`pathway checkpoint` with `state: "skipped"` never skips on its own. It raises an `ask` decision in DSH:
+
+1. Pathway records `approval requested` with the agent's reason and stores a pending approval.
+2. DSH shows its native approval dialog; the capsule and deck show `Approval needed`.
+3. **Reject** records `approval denied`, clears the pending state, and keeps the stage active.
+4. **Allow once (approve)** records `approval approved` followed by `skip`, clears the pending state, and makes the next stage available.
+
+### One history
+
+Every bundle writes to the same per-session `events` list. Event types are `switch`, `start`, `done`, `skip`, `blocked`, `approval`, and `evidence`. The History tab reads that single timeline and offers filters by bundle and event type.
+
+## How to use it
+
+### 1. Pick a workflow
+
+Open **Pathway** beside the message box and choose one of the five bundles. The picker shows each bundle's kind, purpose, stage flow, and counts. To clear it, open the picker again and choose **Remove from session**. Switching bundles records a `switch` event and keeps both bundles' progress.
+
+You can also start a session from a Pathway preset (`Pathway · Addy`, `Pathway · Superpowers`, `Pathway · Matt`, `Pathway · pstack`, `Pathway · Emil`). The preset loads that creator's skills and asks the agent to call `pathway status` on session start.
+
+### 2. Send your task
+
+Write the task in your own words. The agent receives the workflow section in its prompt and is expected to:
+
+1. Call `pathway` with `action: "status"`.
+2. Start the active stage with `action: "checkpoint"`, `state: "running"`.
+3. Load the stage's listed skills and do the work.
+4. Finish with `action: "checkpoint"`, `state: "done"`, and a short evidence note once the work is actually verified.
+5. Continue to the next stage.
+
+You do not have to call the tool yourself. You watch the capsule and deck while the agent reports progress.
+
+### 3. Read the capsule and deck
+
+The capsule above the composer shows the bundle, stage position, stage name, and progress segments. An attention badge appears only when it matters:
+
+| Badge | Meaning | What to do |
+| --- | --- | --- |
+| `Approval needed` | The agent asked to skip the active stage and is waiting for your decision. | Approve or reject the native DSH dialog. |
+| `Blocked` | The agent reported a blocker or a blocked attempt was recorded. | Open the deck to read what is missing; the stage has not moved. |
+| `Needs recheck` | An upstream stage was reopened after later stages were marked done. | Let the agent re-verify the affected stage. |
+| `Complete` | Every stage is resolved (done or approved skip). | Nothing; History holds the record. |
+
+The sidebar deck has four tabs:
+
+- **Route tab:** the bundle's stages, done criteria, evidence notes, and locked or resolved state. Its label varies by bundle.
+- **Bundle lens:** Addy `Signals`, Superpowers `Guide`, Matt `Field guide`, pstack `Evidence`, Emil `Guide`.
+- **Skills:** the skills available to the bundle.
+- **History:** the unified timeline, the newest events at the bottom, with filters for each bundle and each event type.
+
+### 4. Handle a skip request
+
+When the agent decides a stage is not needed, it calls `pathway checkpoint` on the active stage with `state: "skipped"` and a reason. DSH shows a native approval dialog. The capsule shows `Approval needed`, and the deck marks the stage as waiting for your decision.
+
+- Choose **Reject** to keep the stage active. History records the declined request; the agent is told later stages stay locked.
+- Choose **Allow once** to approve. The stage is marked `Skipped - approved`, the approval and reason are written to History, and the next stage unlocks.
+
+### 5. Review History
+
+Open the deck's **History** tab to see every event in order. Use the bundle chips and type chips to narrow the view. Blocked attempts, approvals, and skips stay visible after they are resolved so you can see what the agent tried and what you decided.
 
 ## Agent tool
 
@@ -68,12 +148,23 @@ The `pathway` tool exposes six actions.
 | --- | --- | --- |
 | `status` | None | Returns the active route, progress, and rendered prompt text. |
 | `select` | `creators`: array of at most one bundle id | Stores or clears the session's bundle. |
-| `checkpoint` | `stage`; `state`: `running`, `done`, `skipped`, or `blocked`; `note` | Records progress on the active stage. `done` requires evidence; `skipped` asks for native approval; `blocked` requires a reason. |
+| `checkpoint` | `stage`; `state`: `running`, `done`, `skipped`, or `blocked`; `note` | Records progress on the active stage. `done` requires a prior `running` and an evidence note; `skipped` asks for native approval; `blocked` requires a reason. |
 | `playbook` | `playbook`: `bug-fix` or `autopilot-stack`; optional `doneWhen` | Starts a pstack playbook while pstack is active. |
 | `evidence` | `runId`, `adversaries`, `reruns`, `findings` | Replaces the pstack bug-fix proof ledger. |
 | `queue` | `lanes`: `{ pr, state, title, detail?, meta? }[]` | Replaces the pstack autopilot-stack PR lanes. |
 
 Bundle ids are `addy`, `superpowers`, `matt`, `pstack`, and `emil`. Unknown ids, duplicates, and more than one id are rejected.
+
+Example of a valid progression for a pstack session:
+
+```json
+{ "action": "status" }
+{ "action": "checkpoint", "stage": "pstack:figure", "state": "running" }
+{ "action": "checkpoint", "stage": "pstack:figure", "state": "done", "note": "Task classified as a bug fix; repro command listed." }
+{ "action": "checkpoint", "stage": "pstack:design", "state": "running" }
+```
+
+Calling `checkpoint` on `pstack:prove` while `pstack:design` is still active is denied and recorded in History as a blocked attempt.
 
 ## Install
 
