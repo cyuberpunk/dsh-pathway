@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { CREATOR_IDS } from "../pathway-data.mjs";
+
+const hostModules = {
+  "@deepseek-ai/cordis": 'export const Service = { init: Symbol.for("test.service.init") };',
+  "@deepseek-ai/dsh-typert-protocol": "export class TypertRemoteService { constructor(ctx) { this.ctx = ctx; } }"
+};
+const hooks = registerHooks({
+  resolve(specifier, context, next) {
+    const source = hostModules[specifier];
+    return source === undefined ? next(specifier, context) : { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
+  }
+});
+const { PathwayService } = await import("../index.mjs").finally(() => hooks.deregister());
+
+function host(t, presetId) {
+  const directory = mkdtempSync(join(tmpdir(), "dsh-pathway-actions-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const handlers = new Map();
+  let tool;
+  let descriptor;
+  const service = new PathwayService({
+    typert: { register(contribution) { descriptor = contribution.invocations.find((item) => item.method === "stageAction"); } },
+    tools: { register(definition) { tool = definition; } },
+    on(name, handler) { handlers.set(name, handler); },
+    effect() {},
+    get(name) {
+      if (name === "sessions") return { get: (id) => id === "session-1" ? { id } : undefined };
+      if (name === "agentPresets") return { presetForSession: () => presetId };
+    }
+  });
+  service.stateFile = join(directory, "state.json");
+  service[Symbol.for("test.service.init")]();
+  return {
+    service,
+    tool,
+    descriptor,
+    decide(snapshot, action, changes = {}) {
+      const input = descriptor.input().create().parse({
+        sessionId: snapshot.sessionId,
+        decision: { stage: snapshot.progress?.currentStage?.key, revision: snapshot.updatedAt, action, ...changes }
+      });
+      return descriptor.invoke({ pathway: service }, input);
+    },
+    pre(exec) { return handlers.get("tools/pre-execute")(exec, () => undefined); },
+    post(exec, result) { return handlers.get("tools/post-execute")(exec, result, () => undefined); }
+  };
+}
+
+function skip(stage, callId, sessionId = "session-1") {
+  return {
+    name: "pathway",
+    agent: { session: { header: { id: sessionId } } },
+    callId,
+    arguments: { action: "checkpoint", stage, state: "skipped", note: "Already covered in the project brief" }
+  };
+}
+
+for (const creator of CREATOR_IDS) {
+  test(`${creator} supports user start, evidence, and explicit completion`, async (t) => {
+    const { service, decide, descriptor, tool } = host(t);
+    assert.deepEqual(descriptor.parameters.map((parameter) => [parameter.wire, parameter.codec.typeSymbol]), [
+      ["sessionId", "PathwaySessionId"], ["decision", "PathwayStageDecision"]
+    ]);
+    assert.equal(tool.parameters.properties.action.enum.includes("confirm-complete"), false);
+    const selected = await service.select("session-1", [creator]);
+    const stage = selected.progress.currentStage.key;
+    await assert.rejects(decide(selected, "confirm-complete", { note: "Verified" }), /Start the active stage/);
+    await assert.rejects(decide(selected, "start", { stage: selected.route.stages[1].key }), /active stage/);
+
+    const running = await decide(selected, "start");
+    assert.equal(running.progress.currentStage.state, "running");
+    assert.equal(running.progress.currentStage.key, stage);
+    assert.notEqual(running.updatedAt, selected.updatedAt);
+    await assert.rejects(decide(selected, "start"), /Workflow changed/);
+    await assert.rejects(decide(running, "start"), /pending, blocked, or stale/);
+    assert.throws(() => decide(running, "save-evidence", { note: "   " }), /note is required/);
+    assert.throws(() => decide(running, "confirm-complete", { note: 123 }), /note must be a string/);
+    assert.throws(() => decide(running, "skip"), /unknown stage action/);
+    assert.throws(() => decide(running, "start", { approved: true }), /decision must contain/);
+
+    const [saved, replay] = await Promise.allSettled([
+      decide(running, "save-evidence", { note: "  Browser check passed  " }),
+      decide(running, "save-evidence", { note: "Duplicate click" })
+    ]);
+    assert.equal(saved.status, "fulfilled");
+    assert.equal(replay.status, "rejected");
+    assert.match(replay.reason.message, /Workflow changed/);
+    assert.equal(saved.value.progress.currentStage.state, "running");
+    assert.equal(saved.value.progress.currentStage.evidence, "Browser check passed");
+    const reloaded = await service.status("session-1");
+    assert.equal(reloaded.progress.currentStage.evidence, "Browser check passed");
+    assert.equal(reloaded.history.at(-1).source, "user");
+    assert.equal(reloaded.history.at(-1).type, "evidence");
+    assert.equal(reloaded.history.at(-1).note, "Browser check passed");
+
+    const complete = await decide(reloaded, "confirm-complete", { note: "Agreed the criteria are met" });
+    assert.equal(complete.progress.stages[0].state, "done");
+    assert.equal(complete.progress.stages[0].evidence, "Agreed the criteria are met");
+    assert.equal(complete.progress.currentStage.key, selected.route.stages[1].key);
+    assert.equal(complete.history.at(-1).type, "done");
+    assert.equal(complete.history.at(-1).source, "user");
+    assert.equal(complete.history.at(-1).note, "Agreed the criteria are met");
+    await assert.rejects(decide(reloaded, "confirm-complete", { note: "Duplicate click" }), /Workflow changed/);
+    let progress = complete;
+    for (const next of selected.route.stages.slice(1)) {
+      assert.equal(progress.progress.currentStage.key, next.key);
+      const started = await decide(progress, "start");
+      const checked = await decide(started, "save-evidence", { note: `Checked ${next.key}` });
+      progress = await decide(checked, "confirm-complete", { note: `Finished ${next.key}` });
+      assert.equal(progress.progress.stages.find((item) => item.key === next.key).state, "done");
+    }
+    assert.equal(progress.progress.status, "complete");
+    assert.equal(progress.progress.currentStage, null);
+    assert.equal(progress.pendingApproval, null);
+  });
+}
+
+test("preset-backed action initializes only the addressed session", async (t) => {
+  const { service, decide } = host(t, "pathway-addy");
+  const preset = await service.status("session-1");
+  assert.equal(preset.source, "preset");
+  assert.equal(preset.updatedAt, null);
+  await assert.rejects(decide({ ...preset, sessionId: "session-2" }, "start"), /active stage/);
+  const started = await decide(preset, "start");
+  assert.equal(started.source, "session");
+  assert.equal(started.progress.currentStage.key, "addy:define");
+  assert.equal(started.progress.currentStage.state, "running");
+  assert.deepEqual((await service.status("session-2")).selected, []);
+});
+
+test("blocked and stale active stages can restart with a new attempt and an unchanged clock", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-26T12:00:00.000Z") });
+  const { service, decide } = host(t);
+  const selected = await service.select("session-1", ["addy"]);
+  const first = selected.progress.currentStage.key;
+  const blocked = await service.checkpoint("session-1", first, "blocked", "Waiting on feedback");
+  const running = await decide(blocked, "start");
+  assert.equal(running.progress.currentStage.attempt, 2);
+  const done = await decide(running, "confirm-complete", { note: "Feedback received" });
+  const second = done.progress.currentStage.key;
+  const next = await decide(done, "start");
+  await decide(next, "confirm-complete", { note: "Plan reviewed" });
+  await service.checkpoint("session-1", first, "running");
+  const stale = await service.checkpoint("session-1", first, "done", "Revisited feedback");
+  assert.equal(stale.progress.currentStage.key, second);
+  assert.equal(stale.progress.currentStage.stale, true);
+  const retried = await decide(stale, "start");
+  assert.equal(retried.progress.currentStage.key, second);
+  assert.equal(retried.progress.currentStage.attempt, 2);
+  assert.equal(retried.progress.currentStage.stale, false);
+  assert.ok(Date.parse(retried.updatedAt) > Date.parse(stale.updatedAt));
+});
+
+test("native skip settles only the approved or denied tool call", async (t) => {
+  const { service, decide, pre, post, tool } = host(t);
+  const selected = await service.select("session-1", ["emil"]);
+  const stage = selected.progress.currentStage.key;
+  const future = skip(selected.route.stages[1].key, "call-future");
+  assert.equal((await pre(future)).kind, "deny");
+  assert.equal((await pre(skip(stage, undefined))).kind, "deny");
+  const denied = skip(stage, "call-denied");
+  assert.equal((await pre(denied)).kind, "ask");
+  const pending = await service.status("session-1");
+  assert.equal(pending.pendingApproval.callId, denied.callId);
+  await assert.rejects(decide(pending, "start"), /pending skip approval/);
+  const unrelated = skip(stage, "call-other");
+  assert.equal((await pre(unrelated)).kind, "deny");
+  await assert.rejects(tool.execute(unrelated.arguments, unrelated), /approval for this tool call/);
+  await post(unrelated, { isError: true });
+  const reusedId = skip(stage, denied.callId);
+  assert.equal((await pre(reusedId)).kind, "deny");
+  await assert.rejects(tool.execute(reusedId.arguments, reusedId), /approval for this tool call/);
+  await post(reusedId, { isError: true });
+  const wrongStage = skip(future.arguments.stage, denied.callId);
+  await post(wrongStage, { isError: true });
+  const wrongSession = skip(stage, denied.callId, "session-2");
+  await post(wrongSession, { isError: true });
+  assert.equal((await service.status("session-1")).pendingApproval.callId, denied.callId);
+
+  await post(denied, { isError: true });
+  const afterDenial = await service.status("session-1");
+  assert.equal(afterDenial.pendingApproval, null);
+  assert.equal(afterDenial.history.at(-1).outcome, "denied");
+  assert.equal(afterDenial.progress.currentStage.key, stage);
+  const approved = skip(stage, "call-approved");
+  assert.equal((await pre(approved)).kind, "ask");
+  await post(denied, { isError: true });
+  await tool.execute(approved.arguments, approved);
+  const afterApproval = await service.status("session-1");
+  assert.equal(afterApproval.pendingApproval, null);
+  assert.equal(afterApproval.progress.stages[0].state, "skipped");
+  assert.deepEqual(afterApproval.history.filter((event) => event.type === "approval").map((event) => event.outcome), [
+    "requested", "denied", "requested", "approved"
+  ]);
+  assert.equal((await pre(skip(stage, "call-old-stage"))).kind, "deny");
+  await assert.rejects(tool.execute(approved.arguments, approved), /approval for this tool call/);
+});
+
+test("a persisted skip request survives normalization but cannot settle after host restart", async (t) => {
+  const { service, pre } = host(t);
+  const selected = await service.select("session-1", ["addy"]);
+  const exec = skip(selected.progress.currentStage.key, "call-before-restart");
+  assert.equal((await pre(exec)).kind, "ask");
+
+  const restarted = host(t);
+  restarted.service.stateFile = service.stateFile;
+  assert.equal(restarted.service.read().sessions["session-1"].pending.callId, exec.callId);
+  await assert.rejects(restarted.tool.execute(exec.arguments, exec), /approval for this tool call/);
+  const current = await restarted.service.status("session-1");
+  assert.equal(current.pendingApproval, null);
+  const running = await restarted.decide(current, "start");
+  assert.equal(running.progress.currentStage.state, "running");
+});
+
+test("switching workflows invalidates pending approval and the old revision", async (t) => {
+  const { service, decide, pre, post, tool } = host(t);
+  const selected = await service.select("session-1", ["addy"]);
+  const exec = skip(selected.progress.currentStage.key, "call-switch");
+  assert.equal((await pre(exec)).kind, "ask");
+  await service.select("session-1", ["pstack"]);
+  await assert.rejects(decide(selected, "start"), /Workflow changed/);
+  await assert.rejects(tool.execute(exec.arguments, exec), /approval for this tool call/);
+  await post(exec, { isError: true });
+  const switched = await service.status("session-1");
+  assert.equal(switched.pendingApproval, null);
+  assert.deepEqual(switched.history.filter((event) => event.type === "approval").map((event) => event.outcome), ["requested"]);
+});

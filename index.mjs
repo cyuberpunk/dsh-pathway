@@ -18,10 +18,12 @@ import {
   beginSkipRequest,
   checkpointStage,
   deriveBundle,
+  nextRevision,
   normalizeSession,
   readStore,
   recordBlockedAttempt,
   resolveSkip,
+  saveStageEvidence,
   selectBundle,
   stateFilePath,
   switchNote,
@@ -105,6 +107,26 @@ function parseCreators(value) {
   return normalizeCreatorIds(value);
 }
 
+function parseStageDecision(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value) ||
+      Object.keys(value).some((key) => !["stage", "revision", "action", "note"].includes(key))) {
+    throw new TypeError("decision must contain stage, revision, action, and an optional note");
+  }
+  const stage = parseString(value.stage, "stage");
+  const revision = value.revision === null ? null : parseString(value.revision, "revision");
+  const { action } = value;
+  if (!["start", "save-evidence", "confirm-complete"].includes(action)) throw new TypeError("unknown stage action");
+  if (value.note !== undefined && typeof value.note !== "string") throw new TypeError("note must be a string");
+  const note = value.note?.trim() ?? "";
+  if (action !== "start" && note === "") throw new TypeError("note is required to save evidence or confirm completion");
+  return { stage, revision, action, ...(value.note === undefined ? {} : { note }) };
+}
+
+function matchesSkip(pending, bundle, stage, callId) {
+  return typeof callId === "string" && callId.trim() !== "" &&
+    pending?.callId === callId && pending.bundle === bundle && pending.stage === stage;
+}
+
 function parseSnapshot(value) {
   if (typeof value !== "object" || value === null || Array.isArray(value)) throw new TypeError("pathway result must be an object");
   if (typeof value.sessionId !== "string" || !Array.isArray(value.selected) || !Array.isArray(value.creators)) {
@@ -118,10 +140,12 @@ function parseSnapshot(value) {
 
 const sessionId = parameter("sessionId", "PathwaySessionId", (value) => parseString(value, "sessionId"));
 const creators = parameter("creators", "PathwayCreators", parseCreators);
+const stageDecision = parameter("decision", "PathwayStageDecision", parseStageDecision);
 const method = directMethods(PATHWAY_SERVICE);
 const pathwayRemote = remoteInfo([
   method("status", codec("PathwaySnapshot", parseSnapshot), [sessionId]),
-  method("select", codec("PathwaySnapshot", parseSnapshot), [sessionId, creators])
+  method("select", codec("PathwaySnapshot", parseSnapshot), [sessionId, creators]),
+  method("stageAction", codec("PathwaySnapshot", parseSnapshot), [sessionId, stageDecision])
 ]);
 
 export const hostContribution = {
@@ -138,6 +162,7 @@ export class PathwayService extends TypertRemoteService {
   constructor(ctx) {
     super(ctx, PATHWAY_SERVICE);
     this.stateFile = stateFilePath();
+    this.skipCalls = new Map();
   }
 
   [Service.init]() {
@@ -186,9 +211,13 @@ export class PathwayService extends TypertRemoteService {
     }
   }
 
-  snapshot(sessionId) {
-    const store = this.read();
-    const entry = store.sessions[sessionId];
+  pendingSkip(sessionId, session) {
+    const exec = this.skipCalls.get(sessionId);
+    return matchesSkip(session.pending, session.active, exec?.arguments?.stage, exec?.callId) ? session.pending : null;
+  }
+
+  snapshot(sessionId, store = this.read()) {
+    const entry = Object.hasOwn(store.sessions, sessionId) ? store.sessions[sessionId] : undefined;
     const session = normalizeSession(entry, VALID_IDS);
     const selected = entry === undefined ? this.presetDefault(sessionId) : session.active === null ? [] : [session.active];
     const source = entry !== undefined ? "session" : selected.length > 0 ? "preset" : "none";
@@ -210,7 +239,7 @@ export class PathwayService extends TypertRemoteService {
       route,
       history,
       bundles,
-      pendingApproval: session.pending,
+      pendingApproval: this.pendingSkip(sessionId, session),
       run: route === null ? null : { version: 2, bundle: route.id, events: history.filter((event) => event.bundle === route.id), stages: bundles[route.id]?.stages ?? [] },
       pstack: route?.id === "pstack" ? pstackSnapshot(session.pstack) : null
     };
@@ -239,8 +268,9 @@ export class PathwayService extends TypertRemoteService {
     const session = current ?? normalizeSession(undefined, VALID_IDS);
     if (normalized.length === 0) {
       if (session.active !== null) {
-        store.sessions[id] = { ...session, active: null, pending: null, updatedAt: new Date().toISOString() };
+        store.sessions[id] = { ...session, active: null, pending: null, updatedAt: nextRevision(session) };
         this.write(store);
+        this.skipCalls.delete(id);
       }
       return this.snapshot(id);
     }
@@ -253,28 +283,53 @@ export class PathwayService extends TypertRemoteService {
     const note = switchNote(fromId, target, fromDerived, toDerived, CREATOR_BY_ID.get(target)?.shortName);
     store.sessions[id] = selectBundle(session, target, { now, note });
     this.write(store);
+    this.skipCalls.delete(id);
     return this.snapshot(id);
   }
 
-  async checkpoint(sessionId, stage, state, note, { approvedSkip = false } = {}) {
+  async stageAction(sessionId, decision) {
     const id = parseString(sessionId, "sessionId");
-    const current = this.snapshot(id);
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(id)) throw new TypeError("invalid pathway session id");
+    const { stage, revision, action, note = "" } = parseStageDecision(decision);
+    const store = this.read();
+    const current = this.snapshot(id, store);
+    if (current.updatedAt !== revision) throw new Error("Workflow changed. Refresh before trying again.");
+    const active = current.progress?.currentStage;
+    if (active?.key !== stage) throw new Error("Only the active stage can be updated.");
+    if (current.pendingApproval) throw new Error("Resolve the pending skip approval before updating the stage.");
+
+    const session = { ...normalizeSession(store.sessions[id], VALID_IDS), active: current.route.id, pending: null };
+    if (action === "start") {
+      if (!active.stale && active.state !== "pending" && active.state !== "blocked") throw new Error("Only a pending, blocked, or stale stage can be started.");
+      store.sessions[id] = checkpointStage(session, current.route, stage, "running", note, { source: "user" });
+    } else {
+      if (active.state !== "running") throw new Error("Start the active stage before saving evidence or confirming completion.");
+      store.sessions[id] = action === "save-evidence"
+        ? saveStageEvidence(session, current.route, active, note)
+        : checkpointStage(session, current.route, stage, "done", note, { source: "user" });
+    }
+    this.write(store);
+    return this.snapshot(id, store);
+  }
+
+  async checkpoint(sessionId, stage, state, note) {
+    const id = parseString(sessionId, "sessionId");
+    const store = this.read();
+    const current = this.snapshot(id, store);
+    if (current.route === null) throw new Error("Select a pathway before recording stage progress.");
+    if (current.pendingApproval) throw new Error("Resolve the pending skip approval before updating the stage.");
+    const session = { ...normalizeSession(store.sessions[id], VALID_IDS), active: current.route.id, pending: null };
     const playbook = PSTACK_PLAYBOOK_BY_ID.get(current.pstack?.playbook);
     if (current.route?.id === "pstack" && playbook?.steps.some((step) => step.id === stage)) {
       const updated = recordPstackStep(current.pstack, stage, state, note);
-      const store = this.read();
-      const session = normalizeSession(store.sessions[id], VALID_IDS);
       const now = new Date().toISOString();
       const detail = typeof note === "string" && note.trim() ? `: ${note.trim().slice(0, 300)}` : "";
       const event = { seq: (session.events.at(-1)?.seq ?? 0) + 1, at: now, bundle: "pstack", stage: "pstack:prove", type: "evidence", note: `Playbook step ${stage} ${state}${detail}` };
-      store.sessions[id] = { ...session, events: [...session.events, event], pstack: updated, updatedAt: now };
+      store.sessions[id] = { ...session, events: [...session.events, event], pstack: updated, updatedAt: nextRevision(session, now) };
       this.write(store);
       return this.snapshot(id);
     }
-    if (current.route === null) throw new Error("Select a pathway before recording stage progress.");
-    const store = this.read();
-    const session = normalizeSession(store.sessions[id], VALID_IDS);
-    const next = checkpointStage(session, current.route, parseString(stage, "stage"), parseString(state, "state"), typeof note === "string" ? note : "", { approvedSkip });
+    const next = checkpointStage(session, current.route, parseString(stage, "stage"), parseString(state, "state"), typeof note === "string" ? note : "");
     store.sessions[id] = next;
     this.write(store);
     return this.snapshot(id);
@@ -284,14 +339,14 @@ export class PathwayService extends TypertRemoteService {
     const current = this.snapshot(sessionId);
     if (current.route?.id !== "pstack") throw new Error(`Select pstack before using ${action}.`);
     const store = this.read();
-    return { store, session: normalizeSession(store.sessions[sessionId], VALID_IDS) };
+    return { store, session: { ...normalizeSession(store.sessions[sessionId], VALID_IDS), active: current.route.id } };
   }
 
   async setPlaybook(sessionId, playbookId, doneWhen = "") {
     const id = parseString(sessionId, "sessionId");
     if (typeof doneWhen !== "string") throw new TypeError("doneWhen must be a string");
     const { store, session } = this.pstackSession(id, "a playbook");
-    store.sessions[id] = { ...session, pstack: setPstackPlaybook(pstackSnapshot(session.pstack), playbookId, { doneWhen }) };
+    store.sessions[id] = { ...session, pstack: setPstackPlaybook(pstackSnapshot(session.pstack), playbookId, { doneWhen }), updatedAt: nextRevision(session) };
     this.write(store);
     return this.snapshot(id);
   }
@@ -303,7 +358,7 @@ export class PathwayService extends TypertRemoteService {
     const now = new Date().toISOString();
     const { runId, adversaries, reruns, findings } = updated.evidence;
     const event = { seq: (session.events.at(-1)?.seq ?? 0) + 1, at: now, bundle: "pstack", stage: "pstack:prove", type: "evidence", note: `Proof ledger updated: ${findings.length} findings, ${adversaries} adversaries, ${reruns} reruns${runId ? ` (run ${runId})` : ""}` };
-    store.sessions[id] = { ...session, pstack: updated, events: [...session.events, event], updatedAt: now };
+    store.sessions[id] = { ...session, pstack: updated, events: [...session.events, event], updatedAt: nextRevision(session, now) };
     this.write(store);
     return this.snapshot(id);
   }
@@ -311,53 +366,55 @@ export class PathwayService extends TypertRemoteService {
   async setQueue(sessionId, lanes) {
     const id = parseString(sessionId, "sessionId");
     const { store, session } = this.pstackSession(id, "a queue");
-    store.sessions[id] = { ...session, pstack: setPstackLanes(pstackSnapshot(session.pstack), lanes) };
+    store.sessions[id] = { ...session, pstack: setPstackLanes(pstackSnapshot(session.pstack), lanes), updatedAt: nextRevision(session) };
     this.write(store);
     return this.snapshot(id);
   }
 
-  settleDeniedSkip(exec, result) {
-    if (exec.name !== "pathway" || exec.arguments?.action !== "checkpoint" || exec.arguments?.state !== "skipped") return;
-    if (!result?.isError) return;
+  settleSkip(exec, approved) {
     const id = exec.agent?.session?.header?.id;
-    if (typeof id !== "string") return;
+    if (typeof id !== "string" || this.skipCalls.get(id) !== exec) return undefined;
     const store = this.read();
-    const session = store.sessions[id];
-    if (!session?.pending) return;
+    const session = normalizeSession(store.sessions[id], VALID_IDS);
+    const stage = exec.arguments?.stage;
+    if (!this.pendingSkip(id, session)) return undefined;
     const route = buildPathway([session.active]);
-    if (route === null) return;
-    store.sessions[id] = resolveSkip(normalizeSession(session, VALID_IDS), route, session.pending.stage, false);
+    store.sessions[id] = resolveSkip(session, route, stage, approved);
     this.write(store);
+    this.skipCalls.delete(id);
+    return this.snapshot(id, store);
+  }
+
+  settleDeniedSkip(exec, result) {
+    if (exec.name === "pathway" && exec.arguments?.action === "checkpoint" && exec.arguments?.state === "skipped" && result?.isError) {
+      this.settleSkip(exec, false);
+    }
   }
 
   enforce(exec) {
-    const sessionKey = exec.agent?.session?.header?.id;
-    if (typeof sessionKey !== "string") return undefined;
-    const store = this.read();
-    const raw = store.sessions[sessionKey];
-    if (raw === undefined || raw.active === null) return undefined;
-    const session = normalizeSession(raw, VALID_IDS);
-    const route = buildPathway([session.active]);
-    const derived = deriveBundle(route, session.events);
-    const current = derived.currentStage;
-    if (current === null) return undefined;
     const args = exec.arguments ?? {};
-    const now = new Date().toISOString();
-
-    if (exec.name === "pathway" && args.action === "checkpoint" && typeof args.stage === "string") {
-      const target = route.stages.find((stage) => stage.key === args.stage);
-      if (target !== undefined && target.number > current.number && args.state !== "skipped") {
-        store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "pathway", targetStage: target.key, targetTitle: target.title }, { now });
-        this.write(store);
-        return { kind: "deny", reason: `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} is not finished yet. Finish "${current.key}" with state "done" and evidence before reporting "${target.title}". Skipping requires the user's approval.` };
+    const checkpoint = exec.name === "pathway" && args.action === "checkpoint";
+    if (!checkpoint && exec.name !== "skill") return undefined;
+    const skip = checkpoint && args.state === "skipped";
+    const sessionKey = exec.agent?.session?.header?.id;
+    if (typeof sessionKey !== "string") return skip ? { kind: "deny", reason: "Skipping requires a session-scoped tool call." } : undefined;
+    const store = this.read();
+    const entry = Object.hasOwn(store.sessions, sessionKey) ? store.sessions[sessionKey] : undefined;
+    const session = normalizeSession(entry, VALID_IDS);
+    if (entry === undefined) session.active = this.presetDefault(sessionKey)[0] ?? null;
+    const route = session.active === null ? null : buildPathway([session.active]);
+    const current = route === null ? null : deriveBundle(route, session.events).currentStage;
+    if (skip) {
+      if (current === null || args.stage !== current.key) return { kind: "deny", reason: "Only the active stage can be skipped." };
+      if (typeof exec.callId !== "string" || exec.callId.trim() === "") return { kind: "deny", reason: "Skipping requires a tool call ID." };
+      const pending = this.pendingSkip(sessionKey, session);
+      if (pending && this.skipCalls.get(sessionKey) !== exec) {
+        return { kind: "deny", reason: "A skip approval is already pending." };
       }
-    }
-
-    if (exec.name === "pathway" && args.action === "checkpoint" && args.state === "skipped" && args.stage === current.key) {
       const reason = typeof args.note === "string" ? args.note : "";
-      const next = beginSkipRequest(session, route, current.key, reason, { now });
-      store.sessions[sessionKey] = next;
+      store.sessions[sessionKey] = beginSkipRequest({ ...session, pending }, route, current.key, reason, { callId: exec.callId });
       this.write(store);
+      this.skipCalls.set(sessionKey, exec);
       return {
         kind: "ask",
         reason: `Skip stage "${current.title}"?`,
@@ -365,6 +422,17 @@ export class PathwayService extends TypertRemoteService {
           en: `Skip "${current.title}"?\n\nThe agent wants to move from ${pad(current.number)} ${current.title} straight to the next stage without finishing it. Later stages stay locked until you decide.\n\nAgent's reason: "${reason.slice(0, 400)}"\n\nApproving marks this stage Skipped - approved; it counts as resolved. Your approval and the reason are recorded in History.`
         }
       };
+    }
+    if (current === null) return undefined;
+    const now = new Date().toISOString();
+
+    if (checkpoint && typeof args.stage === "string") {
+      const target = route.stages.find((stage) => stage.key === args.stage);
+      if (target !== undefined && target.number > current.number) {
+        store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "pathway", targetStage: target.key, targetTitle: target.title }, { now });
+        this.write(store);
+        return { kind: "deny", reason: `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} is not finished yet. Finish "${current.key}" with state "done" and evidence before reporting "${target.title}". Skipping requires the user's approval.` };
+      }
     }
 
     if (exec.name === "skill") {
@@ -444,7 +512,10 @@ export class PathwayService extends TypertRemoteService {
           if (!Array.isArray(args.creators)) throw new TypeError("select requires a creators array");
           snapshot = await this.select(id, args.creators);
         } else if (args.action === "checkpoint") {
-          snapshot = await this.checkpoint(id, args.stage, args.state, typeof args.note === "string" ? args.note : "", { approvedSkip: args.state === "skipped" });
+          snapshot = args.state === "skipped"
+            ? this.settleSkip(exec, true)
+            : await this.checkpoint(id, args.stage, args.state, args.note);
+          if (snapshot === undefined) throw new Error("Skipping requires approval for this tool call.");
         } else if (args.action === "playbook") {
           if (typeof args.playbook !== "string") throw new TypeError("playbook requires a playbook id");
           if (args.doneWhen !== undefined && typeof args.doneWhen !== "string") throw new TypeError("doneWhen must be a string");

@@ -4,7 +4,7 @@
 
 **Guided, evidence-gated workflows for DeepSeek Harness. Pick one creator workflow per session, and Pathway keeps the agent on the current stage, locks what comes next, asks you before any skip, and records every decision in one history.**
 
-[![Version](https://img.shields.io/badge/version-0.5.1-8fb4ff?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.6.0-8fb4ff?style=flat-square)](package.json)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-local%20bundle-7dd3fc?style=flat-square)](https://github.com/cyuberpunk/dsh-pathway)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20npm%20deps-none-6fd6a5?style=flat-square)](package.json)
 [![License](https://img.shields.io/badge/license-MIT-f5c56b?style=flat-square)](LICENSE)
@@ -35,7 +35,7 @@ Progress is still agent-reported: Pathway enforces the workflow and records what
 
 ## Bundles
 
-All five bundles are available in v0.5. Each session follows one bundle at a time; switching keeps the previous bundle's progress.
+All five bundles are available in v0.6. Each session follows one bundle at a time; switching keeps the previous bundle's progress.
 
 | Bundle | Kind | Route | Stages | Skills | Preset |
 | --- | --- | --- | --- | --- | --- |
@@ -91,6 +91,14 @@ While an active stage is unfinished:
 
 Every bundle writes to the same per-session `events` list. Event types are `switch`, `start`, `done`, `skip`, `blocked`, `approval`, and `evidence`. The History tab reads that single timeline and offers filters by bundle and event type.
 
+### Interactive controls
+
+The Route tab lets you act on the active stage without calling the tool yourself. **Start stage** moves a ready stage to `running`. **Review evidence** opens a note editor while the stage is running. **Save evidence** stores your note without completing the stage. Tick the confirmation checkbox, then choose **Confirm complete** to record the done event. If the stage changes while you edit, Pathway keeps your draft and asks you to review the latest state.
+
+**Ask agent** adds a stage-specific message to the active chat draft. Review it and send it yourself. When the draft API is unavailable, Pathway shows the message for manual copying instead. **Resume stage** starts a blocked stage again, and **Reopen for recheck** starts a stale stage again.
+
+When a native skip approval is pending, the Route tab offers **Approve skip** and **Keep stage required**. These buttons answer the matching Harness approval request. If no inline approval is available, review the prompt in chat.
+
 ## How to use it
 
 ### 1. Pick a workflow
@@ -126,7 +134,7 @@ The sidebar deck has four tabs:
 
 - **Route tab:** the bundle's stages, done criteria, evidence notes, and locked or resolved state. Its label varies by bundle.
 - **Bundle lens:** Addy `Signals`, Superpowers `Guide`, Matt `Field guide`, pstack `Evidence`, Emil `Guide`.
-- **Skills:** the skills available to the bundle.
+- **Skills:** the skills available to the bundle. Expand a skill to read its one-line description and example request, or use **Expand all**.
 - **History:** the unified timeline, the newest events at the bottom, with filters for each bundle and each event type.
 
 ### 4. Handle a skip request

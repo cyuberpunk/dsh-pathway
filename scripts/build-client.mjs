@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { ACTIVE_CREATORS, COMING_SOON_CREATORS, DONE_WHEN, EMIL_SKILL_GROUPS, EMIL_SKILLS, MATT_FIELD_GUIDE, PHASES, PHASE_BY_ID, SUPERPOWERS_SKILLS } from "../pathway-data.mjs";
 import { STAGE_COPY } from "./stage-copy.mjs";
 import { PSTACK_PLAYBOOKS } from "../pathway-pstack-data.mjs";
+import { SKILL_DESCRIPTIONS } from "./skill-descriptions.mjs";
+import { SKILL_EXAMPLES } from "./skill-examples.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const template = readFileSync(join(root, "client", "index.js"), "utf8");
@@ -17,13 +19,21 @@ function readPurpose(creatorId, skillId) {
   const raw = readFileSync(file, "utf8");
   const match = raw.match(/^description:\s*(.+)$/m);
   if (!match) return undefined;
-  let text = match[1].trim().replace(/^(["'])(.*)\1$/, "$2");
-  text = text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text;
+  let text = match[1].trim();
+  if (/^[>|][-+]?\s*$/.test(text)) {
+    text = raw.slice(match.index + match[0].length).match(/^(?:\r?\n[ \t]+[^\r\n]*)+/)?.[0] ?? "";
+  }
+  text = text.trim().replace(/^(["'])(.*)\1$/, "$2").replace(/\\"/g, '"');
   text = text.replace(/\s+/g, " ").trim();
+  const sentences = text.match(/.*?[.!?](?=\s|$)/g) ?? [text];
+  text = /^(Apply when|Apply to|Apply before|Stop\.)/i.test(sentences[0]) && sentences[1]
+    ? `${sentences[0]} ${sentences[1].trim()}`
+    : sentences[0];
   return text.length > 240 ? `${text.slice(0, 237).trimEnd()}...` : text;
 }
 
 const skillPurposes = {};
+const skillDetails = {};
 const skillLibrary = {};
 for (const creator of ACTIVE_CREATORS) {
   const routeIds = new Set(creator.stages.flatMap((stage) => stage.skills));
@@ -35,6 +45,13 @@ for (const creator of ACTIVE_CREATORS) {
   const extras = existsSync(vendorDir)
     ? readdirSync(vendorDir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(join(vendorDir, entry.name, "SKILL.md"))).map((entry) => `${creator.id}-${entry.name}`).filter((id) => !routeIds.has(id)).sort()
     : [];
+  for (const id of [...routeIds, ...extras]) {
+    const slug = id.slice(creator.id.length + 1);
+    const description = SKILL_DESCRIPTIONS[creator.id]?.[slug];
+    const example = SKILL_EXAMPLES[creator.id]?.[slug];
+    if (!description || !example) throw new Error(`Missing skill description or example: ${id}`);
+    skillDetails[id] = { description, example };
+  }
   skillLibrary[creator.id] = {
     total: routeIds.size + extras.length,
     routeCount: routeIds.size,
@@ -65,6 +82,7 @@ const data = {
   doneWhen: { ...DONE_WHEN },
   phases: PHASES.map(({ id, label, hint }) => ({ id, label, hint })),
   skillPurposes,
+  skillDetails,
   skillLibrary,
   stageCopy: STAGE_COPY,
   comingSoon: COMING_SOON_CREATORS.map((creator) => ({

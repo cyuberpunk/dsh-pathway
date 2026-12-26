@@ -1,5 +1,16 @@
 # Catatan rilis
 
+## 0.6.0
+
+- Deck Pathway memakai warna dan permukaan DSH untuk mode terang dan gelap, lebar penuh sidebar, ukuran teks yang lebih proporsional, serta tata letak responsif mengikuti lebar panel.
+- Footer tetap di bawah panel. Isi Route, Guide, dan Skills bergulir sendiri, sedangkan daftar History mengisi ruang yang tersedia.
+- Tombol tahap kini aktif. Anda dapat memulai atau melanjutkan tahap, menyimpan catatan bukti, lalu mengonfirmasi tahap selesai setelah mencentang kriteria. Perubahan state dari pihak lain tidak menimpa bukti yang sedang diedit.
+- **Ask agent** membuat draft di chat aktif untuk ditinjau dan dikirim. Bila API draft tidak tersedia, teks ditampilkan untuk disalin.
+- **Approve skip** dan **Keep stage required** menjawab permintaan approval Harness yang cocok. Penolakan mempertahankan tahap aktif. Persetujuan mencatat alasan skip dan membuka tahap berikutnya.
+- Skills dapat dibuka satu per satu atau sekaligus untuk melihat deskripsi singkat dan contoh permintaannya.
+- Riwayat memakai penanda dan garis waktu yang tersambung, termasuk pada lebar sempit.
+- Verifikasi rilis: `npm run build:client`, `npm test` dengan 27 tes lulus, dan fixture Chromium dengan service, hooks, serta React client hasil build. Fixture menyelesaikan 32 tahap di lima bundle dan menguji approval skip. Jendela desktop terautentikasi belum diuji manual.
+
 ## 0.5.1
 
 - Memperbaiki registrasi client dengan nama paket scoped agar Pathway dapat dimuat di DSH.

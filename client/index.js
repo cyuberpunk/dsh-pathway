@@ -8,7 +8,7 @@
       var exports = module.exports;
       const React = require("react");
       const { createPortal } = require("react-dom");
-      const { useState, useEffect, useRef, useCallback } = React;
+      const { useState, useEffect, useRef, useCallback, useSyncExternalStore } = React;
       const h = React.createElement;
 
       const DATA = __PATHWAY_CLIENT_DATA__;
@@ -107,12 +107,20 @@
         if (value.route !== null && (typeof value.route !== "object" || !Array.isArray(value.route.stages))) throw new TypeError("pathway result route must be null or an object with stages");
         return value;
       }
+      function parseStageDecision(value) {
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("decision must be an object");
+        return value;
+      }
       const method = directMethods(PATHWAY_SERVICE);
       const pathwayClientRemote = remoteInfo([
         method("status", codec("PathwaySnapshot", parseSnapshot), [parameter("sessionId", "PathwaySessionId", parseSessionId)]),
         method("select", codec("PathwaySnapshot", parseSnapshot), [
           parameter("sessionId", "PathwaySessionId", parseSessionId),
           parameter("creators", "PathwayCreators", parseCreators)
+        ]),
+        method("stageAction", codec("PathwaySnapshot", parseSnapshot), [
+          parameter("sessionId", "PathwaySessionId", parseSessionId),
+          parameter("decision", "PathwayStageDecision", parseStageDecision)
         ])
       ]);
 
@@ -178,7 +186,14 @@
             window.removeEventListener("pathway-change", tick);
           };
         }, [fetchSnapshot, sessionId]);
-        return { snapshot, setSnapshot, loading, error, refresh: fetchSnapshot };
+        const acceptSnapshot = (next) => {
+          requests.current++;
+          setSnapshot(next);
+          setError(null);
+          setLoading(false);
+        };
+        const sessionChanged = snapshot !== null && snapshot.sessionId !== sessionId;
+        return { snapshot: sessionChanged ? null : snapshot, setSnapshot: acceptSnapshot, loading: loading || sessionChanged, error, refresh: fetchSnapshot };
       }
 
       function BrandMark() {
@@ -263,19 +278,6 @@
         if (hours < 24) return `${hours} H AGO`;
         return formatDay(value).toUpperCase();
       }
-      function copiedText(text) {
-        if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
-        const area = document.createElement("textarea");
-        area.value = text;
-        area.style.position = "fixed";
-        area.style.opacity = "0";
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        area.remove();
-        return Promise.resolve();
-      }
-
       function Avatar({ creatorId, initials, size = 24 }) {
         const accent = ACCENTS[creatorId] ?? "#8B96A5";
         return h("span", { className: "pw-ava", style: { "--a": accent, width: size, height: size, fontSize: size <= 24 ? 9 : 10 } }, initials);
@@ -463,7 +465,7 @@
         if (stage.state === "done") return { label: "Done", tone: "ok", card: "done" };
         if (stage.state === "blocked") return { label: "Blocked", tone: "blocked", card: "neg" };
         if (stage.state === "running") return { label: "In progress", tone: "live", card: "active" };
-        if (current && current.key === stage.key) return { label: "In progress", tone: "live", card: "active" };
+        if (current && current.key === stage.key) return { label: "Ready", tone: "live", card: "active" };
         if (pending) return { label: "Locked", tone: "locked", card: "up" };
         if (status === "blocked" || status === "stale") return { label: "Locked", tone: "locked", card: "up" };
         if (current && stage.number === current.number + 1) return { label: "Up next", tone: "locked", card: "up" };
@@ -471,22 +473,114 @@
         return { label: "Pending", tone: "locked", card: "up" };
       }
 
-      function FlowView({ creatorId, derived, pending, onOpenStage, refresh }) {
-        const route = { stages: derived.stages, id: creatorId };
+      const emptyInteraction = () => null;
+      const subscribeToNothing = () => () => {};
+
+      function matchingApproval(store, sessionId, pending) {
+        if (!pending?.callId) return null;
+        const request = store?.getSnapshot().get(sessionId);
+        return request?.kind === "approval" && request.toolName === "pathway" && request.callId === pending.callId && request.answerable ? request : null;
+      }
+
+      function SkipActions({ sessionId, pending, interactions, refresh }) {
+        const subscribe = interactions?.subscribe ?? subscribeToNothing;
+        const getSnapshot = () => matchingApproval(interactions, sessionId, pending);
+        const approval = useSyncExternalStore(subscribe, getSnapshot, emptyInteraction);
+        const [answering, setAnswering] = useState(false);
+        const [feedback, setFeedback] = useState(null);
+        const answer = async (decision) => {
+          setAnswering(true);
+          setFeedback(null);
+          try {
+            const request = getSnapshot();
+            if (!request || request.key !== approval?.key) throw new Error("This approval changed. Review the latest request before deciding.");
+            await request.answer(decision);
+            setFeedback({ text: "Decision sent. Waiting for Pathway to update." });
+            await refresh({ silent: true });
+          } catch (error) {
+            setFeedback({ text: errorText(error), error: true });
+          } finally {
+            setAnswering(false);
+          }
+        };
+        return h(React.Fragment, null,
+          approval ? h("div", { className: "pw-actions" },
+            h("button", { type: "button", className: "pw-toolbtn", disabled: answering, onClick: () => answer("rejected") }, "Keep stage required"),
+            h("button", { type: "button", className: "pw-toolbtn pw-pri", disabled: answering, onClick: () => answer("allowed-once") }, "Approve skip")
+          ) : !feedback ? h("div", { className: "pw-attn-muted" }, "If Harness shows the approval prompt in chat, review it there.") : null,
+          feedback ? h("div", { className: "pw-attn-muted", role: feedback.error ? "alert" : "status" }, feedback.text) : null
+        );
+      }
+
+      function StageActions({ creatorId, stage, revision, awaitingApproval, act, appendDraft }) {
+        const [editor, setEditor] = useState(null);
+        const [busy, setBusy] = useState(false);
+        const [error, setError] = useState("");
+        const [handoff, setHandoff] = useState(null);
+        const noteInput = useRef(null);
+        const editing = editor !== null && !awaitingApproval;
+        useEffect(() => { if (editing) noteInput.current?.focus(); }, [editing]);
+        const running = stage.state === "running";
+        const submit = async (action) => {
+          setBusy(true);
+          setError("");
+          try {
+            await act({ stage: stage.key, revision: editor ? editor.revision : revision, action, note: editor?.note.trim() });
+            setEditor(null);
+          } catch (cause) {
+            setError(errorText(cause));
+          } finally {
+            setBusy(false);
+          }
+        };
+        const askAgent = () => {
+          const message = [
+            `Work on ${stage.title} (${stage.key}) in the ${CREATOR_BY_ID.get(creatorId).name} workflow.`,
+            stage.state === "blocked" && stage.note ? `Blocker: ${stage.note}` : "",
+            stage.stale ? "Recheck the evidence before advancing." : "",
+            `Done when: ${stage.doneWhen}`,
+            stage.evidence ? `Evidence on record: ${stage.evidence}` : "",
+            "Record the result in Pathway. If you need a decision, ask a specific question with the available options."
+          ].filter(Boolean).join("\n\n");
+          setHandoff({ message, outcome: appendDraft(message) });
+        };
+        const changed = editor !== null && editor.revision !== revision;
+        const missingNote = !editor?.note.trim();
+        if (awaitingApproval) return null;
+        return h("div", { className: "pw-stage-actions" },
+          editor ? h("form", { className: "pw-box pw-action-form", onSubmit: (event) => { event.preventDefault(); if (!busy && !changed && !missingNote) submit("save-evidence"); } },
+            h("label", { className: "pw-handoff" }, "Evidence note",
+              h("textarea", { ref: noteInput, rows: 3, required: true, maxLength: 400, value: editor.note, disabled: busy, onChange: (event) => setEditor({ ...editor, note: event.target.value }) })
+            ),
+            h("label", { className: "pw-confirm" },
+              h("input", { type: "checkbox", checked: editor.confirmed, disabled: busy || changed, onChange: (event) => setEditor({ ...editor, confirmed: event.target.checked }) }),
+              "This evidence meets the done criteria."
+            ),
+            changed ? h("div", { className: "pw-body2", role: "status" }, "Stage changed while you were editing. Check the latest evidence before continuing.") : null,
+            h("div", { className: "pw-actions" },
+              h("button", { type: "button", className: "pw-toolbtn", disabled: busy, onClick: () => { setEditor(null); setError(""); } }, "Cancel"),
+              changed ? h("button", { type: "button", className: "pw-toolbtn", disabled: busy, onClick: () => setEditor({ ...editor, revision, confirmed: false }) }, "Review latest state") : null,
+              h("button", { type: "submit", className: "pw-toolbtn", disabled: busy || changed || missingNote }, "Save evidence"),
+              h("button", { type: "button", className: "pw-toolbtn pw-pri", disabled: busy || changed || missingNote || !editor.confirmed, onClick: () => submit("confirm-complete") }, "Confirm complete")
+            )
+          ) : h("div", { className: "pw-actions" },
+            h("button", { type: "button", className: "pw-toolbtn pw-pri", disabled: busy, onClick: running
+              ? () => { setError(""); setEditor({ note: stage.evidence || "", confirmed: false, revision }); }
+              : () => submit("start")
+            }, running ? "Review evidence" : stage.stale ? "Reopen for recheck" : stage.state === "blocked" ? "Resume stage" : "Start stage"),
+            h("button", { type: "button", className: "pw-toolbtn", disabled: busy, onClick: askAgent }, "Ask agent")
+          ),
+          error ? h("div", { className: "pw-body2 pw-action-error", role: "alert" }, error) : null,
+          handoff?.outcome === "drafted" ? h("div", { className: "pw-body2", role: "status" }, "Draft added to chat. Review it and send when ready.") : null,
+          handoff?.outcome === "unavailable" ? h("label", { className: "pw-body2 pw-handoff" }, "Chat draft unavailable. Copy this message into chat.",
+            h("textarea", { readOnly: true, rows: 4, value: handoff.message })
+          ) : null
+        );
+      }
+
+      function FlowView({ creatorId, derived, pending, stageActions, skipActions }) {
         const current = derived.currentStage;
         const status = derived.status;
-        const [copied, setCopied] = useState(false);
-        const copyTimer = useRef(null);
-        useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
-        const writeMessage = (stage, criteria) => {
-          const note = stage.blocked ? `Blocked at ${shortStageTitle(creatorId, stage)}: ${stage.note}` : `At ${shortStageTitle(creatorId, stage)}.`;
-          const message = `Pathway: ${note} Still required: ${criteria.join("; ")}. Please continue the active stage with evidence.`;
-          Promise.resolve(copiedText(message)).then(() => {
-            setCopied(true);
-            if (copyTimer.current) clearTimeout(copyTimer.current);
-            copyTimer.current = setTimeout(() => setCopied(false), 1600);
-          }).catch(() => setCopied(false));
-        };
         return h(React.Fragment, null,
           h("div", { className: "pw-flow" },
             derived.stages.map((stage) => {
@@ -506,7 +600,7 @@
               const reason = skipped ? (stage.note || "").replace(/^Skipped with approval\.\s*/i, "").replace(/^Reason:\s*/i, "") : "";
               const body = [];
               if (activeCard && stale) body.push(h("div", { key: "stale", className: "pw-stale" },
-                h("div", { className: "pw-stale-line" }, h("b", null, "Evidence is stale."), " A later stage changed what this stage relied on, so the proof no longer counts."),
+                h("div", { className: "pw-stale-line" }, h("b", null, "Evidence is stale."), " An earlier stage changed after this evidence was recorded."),
                 h("div", { className: "pw-box pw-stale-box" }, `Re-run the checks or attach fresh evidence to unlock ${nextStage ? shortStageTitle(creatorId, nextStage) : "handoff"}.`)
               ));
               if (activeCard) {
@@ -515,21 +609,19 @@
                 if (approved) body.push(h("div", { key: "ask", className: "pw-attn pw-attn-amber" },
                   h("div", { className: "pw-attn-k" }, "Agent asked to skip this stage"),
                   h("div", { className: "pw-attn-d" }, `“${pending.reason || "No reason given."}”`),
-                  h("div", { className: "pw-attn-muted" }, `Waiting on your decision. ${nextStage ? shortStageTitle(creatorId, nextStage) : "Later stages"} and everything after stay locked until you approve or keep the stage.`)
+                  h("div", { className: "pw-attn-muted" }, `Approving skips this stage${nextStage ? ` and unlocks ${shortStageTitle(creatorId, nextStage)}` : ""}.`),
+                  skipActions
                 ));
                 else if (blocked) {
                   const target = stage.blocked?.targetTitle || (stage.blocked?.targetSkill ? stage.blocked.targetSkill : "the next stage");
+                  const reason = stage.note || `Agent tried to start ${target} while ${stage.title} had no evidence yet. Nothing after ${stage.title} will run.`;
                   body.push(h("div", { key: "blocked", className: "pw-attn pw-attn-red" },
                     h("div", { className: "pw-attn-k" }, `Blocked tool attempt${stage.blocked?.tool ? ` · ${stage.blocked.tool}` : ""}`),
-                    h("div", { className: "pw-attn-d" }, stage.note || `Agent tried to start ${target} while ${stage.title} had no evidence yet. Nothing after ${stage.title} will run.`)
+                    h("div", { className: "pw-attn-d" }, reason)
                   ));
                   body.push(h("div", { key: "lbl", className: "pw-lbl" }, "Still required"));
                   body.push(h("div", { key: "req", className: "pw-box pw-checks" },
                     stillRequired.map((item, index) => h("div", { key: index, className: "pw-chk" }, h("i", null, "✓"), h("span", null, item)))
-                  ));
-                  body.push(h("div", { key: "actions", className: "pw-actions" },
-                    h("button", { type: "button", className: "pw-toolbtn pw-pri", onClick: () => onOpenStage(stage.key) }, `Open ${shortStageTitle(creatorId, stage)}`),
-                    h("button", { type: "button", className: "pw-toolbtn", onClick: () => { writeMessage(stage, stillRequired); if (refresh) refresh({ silent: true }); } }, copied ? "Copied" : "Message agent")
                   ));
                 } else {
                   body.push(h("div", { key: "dw", className: "pw-lbl" }, "Done when"));
@@ -538,17 +630,18 @@
                   ));
                   body.push(h("div", { key: "el", className: "pw-lbl" }, "Evidence so far"));
                   body.push(h("div", { key: "ev", className: "pw-box" },
-                    h("span", { className: classNames("pw-ev", !stage.evidence && "is-empty") }, stage.evidence || "No evidence attached yet. The agent must record it with the pathway tool before this stage counts as done.")
+                    h("span", { className: classNames("pw-ev", !stage.evidence && "is-empty") }, stage.evidence || "No evidence attached yet.")
                   ));
                   if (nextStage) body.push(h("div", { key: "next", className: "pw-nextline" },
                     h("span", null, h("b", null, "Next"), ` · ${shortStageTitle(creatorId, nextStage)}`),
                     h("span", null, nextStage.title)
                   ));
                 }
+                if (stageActions) body.push(stageActions);
               } else if (done) {
                 body.push(h("div", { key: "proof", className: "pw-proof" }, h("b", null, "Evidence"), " · ", stage.note || "Done."));
                 if (stale) body.push(h("div", { key: "stale", className: "pw-body2" },
-                  h("div", { className: "pw-stale-line" }, h("b", null, "Evidence is stale."), " A later stage changed what this stage relied on, so the proof no longer counts."),
+                   h("div", { className: "pw-stale-line" }, h("b", null, "Evidence is stale."), " An earlier stage changed after this evidence was recorded."),
                   h("div", { className: "pw-box pw-stale-box" }, `Re-run the checks or attach fresh evidence to unlock ${nextStage ? shortStageTitle(creatorId, nextStage) : "handoff"}.`)
                 ));
               } else if (skipped) {
@@ -586,11 +679,11 @@
             h("span", { className: "pw-finfo", "aria-hidden": true }, "i"),
             h("span", null, (() => {
               if (status === "complete") return "Every stage is resolved. Done and approved-skipped stages stay on record.";
-              if (pending) return "Skip is a native approval dialog. Approve or decline there; the decision and its reason are written to History.";
+              if (pending) return "The skip decision and its reason are recorded in History.";
               if (status === "blocked") return "Blocked attempts are logged in History and shown here until the stage's evidence exists.";
-              if (!current) return "Guidance is read-only here. Agent progress is gated by evidence.";
+              if (!current) return "Progress is gated by evidence.";
               const list = FRAME_META[creatorId]?.footSkills[stageShortId(current)] ?? current.skills.slice(0, 3);
-              return `Agent-reported progress, gated by evidence. Skills for this stage: ${list.join(" · ")}`;
+              return `Skills for this stage: ${list.join(" · ")}`;
             })())
           )
         );
@@ -796,12 +889,42 @@
 
       function SkillsTab({ creator }) {
         const lib = DATA.skillLibrary?.[creator.id];
+        const [expanded, setExpanded] = useState(() => new Set());
         if (!lib) return h("div", { className: "pw-empty" }, "No skill library is available for this bundle.");
+        const keys = [
+          ...lib.groups.flatMap((group) => group.skills.map((skill) => `${group.stageId}:${skill.id}`)),
+          ...lib.extras.map((skill) => `extra:${skill.id}`)
+        ];
+        const allOpen = keys.length > 0 && keys.every((key) => expanded.has(key));
+        const renderSkill = (skill, key, extra = false) => {
+          const open = expanded.has(key);
+          const details = DATA.skillDetails?.[skill.id];
+          return h("div", { key, className: classNames("pw-srow", extra && "pw-srow-extra", open && "is-open") },
+            h("button", {
+              type: "button", className: "pw-srow-toggle", "aria-expanded": open,
+              onClick: () => setExpanded((previous) => {
+                const next = new Set(previous);
+                if (next.has(key)) next.delete(key); else next.add(key);
+                return next;
+              })
+            },
+              h("i", { className: "pw-srow-dot", "aria-hidden": true }),
+              h("span", { className: "pw-sn" }, skill.id),
+              h("span", { className: classNames("pw-tag", extra ? "pw-tag-extra" : "pw-tag-route") }, extra ? "Extra" : "Route"),
+              h("span", { className: "pw-srow-chevron", "aria-hidden": true }, open ? "−" : "+")
+            ),
+            open && details ? h("div", { className: "pw-srow-detail" },
+              h("div", { className: "pw-srow-line", title: details.description }, details.description),
+              h("div", { className: "pw-srow-line", title: `Example: ${details.example}` }, h("b", null, "Example: "), details.example)
+            ) : null
+          );
+        };
         return h(React.Fragment, null,
           h("div", { className: "pw-skills" },
             h("div", { className: "pw-sumbox pw-skills-sum" },
               h("div", { className: "pw-sumrow" }, h("b", null, "Skills in this bundle"), h("span", null, `${lib.total} total · ${lib.routeCount} on route · ${lib.extraCount} extra`)),
-              h("div", { className: "pw-sumd" }, "On-route skills load automatically with their stage. Extra skills stay available when you name them; they never unlock a stage.")
+              h("div", { className: "pw-sumd" }, "On-route skills load automatically with their stage. Extra skills stay available when you name them; they never unlock a stage."),
+              h("button", { type: "button", className: "pw-toolbtn pw-skills-all", onClick: () => setExpanded(allOpen ? new Set() : new Set(keys)) }, allOpen ? "Collapse all" : "Expand all")
             ),
             lib.groups.map((group, index) => {
               const stage = creator.stages.find((item) => item.id === group.stageId) ?? { phase: group.phase, phaseLabel: "" };
@@ -812,11 +935,7 @@
                   h("b", null, `${pad(index + 1)} · ${stageShortId(group.stageId).toUpperCase()} ${phaseLabel(stage)}`),
                   h("em", null, `${group.skills.length} skill${group.skills.length === 1 ? "" : "s"}`)
                 ),
-                group.skills.map((skill) => h("div", { key: skill.id, className: "pw-srow" },
-                  h("i", { className: "pw-srow-dot" }),
-                  h("span", { className: "pw-sn" }, skill.id),
-                  h("span", { className: "pw-tag pw-tag-route" }, "Route")
-                ))
+                group.skills.map((skill) => renderSkill(skill, `${group.stageId}:${skill.id}`))
               );
             }),
             lib.extras.length > 0 ? h("div", { className: "pw-grp pw-grp-extra", style: { "--pc": "#8B96A5" } },
@@ -826,11 +945,7 @@
                 h("span", null, "Available when named"),
                 h("em", null, `${lib.extras.length} skill${lib.extras.length === 1 ? "" : "s"}`)
               ),
-              lib.extras.map((skill) => h("div", { key: skill.id, className: "pw-srow pw-srow-extra" },
-                h("i", { className: "pw-srow-dot" }),
-                h("span", { className: "pw-sn" }, skill.id),
-                h("span", { className: "pw-tag pw-tag-extra" }, "Extra")
-              ))
+              lib.extras.map((skill) => renderSkill(skill, `extra:${skill.id}`, true))
             ) : null
           ),
           h("div", { className: "pw-foot" },
@@ -954,48 +1069,55 @@
                 );
               })) : null
             ),
-            h("div", { className: "pw-hfoot" }, h("span", null, "Newest at the bottom · scrolls with the deck"), h("b", null, `${filtered.length} event${filtered.length === 1 ? "" : "s"}`))
+            h("div", { className: "pw-hfoot" }, h("span", null, "Newest at the bottom"), h("b", null, `${filtered.length} event${filtered.length === 1 ? "" : "s"}`))
           )
         );
       }
 
-      function PathwayDeck({ sessionId, kind, readPathway, closeDeck }) {
-        const bundleId = Object.keys(DECK_KINDS).find((id) => DECK_KINDS[id] === kind) ?? null;
-        const { snapshot, loading, error, refresh } = useSnapshot(sessionId, readPathway);
-        const [tab, setTab] = useState("flow");
-        const [focusKey, setFocusKey] = useState(null);
-        const routeId = snapshot?.route?.id ?? null;
-        useEffect(() => { setTab("flow"); }, [bundleId, routeId]);
-        useEffect(() => {
-          if (tab !== "flow" || !focusKey) return undefined;
-          const el = document.querySelector(`.pw-card[data-stage="${focusKey}"]`);
-          if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
-          const timer = setTimeout(() => setFocusKey(null), 1200);
-          return () => clearTimeout(timer);
-        }, [tab, focusKey]);
+       function PathwayDeck({ sessionId, kind, readPathway, closeDeck, appendDraft, stageAction, pendingInteractions }) {
+         const bundleId = Object.keys(DECK_KINDS).find((id) => DECK_KINDS[id] === kind) ?? null;
+         const { snapshot, setSnapshot, loading, error, refresh } = useSnapshot(sessionId, readPathway);
+         const [tab, setTab] = useState("flow");
+         const [notice, setNotice] = useState("");
+         const routeId = snapshot?.route?.id ?? null;
+         useEffect(() => { setTab("flow"); setNotice(""); }, [sessionId, bundleId, routeId]);
         if (bundleId === null) return null;
         const creator = CREATOR_BY_ID.get(bundleId);
         const meta = FRAME_META[bundleId];
         const accent = ACCENTS[bundleId];
         const active = routeId === bundleId;
-        const derived = active ? snapshot.bundles?.[bundleId] : null;
-        const pending = active ? snapshot.pendingApproval : null;
+         const derived = active ? snapshot.bundles?.[bundleId] : null;
+         const pending = active ? snapshot.pendingApproval : null;
+         const current = derived?.currentStage;
+         const act = async (decision) => {
+           setNotice("");
+           try {
+             const next = await stageAction(decision);
+             setSnapshot(next);
+             window.dispatchEvent(new Event("pathway-change"));
+             setNotice({
+               start: `${current.title} is in progress.`,
+               "save-evidence": "Evidence saved to History.",
+               "confirm-complete": `${current.title} completed.`
+             }[decision.action]);
+           } catch (error) {
+             await refresh({ silent: true });
+             throw error;
+           }
+         };
+         const stageActions = current ? h(StageActions, { key: `${sessionId}:${current.key}:actions`, creatorId: bundleId, stage: current, revision: snapshot.updatedAt, awaitingApproval: Boolean(pending), act, appendDraft }) : null;
+         const skipActions = pending ? h(SkipActions, { key: pending.id, sessionId, pending, interactions: pendingInteractions(), refresh }) : null;
         const tabs = [
           ["flow", FLOW_TAB_LABEL[bundleId]],
           ["lens", meta.lens],
           ["skills", "Skills"],
           ["history", "History"]
         ];
-        const onOpenStage = (key) => {
-          setTab("flow");
-          setFocusKey(key);
-          if (refresh) refresh({ silent: true });
-        };
         let content;
         if (loading && !snapshot) content = h("div", { className: "pw-empty" }, "Reading Pathway progress…");
         else if (error && !snapshot) content = h("div", { className: "pw-error" }, error);
         else if (tab === "flow") content = active && derived
-          ? h(FlowView, { creatorId: bundleId, derived, pending, onOpenStage, refresh })
+           ? h(FlowView, { creatorId: bundleId, derived, pending, stageActions, skipActions })
           : h(React.Fragment, null,
               h("div", { className: "pw-empty" }, snapshot?.route ? `This bundle is not active. The session follows ${CREATOR_BY_ID.get(snapshot.route.id)?.name ?? snapshot.route.id}. Choose ${creator.name} from Pathway to guide its route.` : `No workflow is active. Choose ${creator.name} from Pathway to start its route.`),
               h("div", { className: "pw-foot" }, h("span", { className: "pw-finfo", "aria-hidden": true }, "i"), h("span", null, "One bundle per session. Skills and History stay available for reading."))
@@ -1030,11 +1152,12 @@
               }, label))
             )
           ),
-          h("div", { className: "pw-body" }, content)
+           notice ? h("div", { className: "pw-deck-notice", role: "status" }, notice) : null,
+           h("div", { className: "pw-body" }, content)
         );
       }
 
-      function PathwayDock({ sessionId, readPathway, syncDeck }) {
+       function PathwayDock({ sessionId, readPathway, syncDeck, pendingInteractions }) {
         const { snapshot, error, refresh } = useSnapshot(sessionId, readPathway);
         const [expanded, setExpanded] = useState(false);
         const routeId = snapshot?.route?.id ?? null;
@@ -1068,7 +1191,7 @@
           pending ? h("div", { className: "pw-attn pw-attn-amber" },
             h("div", { className: "pw-attn-k" }, `Approval requested · ${formatClock(pending.at)}`),
             h("div", { className: "pw-attn-d" }, `Skip “${current.title}”? Agent's reason: “${pending.reason || "No reason given."}”`),
-            h("div", { className: "pw-attn-muted" }, "Approve or decline in the DeepSeek Harness approval prompt. Nothing moves until you decide.")
+             h(SkipActions, { key: pending.id, sessionId, pending, interactions: pendingInteractions(), refresh })
           ) : null,
           current && tone === "blocked" ? h("div", { className: "pw-attn pw-attn-red" },
             h("div", { className: "pw-attn-k" }, "Blocked tool attempt"),
@@ -1200,202 +1323,267 @@
 .pw-cap-panel .pw-toolbtn:hover { background: rgba(255,255,255,.12); }
 .pw-cap-panel .pw-toolbtn.pw-pri { background: color-mix(in srgb, var(--a) 20%, var(--dsw-specific-menu, #302F36)); border-color: color-mix(in srgb, var(--a) 55%, var(--dsw-specific-menu, #302F36)); color: #FFFFFF; }
 
-.pw-deck { width: min(460px, 100%); background: #0C0F14; border: 1px solid #20272F; border-radius: 18px; overflow: hidden; --a: #8FB0D8; margin: 0 auto; color: #E8EDF3; }
-.pw-hd { display: flex; align-items: flex-start; gap: 10px; padding: 13px 15px 10px; }
+.pw-deck {
+  --pw-bg: var(--dsw-specific-sidebar-fill, #0C0F14);
+  --pw-card: var(--dsw-alias-bg-layer-1, #111419);
+  --pw-inset: var(--dsw-alias-bg-layer-2, #0E1218);
+  --pw-border: var(--dsw-alias-border-l1, #1C232B);
+  --pw-border-strong: var(--dsw-alias-border-l2, #2A323E);
+  --pw-text: var(--dsw-alias-label-primary, #E8EDF3);
+  --pw-muted: var(--dsw-alias-label-secondary, #8B96A5);
+  --pw-ok: var(--dsw-alias-state-success-primary, #B4DCC0);
+  --pw-error: var(--dsw-alias-state-error-primary, #F0B3A8);
+  --pw-warn: var(--dsw-alias-state-warn-primary, #EAD3A0);
+  --pw-gutter: 16px;
+  --pw-body-pad: 12px;
+  --a: #8FB0D8;
+  container: pathway-deck / inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  color: var(--pw-text);
+  overflow-wrap: anywhere;
+}
+.pw-hd { display: flex; align-items: flex-start; gap: 10px; padding: 14px var(--pw-gutter) 10px; }
 .pw-deck-id { min-width: 0; }
-.pw-kick2 { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; letter-spacing: .14em; color: var(--a); text-transform: uppercase; margin-top: 1px; }
-.pw-nm { font-size: 15px; font-weight: 600; letter-spacing: -.015em; margin: 1px 0 0; color: #E8EDF3; line-height: 1.25; }
-.pw-x { margin-left: auto; color: #6C7684; font-size: 13px; line-height: 1; padding: 3px 0 0 8px; background: transparent; border: 0; cursor: pointer; }
-.pw-x:hover { color: #B4BECB; }
-.pw-tg { font-size: 10.5px; line-height: 1.45; color: #8B96A5; padding: 0 15px 10px; margin-top: -3px; }
-.pw-tabs { display: flex; gap: 15px; padding: 0 15px; border-bottom: 1px solid #1C232B; font-size: 11px; color: #6C7684; overflow-x: auto; scrollbar-width: none; }
-.pw-tabs::-webkit-scrollbar { display: none; }
-.pw-tab { position: relative; padding: 0 0 8px; font-weight: 500; white-space: nowrap; background: transparent; border: 0; color: inherit; cursor: pointer; }
-.pw-tab:hover { color: #A8B3C1; }
-.pw-tab.is-on { color: #E8EDF3; }
+.pw-kick2 { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .14em; color: color-mix(in srgb, var(--a) 58%, var(--pw-text)); text-transform: uppercase; margin-top: 1px; }
+.pw-nm { font-size: 16px; font-weight: 600; letter-spacing: -.015em; margin: 1px 0 0; color: var(--pw-text); line-height: 1.25; }
+.pw-x { margin-left: auto; color: var(--pw-muted); font-size: 13px; line-height: 1; padding: 3px 0 0 8px; background: transparent; border: 0; cursor: pointer; }
+.pw-x:hover { color: var(--pw-text); }
+.pw-tg { font-size: 12px; line-height: 1.45; color: var(--pw-muted); padding: 0 var(--pw-gutter) 10px; }
+.pw-tabs { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 var(--pw-gutter); border-bottom: 1px solid var(--pw-border); font-size: 12px; color: var(--pw-muted); }
+.pw-tab { position: relative; padding: 5px 0 8px; font-size: inherit; line-height: 1.3; font-weight: 500; background: transparent; border: 0; color: inherit; cursor: pointer; }
+.pw-tab:hover { color: var(--pw-text); }
+.pw-tab.is-on { color: var(--pw-text); }
 .pw-tab.is-on:after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--a); }
-.pw-body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.pw-flow { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.pw-card { border: 1px solid #1E252E; background: #111419; border-radius: 12px; padding: 9px 11px; min-width: 0; }
-.pw-card-done { background: #0F1318; }
-.pw-card-up { background: #0D1116; border-color: #1A2129; }
-.pw-card-active { border-color: color-mix(in srgb, var(--a) 42%, #242B35); background: #12161D; }
-.pw-card-neg { border-color: rgba(215,128,114,.42); background: #131217; }
-.pw-card-warn { border-color: rgba(199,170,112,.34); background: #13130F; }
-.pw-card-skip { background: #101118; border: 1px dashed rgba(163,113,247,.34); }
-.pw-card-approval { border-color: rgba(199,170,112,.4); background: #13130F; }
+.pw-deck-head, .pw-foot, .pw-hhead, .pw-filters, .pw-hfoot { flex-shrink: 0; }
+.pw-body { flex: 1; padding: var(--pw-body-pad); display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.pw-body > :is(.pw-flow, .pw-lens, .pw-skills, .pw-hist), .pw-history-scroll { flex: 1; min-height: 0; }
+.pw-body > :is(.pw-flow, .pw-lens, .pw-skills) { overflow: auto; }
+.pw-flow { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pw-card { border: 1px solid var(--pw-border); background: var(--pw-card); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+.pw-card-done { background: color-mix(in srgb, var(--pw-bg) 50%, var(--pw-card)); }
+.pw-card-up { background: var(--pw-bg); border-color: var(--pw-border); }
+.pw-card-active { border-color: color-mix(in srgb, var(--a) 42%, var(--pw-border-strong)); background: color-mix(in srgb, var(--a) 6%, var(--pw-card)); }
+.pw-card-neg { border-color: rgba(215,128,114,.42); background: color-mix(in srgb, var(--pw-error) 5%, var(--pw-card)); }
+.pw-card-warn { border-color: rgba(199,170,112,.34); background: color-mix(in srgb, var(--pw-warn) 7%, var(--pw-card)); }
+.pw-card-skip { background: color-mix(in srgb, var(--a) 4%, var(--pw-card)); border: 1px dashed rgba(163,113,247,.34); }
+.pw-card-approval { border-color: rgba(199,170,112,.4); background: color-mix(in srgb, var(--pw-warn) 7%, var(--pw-card)); }
 .pw-card-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.pw-mk { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; flex: none; border: 1px solid #2A323E; color: #6C7684; background: #0E1218; }
-.pw-card-done .pw-mk { border-color: color-mix(in srgb, var(--a) 45%, #242B35); color: var(--a); background: color-mix(in srgb, var(--a) 10%, #0E1218); }
+.pw-mk { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; flex: none; border: 1px solid var(--pw-border-strong); color: var(--pw-muted); background: var(--pw-inset); }
+.pw-card-done .pw-mk { border-color: color-mix(in srgb, var(--a) 45%, var(--pw-border-strong)); color: color-mix(in srgb, var(--a) 58%, var(--pw-text)); background: color-mix(in srgb, var(--a) 10%, var(--pw-inset)); }
 .pw-card-active .pw-mk { border-color: var(--a); color: #0A0C10; background: var(--a); font-weight: 700; }
-.pw-card-neg .pw-mk { border-color: #D78072; color: #F0B3A8; background: rgba(215,128,114,.12); }
-.pw-card-warn .pw-mk, .pw-card-approval .pw-mk { border-color: #C7AA70; color: #EAD3A0; background: rgba(199,170,112,.1); }
-.pw-card-skip .pw-mk { border-color: rgba(163,113,247,.5); color: #C4B5E8; background: rgba(163,113,247,.1); }
+.pw-card-neg .pw-mk { border-color: #D78072; color: var(--pw-error); background: rgba(215,128,114,.12); }
+.pw-card-warn .pw-mk, .pw-card-approval .pw-mk { border-color: #C7AA70; color: var(--pw-warn); background: rgba(199,170,112,.1); }
+.pw-card-skip .pw-mk { border-color: rgba(163,113,247,.5); color: color-mix(in srgb, #C4B5E8 58%, var(--pw-text)); background: rgba(163,113,247,.1); }
 .pw-card-h { min-width: 0; flex: 1; }
-.pw-k2 { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; letter-spacing: .13em; text-transform: uppercase; color: var(--pc, #8B96A5); line-height: 1.3; }
-.pw-t2 { font-size: 12px; font-weight: 600; letter-spacing: -.005em; color: #D6DDE7; line-height: 1.3; margin-top: 1px; }
-.pw-card-up .pw-t2 { color: #7C8796; font-weight: 500; }
-.pw-card-done .pw-t2 { color: #9AA5B3; font-weight: 500; }
-.pw-pill { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 999px; font-size: 9px; font-weight: 600; margin-left: auto; white-space: nowrap; flex: none; }
-.pw-pill[data-tone="live"] { color: var(--a); background: color-mix(in srgb, var(--a) 12%, #111419); border: 1px solid color-mix(in srgb, var(--a) 32%, #242B35); }
-.pw-pill[data-tone="ok"] { color: #B4DCC0; background: rgba(133,173,146,.1); border: 1px solid rgba(133,173,146,.26); }
-.pw-pill[data-tone="blocked"] { color: #F0B3A8; background: rgba(215,128,114,.12); border: 1px solid rgba(215,128,114,.3); }
-.pw-pill[data-tone="approval"], .pw-pill[data-tone="stale"] { color: #EAD3A0; background: rgba(199,170,112,.11); border: 1px solid rgba(199,170,112,.28); }
-.pw-pill[data-tone="skip"] { color: #C4B5E8; background: rgba(163,113,247,.1); border: 1px solid rgba(163,113,247,.26); }
-.pw-pill[data-tone="locked"] { color: #8B96A5; background: #12161C; border: 1px solid #222A34; }
-.pw-proof { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.8px; color: #6C7684; padding: 4px 0 0 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pw-proof b { color: #8B96A5; font-weight: 500; }
+.pw-k2 { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: color-mix(in srgb, var(--pc, var(--pw-muted)) 58%, var(--pw-text)); line-height: 1.3; }
+.pw-t2 { font-size: 13px; font-weight: 600; letter-spacing: -.005em; color: var(--pw-text); line-height: 1.3; margin-top: 1px; }
+.pw-card-up .pw-t2 { color: var(--pw-muted); font-weight: 500; }
+.pw-card-done .pw-t2 { color: var(--pw-muted); font-weight: 500; }
+.pw-pill { display: inline-flex; align-items: center; gap: 4px; min-height: 20px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 600; margin-left: auto; white-space: nowrap; flex: none; }
+.pw-pill[data-tone="live"] { color: color-mix(in srgb, var(--a) 58%, var(--pw-text)); background: color-mix(in srgb, var(--a) 12%, var(--pw-card)); border: 1px solid color-mix(in srgb, var(--a) 32%, var(--pw-border-strong)); }
+.pw-pill[data-tone="ok"] { color: var(--pw-ok); background: rgba(133,173,146,.1); border: 1px solid rgba(133,173,146,.26); }
+.pw-pill[data-tone="blocked"] { color: var(--pw-error); background: rgba(215,128,114,.12); border: 1px solid rgba(215,128,114,.3); }
+.pw-pill[data-tone="approval"], .pw-pill[data-tone="stale"] { color: var(--pw-warn); background: rgba(199,170,112,.11); border: 1px solid rgba(199,170,112,.28); }
+.pw-pill[data-tone="skip"] { color: color-mix(in srgb, #C4B5E8 58%, var(--pw-text)); background: rgba(163,113,247,.1); border: 1px solid rgba(163,113,247,.26); }
+.pw-pill[data-tone="locked"] { color: var(--pw-muted); background: var(--pw-card); border: 1px solid var(--pw-border); }
+.pw-proof { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); padding: 4px 0 0 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-proof b { color: var(--pw-muted); font-weight: 500; }
 .pw-body2 { padding: 8px 0 0 29px; min-width: 0; }
-.pw-d { font-size: 10.5px; line-height: 1.55; color: #99A3B0; padding-left: 29px; }
-.pw-card-active .pw-d { color: #B4BECB; }
+.pw-d { font-size: 12px; line-height: 1.55; color: var(--pw-muted); padding-left: 29px; }
+.pw-card-active .pw-d { color: var(--pw-text); }
 .pw-lbl { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; letter-spacing: .12em; color: #6C7684; text-transform: uppercase; margin: 8px 0 4px 29px; }
-.pw-box { background: #0E1218; border: 1px solid #1C232B; border-radius: 8px; padding: 7px 9px; min-width: 0; }
+.pw-deck .pw-lbl { font-size: 10px; color: var(--pw-muted); }
+.pw-box { background: var(--pw-inset); border: 1px solid var(--pw-border); border-radius: 8px; padding: 7px 9px; min-width: 0; }
 .pw-card > .pw-box { margin-left: 29px; }
 .pw-checks { display: flex; flex-direction: column; gap: 3px; }
-.pw-chk { display: flex; gap: 6px; font-size: 10px; line-height: 1.55; color: #99A3B0; }
-.pw-chk i { color: var(--a); font-style: normal; flex: none; }
-.pw-ev { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.1px; line-height: 1.6; color: #C6CFDA; overflow-wrap: anywhere; white-space: pre-wrap; }
-.pw-ev.is-empty { font-family: inherit; font-size: 10px; line-height: 1.55; color: #6C7684; }
-.pw-nextline { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 2px 0 29px; font-size: 9.5px; color: #6C7684; }
-.pw-nextline b { color: #A8B3C1; font-weight: 500; }
+.pw-chk { display: flex; gap: 6px; font-size: 12px; line-height: 1.55; color: var(--pw-muted); }
+.pw-chk i { color: color-mix(in srgb, var(--a) 58%, var(--pw-text)); font-style: normal; flex: none; }
+.pw-ev { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1.6; color: var(--pw-text); overflow-wrap: anywhere; white-space: pre-wrap; }
+.pw-ev.is-empty { font-family: inherit; font-size: 12px; line-height: 1.55; color: var(--pw-muted); }
+.pw-nextline { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 2px 0 29px; font-size: 12px; color: var(--pw-muted); }
+.pw-nextline b { color: var(--pw-muted); font-weight: 500; }
 .pw-nextline span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pw-attn { margin-top: 8px; background: rgba(215,128,114,.07); border: 1px solid rgba(215,128,114,.26); border-left: 2px solid #D78072; border-radius: 8px; padding: 8px 9px; }
 .pw-card > .pw-attn { margin-left: 29px; }
 .pw-attn-amber { background: rgba(199,170,112,.07); border-color: rgba(199,170,112,.28); border-left-color: #C7AA70; }
 .pw-attn-k { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; letter-spacing: .11em; color: #F0B3A8; text-transform: uppercase; margin-bottom: 3px; }
+.pw-deck .pw-attn-k { font-size: 10px; color: var(--pw-error); }
 .pw-attn-amber .pw-attn-k { color: #EAD3A0; }
+.pw-deck .pw-attn-amber .pw-attn-k { color: var(--pw-warn); }
 .pw-attn-d { color: #C6CFDA; font-size: 10px; line-height: 1.55; overflow-wrap: anywhere; }
+.pw-deck .pw-attn-d { color: var(--pw-text); font-size: 12px; }
 .pw-attn-muted { color: #8B96A5; font-size: 9.5px; line-height: 1.5; margin-top: 4px; }
+.pw-deck .pw-attn-muted { color: var(--pw-muted); font-size: 12px; }
 .pw-actions { display: flex; gap: 6px; margin: 8px 0 0 29px; flex-wrap: wrap; }
-.pw-stale-line { font-size: 10px; line-height: 1.55; color: #99A3B0; }
-.pw-stale-line b { color: #EAD3A0; font-weight: 600; }
+.pw-handoff { display: block; }
+.pw-handoff textarea { display: block; width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid var(--pw-border-strong); border-radius: 8px; background: var(--pw-inset); color: var(--pw-text); font: inherit; resize: vertical; }
+.pw-action-form { margin-top: 8px; font-size: 12px; line-height: 1.5; }
+.pw-confirm { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; color: var(--pw-text); }
+.pw-confirm input { margin: 2px 0 0; accent-color: var(--a); }
+.pw-action-error { color: var(--pw-text); }
+.pw-deck-notice { flex: 0 0 auto; padding: 6px 12px; color: var(--pw-text); font-size: 12px; border-bottom: 1px solid var(--pw-border); }
+.pw-stale-line { font-size: 12px; line-height: 1.55; color: var(--pw-muted); }
+.pw-stale-line b { color: var(--pw-warn); font-weight: 600; }
 .pw-card > .pw-stale { margin: 8px 0 0 29px; }
-.pw-stale-box { margin-top: 7px; margin-left: 0; background: #0E1218; border: 1px solid rgba(199,170,112,.24); border-radius: 8px; padding: 7px 9px; font-size: 10px; line-height: 1.5; color: #D6B0A7; }
-.pw-skipnote { font-size: 10px; line-height: 1.55; color: #99A3B0; }
-.pw-skipnote b { color: #D6DDE7; font-weight: 600; }
-.pw-foot { display: flex; gap: 7px; padding: 9px 15px 11px; border-top: 1px solid #1A2129; font-size: 9px; line-height: 1.5; color: #5E6876; }
-.pw-body > .pw-foot { margin: 4px -12px -12px; }
-.pw-finfo { width: 11px; height: 11px; border-radius: 50%; border: 1px solid #323B48; display: grid; place-items: center; font-size: 7px; color: #6C7684; flex: none; margin-top: 1px; font-family: Georgia, serif; }
-.pw-empty { padding: 10px; border: 1px dashed #2A323E; border-radius: 10px; font-size: 9.5px; line-height: 1.55; color: #6C7684; text-align: center; }
-.pw-error { padding: 10px; border: 1px solid rgba(215,128,114,.3); border-radius: 10px; font-size: 10px; line-height: 1.5; color: #F0B3A8; }
+.pw-stale-box { margin-top: 7px; margin-left: 0; background: var(--pw-inset); border: 1px solid rgba(199,170,112,.24); border-radius: 8px; padding: 7px 9px; font-size: 12px; line-height: 1.5; color: var(--pw-warn); }
+.pw-skipnote { font-size: 12px; line-height: 1.55; color: var(--pw-muted); }
+.pw-skipnote b { color: var(--pw-text); font-weight: 600; }
+.pw-foot { display: flex; gap: 7px; padding: 10px var(--pw-gutter) 12px; border-top: 1px solid var(--pw-border); font-size: 10px; line-height: 1.5; color: var(--pw-muted); }
+.pw-body > .pw-foot { margin: auto calc(-1 * var(--pw-body-pad)) calc(-1 * var(--pw-body-pad)); }
+.pw-finfo { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--pw-border-strong); display: grid; place-items: center; font-size: 8px; line-height: 1; color: var(--pw-muted); flex: none; margin-top: 1px; font-family: Georgia, serif; }
+.pw-empty { padding: 10px; border: 1px dashed var(--pw-border-strong); border-radius: 10px; font-size: 12px; line-height: 1.55; color: var(--pw-muted); text-align: center; }
+.pw-error { padding: 10px; border: 1px solid rgba(215,128,114,.3); border-radius: 10px; font-size: 12px; line-height: 1.5; color: var(--pw-error); }
 
 .pw-lens { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.pw-sumbox { background: #0E1218; border: 1px solid #1C232B; border-radius: 12px; padding: 10px 11px; }
+.pw-sumbox { background: var(--pw-inset); border: 1px solid var(--pw-border); border-radius: 12px; padding: 10px 11px; }
 .pw-skills-sum { padding: 9px 11px; }
 .pw-sumtop, .pw-sumrow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .pw-sumrow { margin-bottom: 0; }
-.pw-sumtop b, .pw-sumrow b { font-size: 11.5px; font-weight: 600; color: #D6DDE7; }
-.pw-sumtop span, .pw-sumrow span { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: #6C7684; text-align: right; }
-.pw-sumd { font-size: 10px; line-height: 1.55; color: #8B96A5; margin-top: 3px; }
-.pw-ledger-meta { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: #6C7684; margin-top: 5px; }
-.pw-sig { border: 1px solid #1E252E; background: #111419; border-radius: 12px; padding: 10px 11px; }
+.pw-sumtop b, .pw-sumrow b { font-size: 13px; font-weight: 600; color: var(--pw-text); }
+.pw-sumtop span, .pw-sumrow span { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); text-align: right; }
+.pw-sumd { font-size: 12px; line-height: 1.55; color: var(--pw-muted); margin-top: 3px; }
+.pw-ledger-meta { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); margin-top: 5px; }
+.pw-sig { border: 1px solid var(--pw-border); background: var(--pw-card); border-radius: 12px; padding: 10px 11px; }
 .pw-sig-bug { border-color: rgba(215,128,114,.3); }
 .pw-sig-q { border-color: rgba(130,168,194,.28); }
 .pw-sig-ok { border-color: rgba(133,173,146,.26); }
-.pw-sig-k { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
-.pw-sig-bug .pw-sig-k { color: #F0B3A8; }
-.pw-sig-q .pw-sig-k { color: #9FC3DC; }
-.pw-sig-ok .pw-sig-k { color: #A6D1B1; }
-.pw-sig-title { font-size: 11.5px; font-weight: 600; letter-spacing: -.005em; color: #E8EDF3; }
-.pw-sig-p { margin: 4px 0 0; font-size: 10px; line-height: 1.55; color: #8B96A5; overflow-wrap: anywhere; }
-.pw-sig-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 7px; border-top: 1px solid #1C232B; font-size: 9px; color: #6C7684; }
-.pw-sig-f b { font-weight: 500; color: #A8B3C1; }
-.pw-red { color: #E8A196; }
-.pw-grn { color: #A6D1B1; }
-.pw-blue { color: #9FC3DC; }
-.pw-grow { display: flex; gap: 9px; border: 1px solid #1E252E; background: #111419; border-radius: 10px; padding: 8px 10px; }
-.pw-gnum { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: var(--pc, #8B96A5); width: 18px; flex: none; padding-top: 1px; }
+.pw-sig-k { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+.pw-sig-bug .pw-sig-k { color: var(--pw-error); }
+.pw-sig-q .pw-sig-k { color: color-mix(in srgb, #9FC3DC 58%, var(--pw-text)); }
+.pw-sig-ok .pw-sig-k { color: var(--pw-ok); }
+.pw-sig-title { font-size: 13px; font-weight: 600; letter-spacing: -.005em; color: var(--pw-text); }
+.pw-sig-p { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: var(--pw-muted); overflow-wrap: anywhere; }
+.pw-sig-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--pw-border); font-size: 10px; color: var(--pw-muted); }
+.pw-sig-f b { font-weight: 500; color: var(--pw-muted); }
+.pw-red { color: var(--pw-error); }
+.pw-grn { color: var(--pw-ok); }
+.pw-blue { color: color-mix(in srgb, #9FC3DC 58%, var(--pw-text)); }
+.pw-grow { display: flex; gap: 9px; border: 1px solid var(--pw-border); background: var(--pw-card); border-radius: 10px; padding: 8px 10px; }
+.pw-gnum { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pc, var(--pw-muted)); width: 18px; flex: none; padding-top: 1px; }
 .pw-gbody { flex: 1; min-width: 0; }
 .pw-ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pw-gtitle { font-size: 11px; font-weight: 600; color: #D6DDE7; line-height: 1.35; }
-.pw-gscope { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: #6C7684; white-space: nowrap; }
-.pw-gdesc { font-size: 9.8px; line-height: 1.5; color: #8B96A5; margin-top: 2px; }
-.pw-gskill { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: var(--a); margin-top: 3px; display: block; overflow-wrap: anywhere; }
-.pw-note { border: 1px dashed #2A323E; border-radius: 10px; padding: 8px 10px; font-size: 9.8px; line-height: 1.55; color: #8B96A5; }
-.pw-note b { color: #C6CFDA; font-weight: 600; }
-.pw-doc { border: 1px solid #1E252E; background: #111419; border-radius: 12px; padding: 10px 11px; }
-.pw-doc-path { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; color: #D9966B; letter-spacing: .01em; display: flex; align-items: center; gap: 6px; }
-.pw-doc-path span { margin-left: auto; color: #6C7684; font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
-.pw-doc-t { font-size: 11.5px; font-weight: 600; color: #E8EDF3; margin-top: 5px; letter-spacing: -.005em; }
-.pw-doc-b { font-size: 10px; line-height: 1.55; color: #8B96A5; margin-top: 3px; overflow-wrap: anywhere; }
-.pw-doc-f { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding-top: 7px; border-top: 1px solid #1C232B; font-size: 9px; color: #6C7684; }
-.pw-doc-f b { font-weight: 500; color: #A8B3C1; }
-.pw-live { color: #D9966B; }
-.pw-led { border: 1px solid #1E252E; background: #111419; border-radius: 12px; padding: 10px 11px; }
-.pw-led-miss { border-color: rgba(215,128,114,.36); background: #131217; }
+.pw-gtitle { font-size: 13px; font-weight: 600; color: var(--pw-text); line-height: 1.35; }
+.pw-gscope { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); white-space: nowrap; }
+.pw-gdesc { font-size: 12px; line-height: 1.5; color: var(--pw-muted); margin-top: 2px; }
+.pw-gskill { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: color-mix(in srgb, var(--a) 58%, var(--pw-text)); margin-top: 3px; display: block; overflow-wrap: anywhere; }
+.pw-note { border: 1px dashed var(--pw-border-strong); border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.55; color: var(--pw-muted); }
+.pw-note b { color: var(--pw-text); font-weight: 600; }
+.pw-doc { border: 1px solid var(--pw-border); background: var(--pw-card); border-radius: 12px; padding: 10px 11px; }
+.pw-doc-path { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: color-mix(in srgb, #D9966B 58%, var(--pw-text)); letter-spacing: .01em; display: flex; align-items: center; gap: 6px; }
+.pw-doc-path span { margin-left: auto; color: var(--pw-muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.pw-doc-t { font-size: 13px; font-weight: 600; color: var(--pw-text); margin-top: 5px; letter-spacing: -.005em; }
+.pw-doc-b { font-size: 12px; line-height: 1.55; color: var(--pw-muted); margin-top: 3px; overflow-wrap: anywhere; }
+.pw-doc-f { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--pw-border); font-size: 10px; color: var(--pw-muted); }
+.pw-doc-f b { font-weight: 500; color: var(--pw-muted); }
+.pw-live { color: color-mix(in srgb, #D9966B 58%, var(--pw-text)); }
+.pw-led { border: 1px solid var(--pw-border); background: var(--pw-card); border-radius: 12px; padding: 10px 11px; }
+.pw-led-miss { border-color: rgba(215,128,114,.36); background: color-mix(in srgb, var(--pw-error) 5%, var(--pw-card)); }
 .pw-led-ok { border-color: rgba(133,173,146,.24); }
 .pw-led-top { display: flex; align-items: center; gap: 6px; }
-.pw-led-k { display: inline-flex; align-items: center; gap: 5px; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; letter-spacing: .12em; text-transform: uppercase; color: #A6D1B1; }
+.pw-led-k { display: inline-flex; align-items: center; gap: 5px; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--pw-ok); }
 .pw-led-k i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: none; }
-.pw-led-miss .pw-led-k { color: #F0B3A8; }
-.pw-led-right { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; color: #6C7684; letter-spacing: .06em; }
-.pw-led-t { font-size: 11.5px; font-weight: 600; color: #E8EDF3; margin-top: 5px; letter-spacing: -.005em; }
-.pw-lout { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; line-height: 1.6; color: #B9C2CE; margin-top: 6px; background: #0E1218; border: 1px solid #1C232B; border-radius: 8px; padding: 7px 9px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.pw-led-miss .pw-lout { border-color: rgba(215,128,114,.24); color: #E8B4AB; }
-.pw-lnote { font-size: 9.8px; line-height: 1.55; color: #8B96A5; margin-top: 6px; overflow-wrap: anywhere; }
-.pw-led-miss .pw-lnote { color: #D6B0A7; }
+.pw-led-miss .pw-led-k { color: var(--pw-error); }
+.pw-led-right { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); letter-spacing: .06em; }
+.pw-led-t { font-size: 13px; font-weight: 600; color: var(--pw-text); margin-top: 5px; letter-spacing: -.005em; }
+.pw-lout { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1.6; color: var(--pw-text); margin-top: 6px; background: var(--pw-inset); border: 1px solid var(--pw-border); border-radius: 8px; padding: 7px 9px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pw-led-miss .pw-lout { border-color: rgba(215,128,114,.24); color: var(--pw-error); }
+.pw-lnote { font-size: 12px; line-height: 1.55; color: var(--pw-muted); margin-top: 6px; overflow-wrap: anywhere; }
+.pw-led-miss .pw-lnote { color: var(--pw-warn); }
 
 .pw-skills { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .pw-grp { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pw-grp-extra { margin-top: 4px; }
 .pw-gh { display: flex; align-items: center; gap: 6px; margin: 1px 2px 0; }
 .pw-gh i { width: 6px; height: 6px; border-radius: 50%; background: var(--pc); flex: none; }
-.pw-gh b { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; font-weight: 500; letter-spacing: .11em; text-transform: uppercase; color: var(--pc); }
-.pw-gh span { font-size: 9px; color: #6C7684; }
-.pw-gh em { margin-left: auto; font-style: normal; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; color: #6C7684; white-space: nowrap; }
-.pw-srow { display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 9px; border: 1px solid #1C232B; background: #111419; border-radius: 8px; min-width: 0; }
+.pw-gh b { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 500; letter-spacing: .11em; text-transform: uppercase; color: color-mix(in srgb, var(--pc) 58%, var(--pw-text)); }
+.pw-gh span { font-size: 10px; color: var(--pw-muted); }
+.pw-gh em { margin-left: auto; font-style: normal; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); white-space: nowrap; }
+.pw-srow { border: 1px solid var(--pw-border); background: var(--pw-card); border-radius: 8px; min-width: 0; }
+.pw-srow-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 3px 9px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.pw-srow-toggle:focus-visible { outline: 2px solid var(--a); outline-offset: -2px; }
+.pw-srow-chevron { color: var(--pw-muted); font-size: 15px; line-height: 1; flex: none; }
+.pw-srow-detail { padding: 0 9px 8px 22px; color: var(--pw-muted); font-size: 12px; line-height: 1.5; }
+.pw-srow-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-srow-detail > div + div { margin-top: 3px; }
+.pw-srow-detail b { color: var(--pw-text); font-weight: 600; }
+.pw-skills-all { margin-top: 8px; }
 .pw-srow-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--pc); flex: none; }
 .pw-srow-extra .pw-srow-dot { background: #4A5563; }
-.pw-sn { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9.2px; color: #C6CFDA; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.pw-tag { margin-left: auto; font-size: 8px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; flex: none; padding: 1px 5px; border-radius: 4px; }
-.pw-tag-route { color: var(--pc); background: color-mix(in srgb, var(--pc) 10%, #111419); border: 1px solid color-mix(in srgb, var(--pc) 28%, #242B35); }
-.pw-tag-extra { color: #8B96A5; background: #12161C; border: 1px solid #2A323E; }
+.pw-sn { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-text); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pw-tag { margin-left: auto; font-size: 10px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; flex: none; padding: 1px 5px; border-radius: 4px; }
+.pw-tag-route { color: color-mix(in srgb, var(--pc) 58%, var(--pw-text)); background: color-mix(in srgb, var(--pc) 10%, var(--pw-card)); border: 1px solid color-mix(in srgb, var(--pc) 28%, var(--pw-border-strong)); }
+.pw-tag-extra { color: var(--pw-muted); background: var(--pw-card); border: 1px solid var(--pw-border-strong); }
 
 .pw-hist { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .pw-hhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.pw-hhead b { font-size: 12px; font-weight: 600; color: #D6DDE7; }
-.pw-hhead span { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: #6C7684; }
-.pw-filters { display: flex; flex-direction: column; gap: 5px; padding-bottom: 9px; border-bottom: 1px solid #1A2129; }
+.pw-hhead b { font-size: 13px; font-weight: 600; color: var(--pw-text); }
+.pw-hhead span { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); }
+.pw-filters { display: flex; flex-direction: column; gap: 5px; padding-bottom: 9px; border-bottom: 1px solid var(--pw-border); }
 .pw-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.pw-chip { height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid #242B35; background: #0F1318; font-size: 9.5px; color: #99A3B0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
+.pw-chip { min-height: 24px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--pw-border-strong); background: var(--pw-card); font-size: 12px; color: var(--pw-muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
 .pw-chip i { width: 5px; height: 5px; border-radius: 50%; font-style: normal; }
-.pw-chip.is-on { background: rgba(143,176,216,.14); border-color: rgba(143,176,216,.46); color: #E8EDF3; font-weight: 600; }
-.pw-history-scroll { max-height: min(600px, 60vh); overflow-y: auto; overscroll-behavior: contain; padding-right: 3px; scrollbar-width: thin; scrollbar-color: #2A323E transparent; }
+.pw-chip.is-on { background: rgba(143,176,216,.14); border-color: rgba(143,176,216,.46); color: var(--pw-text); font-weight: 600; }
+.pw-history-scroll { overflow-y: auto; overscroll-behavior: contain; padding-right: 3px; scrollbar-width: thin; scrollbar-color: var(--pw-border-strong) transparent; }
 .pw-history-scroll::-webkit-scrollbar { width: 6px; }
-.pw-history-scroll::-webkit-scrollbar-thumb { background: #2A323E; border-radius: 3px; }
-.pw-tl { display: flex; flex-direction: column; gap: 7px; }
-.pw-titem { display: flex; gap: 8px; min-width: 0; }
-.pw-trail { width: 8px; flex: none; display: flex; flex-direction: column; align-items: center; padding-top: 7px; }
-.pw-tdot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
+.pw-history-scroll::-webkit-scrollbar-thumb { background: var(--pw-border-strong); border-radius: 3px; }
+.pw-tl { --pw-event-gap: 7px; --pw-marker-center: 17px; display: flex; flex-direction: column; gap: var(--pw-event-gap); }
+.pw-titem { display: flex; gap: 4px; min-width: 0; }
+.pw-trail { position: relative; width: 12px; flex: none; display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--pw-marker-center) - 3px); }
+.pw-tdot { position: relative; z-index: 1; width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent); }
 .pw-tdot.pw-dot-blocked { background: #D78072; }
 .pw-tdot.pw-dot-approval { background: #C7AA70; }
 .pw-tdot.pw-dot-done { background: #85AD92; }
 .pw-tdot.pw-dot-evidence { background: #A499C4; }
-.pw-tline { flex: 1; width: 1px; background: #1E252E; margin-top: 4px; min-height: 10px; }
-.pw-titem:last-child .pw-tline { display: none; }
-.pw-tcard { flex: 1; min-width: 0; border: 1px solid #1E252E; background: #111419; border-radius: 10px; padding: 7px 10px 8px; }
-.pw-thead { display: flex; align-items: center; gap: 6px; font-size: 9px; color: #6C7684; }
-.pw-bt { display: inline-flex; align-items: center; gap: 4px; color: var(--c); font-weight: 600; font-size: 9.5px; }
+.pw-tline { display: none; position: absolute; top: var(--pw-marker-center); bottom: calc(0px - var(--pw-event-gap) - var(--pw-marker-center)); left: 50%; width: 1px; transform: translateX(-50%); background: var(--pw-border); }
+.pw-titem:has(+ .pw-titem) .pw-tline { display: block; }
+.pw-tcard { flex: 1; min-width: 0; border: 1px solid var(--pw-border); background: var(--pw-card); border-radius: 10px; padding: 7px 10px 8px; }
+.pw-thead { display: flex; align-items: center; gap: 6px; min-height: 18px; font-size: 10px; line-height: 1.3; color: var(--pw-muted); }
+.pw-bt { display: inline-flex; align-items: center; gap: 4px; color: color-mix(in srgb, var(--c) 58%, var(--pw-text)); font-weight: 600; font-size: 12px; }
 .pw-bt i { width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
-.pw-ty { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 4px; border: 1px solid #242B35; background: #12161C; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 7.8px; letter-spacing: .05em; color: #8B96A5; font-weight: 500; white-space: nowrap; }
-.pw-ty[data-tone="done"], .pw-ty[data-tone="approved"] { color: #B4DCC0; background: rgba(133,173,146,.1); border-color: rgba(133,173,146,.26); }
-.pw-ty[data-tone="blocked"] { color: #F0B3A8; background: rgba(215,128,114,.12); border-color: rgba(215,128,114,.3); }
-.pw-ty[data-tone="approval"] { color: #EAD3A0; background: rgba(199,170,112,.11); border-color: rgba(199,170,112,.28); }
-.pw-ty[data-tone="evidence"] { color: #C4B5E8; background: rgba(163,113,247,.1); border-color: rgba(163,113,247,.26); }
-.pw-tm { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: #6C7684; }
-.pw-ttl { font-size: 11px; font-weight: 600; color: #D6DDE7; margin-top: 4px; letter-spacing: -.005em; overflow-wrap: anywhere; }
-.pw-tnote { font-size: 10px; line-height: 1.5; color: #99A3B0; margin-top: 2px; overflow-wrap: anywhere; }
-.pw-tev { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.6px; line-height: 1.55; color: #C6CFDA; background: #0E1218; border: 1px solid #1C232B; border-radius: 6px; padding: 5px 7px; margin-top: 6px; overflow-wrap: anywhere; }
-.pw-sw { border: 1px solid rgba(143,176,216,.34); background: #0F141B; border-radius: 10px; padding: 7px 9px 8px; margin: 1px 0; }
+.pw-ty { display: inline-flex; align-items: center; min-height: 18px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--pw-border-strong); background: var(--pw-card); font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .05em; color: var(--pw-muted); font-weight: 500; white-space: nowrap; }
+.pw-ty[data-tone="done"], .pw-ty[data-tone="approved"] { color: var(--pw-ok); background: rgba(133,173,146,.1); border-color: rgba(133,173,146,.26); }
+.pw-ty[data-tone="blocked"] { color: var(--pw-error); background: rgba(215,128,114,.12); border-color: rgba(215,128,114,.3); }
+.pw-ty[data-tone="approval"] { color: var(--pw-warn); background: rgba(199,170,112,.11); border-color: rgba(199,170,112,.28); }
+.pw-ty[data-tone="evidence"] { color: color-mix(in srgb, #C4B5E8 58%, var(--pw-text)); background: rgba(163,113,247,.1); border-color: rgba(163,113,247,.26); }
+.pw-tm { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); }
+.pw-ttl { font-size: 13px; font-weight: 600; color: var(--pw-text); margin-top: 4px; letter-spacing: -.005em; overflow-wrap: anywhere; }
+.pw-tnote { font-size: 12px; line-height: 1.5; color: var(--pw-muted); margin-top: 2px; overflow-wrap: anywhere; }
+.pw-tev { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1.55; color: var(--pw-text); background: var(--pw-inset); border: 1px solid var(--pw-border); border-radius: 6px; padding: 5px 7px; margin-top: 6px; overflow-wrap: anywhere; }
+.pw-sw { border: 1px solid rgba(143,176,216,.34); background: var(--pw-card); border-radius: 10px; padding: 7px 9px 8px; margin: 1px 0; }
 .pw-swtop { display: flex; align-items: center; gap: 7px; }
-.pw-swline { flex: 1; height: 1px; background: #26303C; }
-.pw-swtle { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; letter-spacing: .14em; color: #8FB0D8; }
-.pw-swmain { display: flex; align-items: baseline; gap: 6px; font-size: 10.5px; color: #C6CFDA; margin-top: 5px; }
-.pw-swmain b { color: var(--to); font-weight: 600; font-size: 11px; }
-.pw-swtime { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; color: #6C7684; flex: none; }
-.pw-swsub { font-size: 9px; line-height: 1.5; color: #8B96A5; margin-top: 2px; overflow-wrap: anywhere; }
-.pw-hfoot { display: flex; justify-content: space-between; align-items: center; padding-top: 9px; border-top: 1px solid #1A2129; font-size: 8.8px; color: #5E6876; }
-.pw-hfoot b { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 500; color: #8B96A5; }
+.pw-swline { flex: 1; height: 1px; background: var(--pw-border); }
+.pw-swtle { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; letter-spacing: .14em; color: color-mix(in srgb, #8FB0D8 58%, var(--pw-text)); }
+.pw-swmain { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--pw-text); margin-top: 5px; }
+.pw-swmain b { color: color-mix(in srgb, var(--to) 58%, var(--pw-text)); font-weight: 600; font-size: 13px; }
+.pw-swtime { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); flex: none; }
+.pw-swsub { font-size: 10px; line-height: 1.5; color: var(--pw-muted); margin-top: 2px; overflow-wrap: anywhere; }
+.pw-hfoot { display: flex; justify-content: space-between; align-items: center; padding-top: 9px; border-top: 1px solid var(--pw-border); font-size: 10px; color: var(--pw-muted); }
+.pw-hfoot b { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 500; color: var(--pw-muted); }
+
+.pw-deck .pw-toolbtn { min-height: 26px; height: auto; color: var(--pw-text); background: var(--pw-inset); border-color: var(--pw-border-strong); font-size: 11px; }
+.pw-deck .pw-toolbtn:hover { background: var(--pw-card); }
+.pw-deck .pw-toolbtn.pw-pri { background: color-mix(in srgb, var(--a) 18%, var(--pw-card)); border-color: color-mix(in srgb, var(--a) 44%, var(--pw-border-strong)); }
+.pw-toolbtn:disabled { cursor: default; opacity: .55; }
+.pw-toolbtn:focus-visible, .pw-action-form :is(textarea, input):focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+.pw-action-form .pw-actions, .pw-attn .pw-actions { margin-inline-start: 0; }
+
+@container pathway-deck (min-width: 500px) {
+  .pw-deck-head, .pw-body { --pw-gutter: 20px; }
+  .pw-body { --pw-body-pad: 16px; }
+}
+@container pathway-deck (max-width: 340px) {
+  .pw-deck-head, .pw-body { --pw-gutter: 12px; }
+  .pw-body { --pw-body-pad: 8px; }
+  .pw-deck .pw-tabs { column-gap: 12px; }
+  .pw-card-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .pw-card-top .pw-pill { grid-column: 2; margin-left: 0; justify-self: start; }
+  .pw-nextline, .pw-sumtop, .pw-sumrow, .pw-ghead, .pw-doc-path, .pw-led-top, .pw-gh, .pw-thead, .pw-swmain { flex-wrap: wrap; }
+}
 
 @media (max-width: 520px) {
   .pw-pop-hint { display: none; }
@@ -1404,8 +1592,6 @@
   .pw-opt-flow { gap: 3px; }
   .pw-opt-node { font-size: 8.5px; padding: 2px 4px; gap: 3px; }
   .pw-opt-link { min-width: 2px; }
-  .pw-sumtop, .pw-sumrow { flex-wrap: wrap; }
-  .pw-tabs { gap: 12px; }
 }
 @media (max-width: 430px) {
   .pw-cap { gap: 6px; padding: 0 8px; font-size: 10.5px; }
@@ -1413,8 +1599,6 @@
   .pw-cseg i { width: 8px; }
   .pw-cwhy { max-width: 96px; }
   .pw-ctitle { max-width: 118px; }
-  .pw-card-top { align-items: flex-start; }
-  .pw-card-top .pw-pill { flex-wrap: nowrap; }
 }
 @media (max-width: 372px) {
   .pw-cwhy { display: none; }
@@ -1452,7 +1636,9 @@
       async function apply(ctx) {
         const disposeRemote = await ctx.remote.$mount(pathwayClientRemote);
         let pathwayRemote;
-        let sidebarRight;
+         let sidebarRight;
+         let sessions;
+         let uiSession;
         ctx.inject(["remote.pathway"], (scope) => {
           pathwayRemote = scope.remote.pathway;
           return () => { pathwayRemote = undefined; };
@@ -1461,6 +1647,27 @@
           sidebarRight = scope.sidebarRight;
           return () => { sidebarRight = undefined; };
         });
+         ctx.inject(["sessions"], (scope) => {
+          sessions = scope.sessions;
+          return () => { sessions = undefined; };
+         });
+         ctx.inject(["uiSession"], (scope) => {
+           uiSession = scope.uiSession;
+           return () => { uiSession = undefined; };
+         });
+        const appendDraft = (sessionId, message) => {
+          const binding = sessions?.binding(sessionId);
+          const sessionScope = sessions?.scope(sessionId);
+          const input = sessionScope?.get("conversation")?.input;
+          if (!binding || !input?.requestDraftInitialization) return "unavailable";
+          try {
+            if (input.requestDraftInitialization(binding, { prompt: message, whenDraftExists: "append" }) !== "applied") return "unavailable";
+          } catch {
+            return "unavailable";
+          }
+          input.for(sessionScope).focus();
+          return "drafted";
+        };
         const tabsFor = (sessionId, kind) => {
           const tabs = sidebarRight?.openTabs?.getSnapshot?.() ?? [];
           return tabs.filter((tab) => tab.sessionId === sessionId && (kind === undefined ? Object.values(DECK_KINDS).includes(tab.kind) : tab.kind === kind));
@@ -1492,28 +1699,39 @@
           if (!result.ok) throw result.error;
           return result.value;
         };
-        const selectPathway = async (sessionId, creators) => {
+         const selectPathway = async (sessionId, creators) => {
           if (pathwayRemote === undefined) throw new Error("Pathway service is not ready yet.");
           const result = await pathwayRemote.select(sessionId, creators);
           if (!result.ok) throw result.error;
           syncDeck(sessionId, result.value.route !== null, result.value.route?.id ?? null);
-          return result.value;
-        };
+           return result.value;
+         };
+         const stageAction = async (sessionId, decision) => {
+           if (!pathwayRemote?.stageAction) throw new Error("Pathway stage actions are unavailable. Reload the updated Pathway host and try again.");
+           const result = await pathwayRemote.stageAction(sessionId, decision);
+           if (!result.ok) throw result.error;
+           return result.value;
+         };
+         const pendingInteractions = () => uiSession?.pendingInteractions;
         const pickerProps = (sessionId) => ({
           sessionId,
           readPathway: () => readPathway(sessionId),
           selectPathway: (creators) => selectPathway(sessionId, creators)
         });
-        const dockProps = (sessionId) => ({
+         const dockProps = (sessionId) => ({
           sessionId,
           readPathway: () => readPathway(sessionId),
-          syncDeck: (wanted, bundleId) => syncDeck(sessionId, wanted, bundleId)
+           syncDeck: (wanted, bundleId) => syncDeck(sessionId, wanted, bundleId),
+           pendingInteractions
         });
         const deckProps = (sessionId, kind) => ({
           sessionId,
           kind,
           readPathway: () => readPathway(sessionId),
-          closeDeck: () => closeDecks(sessionId)
+          closeDeck: () => closeDecks(sessionId),
+           appendDraft: (message) => appendDraft(sessionId, message),
+           stageAction: (decision) => stageAction(sessionId, decision),
+           pendingInteractions
         });
         for (const id of CREATOR_IDS) {
           const kind = DECK_KINDS[id];

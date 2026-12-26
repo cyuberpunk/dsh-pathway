@@ -242,3 +242,51 @@ test("built client mounts and carries the single-select guidance surfaces", () =
   }
   assert.ok(!source.includes("blend five creator workflows"));
 });
+
+test("blocked-stage handoff appends to the deck session and focuses only an applied draft", async () => {
+  const source = readFileSync(join(root, "dist", "client.js"), "utf8");
+  let definition;
+  vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { definition = value; } } } });
+  const client = definition.factory(() => ({}));
+  const deckEntries = new Map();
+  const binding = { sessionId: "deck-session" };
+  let outcome = "applied";
+  let draft = "Existing draft";
+  let focused = 0;
+  const input = {
+    requestDraftInitialization(target, { prompt, whenDraftExists }) {
+      assert.equal(target, binding);
+      assert.equal(whenDraftExists, "append");
+      if (outcome === "applied") draft += `\n\n${prompt}`;
+      return outcome;
+    },
+    for(scope) {
+      assert.equal(scope, sessionScope);
+      return { focus() { focused++; } };
+    }
+  };
+  const sessionScope = { get: (key) => key === "conversation" ? { input } : undefined };
+  const sessions = {
+    binding: (id) => id === binding.sessionId ? binding : undefined,
+    scope: (id) => id === binding.sessionId ? sessionScope : undefined
+  };
+  await client.apply({
+    remote: { $mount: async () => () => {} },
+    slots: {
+      inject(_name, register) { register(); },
+      register(entry) { if (entry.name === "sidebar.right.pane.tab") deckEntries.set(entry.key, entry); }
+    },
+    inject(keys, register) { if (keys[0] === "sessions") register({ sessions }); },
+    effect() {}
+  });
+  const deck = deckEntries.get("pathway-deck-emil");
+  const { appendDraft } = deck.inject(binding.sessionId);
+  const message = "Continue at Stress. Verify the narrow layout and record evidence.";
+  assert.equal(appendDraft(message), "drafted");
+  assert.equal(draft, `Existing draft\n\n${message}`);
+  outcome = "blocked";
+  assert.equal(appendDraft("Cannot be added"), "unavailable");
+  assert.equal(deck.inject("missing-session").appendDraft(message), "unavailable");
+  assert.equal(draft, `Existing draft\n\n${message}`);
+  assert.equal(focused, 1);
+});

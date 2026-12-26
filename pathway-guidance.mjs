@@ -37,7 +37,8 @@ function normalizeEvent(value, index, validIds) {
       ...base,
       stage: value.stage,
       attempt: Number.isInteger(value.attempt) && value.attempt > 0 ? value.attempt : 1,
-      note: text(value.note)
+      note: text(value.note),
+      ...(value.source === "user" ? { source: "user" } : {})
     };
     if (value.type === "blocked") {
       return {
@@ -54,13 +55,15 @@ function normalizeEvent(value, index, validIds) {
     const outcome = ["requested", "approved", "denied"].includes(value.outcome) ? value.outcome : "requested";
     return { ...base, stage: value.stage, outcome, note: text(value.note) };
   }
-  return { ...base, stage: value.stage, note: text(value.note) };
+  const userEvidence = value.source === "user" && Number.isInteger(value.attempt) && value.attempt > 0;
+  return { ...base, stage: value.stage, note: text(value.note), ...(userEvidence ? { source: "user", attempt: value.attempt } : {}) };
 }
 
 function normalizePending(value, validIds) {
   if (!isRecord(value) || typeof value.id !== "string" || typeof value.stage !== "string") return null;
   if (!validIds.has(value.bundle) || typeof value.at !== "string") return null;
-  return { id: value.id, bundle: value.bundle, stage: value.stage, reason: text(value.reason), at: value.at };
+  const callId = typeof value.callId === "string" && value.callId.trim() ? value.callId : null;
+  return { id: value.id, bundle: value.bundle, stage: value.stage, reason: text(value.reason), at: value.at, callId };
 }
 
 export function emptySession() {
@@ -122,24 +125,31 @@ export function sessionFor(store, sessionId) {
   return normalizeSession(store.sessions[sessionId], new Set(["addy", "superpowers", "matt", "pstack", "emil"]));
 }
 
+export function nextRevision(session, now = new Date().toISOString()) {
+  const last = Date.parse(session.updatedAt);
+  return Date.parse(now) <= last ? new Date(last + 1).toISOString() : now;
+}
+
 function append(session, event) {
   const last = session.events[session.events.length - 1];
   const seq = (last?.seq ?? 0) + 1;
   const events = [...session.events, { seq, ...event }].slice(-MAX_EVENTS).map((entry, index) => ({ ...entry, seq: index + 1 }));
-  return { ...session, events };
+  return { ...session, events, updatedAt: nextRevision(session, event.at) };
 }
 
 export function deriveBundle(route, events, bundle = route.id) {
   if (route === null) return null;
   const byStage = new Map();
+  const evidenceByStage = new Map();
   for (const event of events) {
     if (event.bundle !== bundle || typeof event.stage !== "string") continue;
-    if (!STAGE_EVENT_TYPES.includes(event.type)) continue;
-    byStage.set(event.stage, event);
+    if (STAGE_EVENT_TYPES.includes(event.type)) byStage.set(event.stage, event);
+    if (event.type === "evidence" && event.source === "user") evidenceByStage.set(event.stage, event);
   }
   let upstreamNewest = 0;
   const stages = route.stages.map((stage) => {
     const latest = byStage.get(stage.key);
+    const saved = evidenceByStage.get(stage.key);
     const previous = events.filter((event) => event.bundle === bundle && event.stage === stage.key && STAGE_EVENT_TYPES.includes(event.type) && event.type !== "blocked" && event.seq < (latest?.seq ?? Infinity)).at(-1);
     const state = latest === undefined ? "pending" : STATE_BY_EVENT[latest.type];
     const terminal = state === "done" || state === "skipped";
@@ -151,7 +161,7 @@ export function deriveBundle(route, events, bundle = route.id) {
       stale,
       attempt: latest?.attempt ?? 0,
       note: latest?.note ?? "",
-      evidence: latest?.type === "blocked" ? previous?.note ?? "" : latest?.note ?? "",
+      evidence: saved && saved.attempt === latest?.attempt && (latest?.type !== "done" || saved.seq > latest.seq) ? saved.note : (latest?.type === "blocked" ? previous?.note : latest?.note) ?? "",
       updatedAt: latest?.at ?? null,
       blocked: latest?.type === "blocked"
         ? { tool: latest.tool ?? "", targetStage: latest.targetStage ?? "", targetTitle: latest.targetTitle ?? "", targetSkill: latest.targetSkill ?? "", note: latest.note ?? "" }
@@ -200,7 +210,7 @@ export function switchNote(fromId, toId, fromDerived, toDerived, bundleName) {
 export function selectBundle(session, bundle, { now = new Date().toISOString(), note = "" } = {}) {
   if (session.active === bundle) return session;
   const next = append(session, { at: now, bundle, type: "switch", from: session.active, note: text(note, 200) });
-  return { ...next, active: bundle, pending: null, updatedAt: now };
+  return { ...next, active: bundle, pending: null };
 }
 
 export class SkipApprovalRequired extends Error {
@@ -212,7 +222,7 @@ export class SkipApprovalRequired extends Error {
   }
 }
 
-export function checkpointStage(session, route, stageKey, state, note, { now = new Date().toISOString(), approvedSkip = false } = {}) {
+export function checkpointStage(session, route, stageKey, state, note, { now = new Date().toISOString(), approvedSkip = false, source } = {}) {
   if (route === null || session.active !== route.id) throw new Error("Select this pathway before recording stage progress.");
   if (!["running", "done", "skipped", "blocked"].includes(state)) throw new TypeError(`unknown stage state: ${String(state)}`);
   const stage = route.stages.find((item) => item.key === stageKey);
@@ -224,6 +234,7 @@ export function checkpointStage(session, route, stageKey, state, note, { now = n
   const derived = deriveBundle(route, session.events);
   const current = derived.currentStage;
   const complete = current === null;
+  if (state === "skipped" && current?.key !== stageKey) throw new Error("Only the active stage can be skipped.");
   if (!complete && current.key !== stageKey) {
     const targetIndex = route.stages.findIndex((item) => item.key === stageKey);
     const currentIndex = route.stages.findIndex((item) => item.key === current.key);
@@ -239,23 +250,25 @@ export function checkpointStage(session, route, stageKey, state, note, { now = n
     const reason = clean || "No reason given";
     const approved = append(session, { at: now, bundle: route.id, stage: stageKey, type: "approval", outcome: "approved", note: `Approved skip of "${stage.title}": ${reason}` });
     const skipped = append(approved, { at: now, bundle: route.id, stage: stageKey, type: "skip", attempt: latest?.attempt || 1, note: "Skipped with approval. Reason: " + reason });
-    return { ...skipped, pending: null, updatedAt: now };
+    return { ...skipped, pending: null };
   }
+  const user = source === "user" ? { source } : {};
   if (state === "done") {
     if (lastState !== "running") throw new Error(`Start "${stage.title}" first with state "running", then record it done with evidence.`);
-    const next = append(session, { at: now, bundle: route.id, stage: stageKey, type: "done", attempt: latest?.attempt ?? 1, note: clean });
-    return { ...next, updatedAt: now };
+    return append(session, { at: now, bundle: route.id, stage: stageKey, type: "done", attempt: latest?.attempt ?? 1, note: clean, ...user });
   }
   if (state === "blocked") {
-    const next = append(session, { at: now, bundle: route.id, stage: stageKey, type: "blocked", attempt: latest?.attempt || 1, note: clean });
-    return { ...next, updatedAt: now };
+    return append(session, { at: now, bundle: route.id, stage: stageKey, type: "blocked", attempt: latest?.attempt || 1, note: clean });
   }
   const attempt = lastState === "running" && latest !== undefined ? latest.attempt : (latest?.attempt ?? 0) + 1;
-  const next = append(session, { at: now, bundle: route.id, stage: stageKey, type: "start", attempt, note: clean });
-  return { ...next, updatedAt: now };
+  return append(session, { at: now, bundle: route.id, stage: stageKey, type: "start", attempt, note: clean, ...user });
 }
 
-export function beginSkipRequest(session, route, stageKey, reason, { now = new Date().toISOString() } = {}) {
+export function saveStageEvidence(session, route, stage, note, { now = new Date().toISOString() } = {}) {
+  return append(session, { at: now, bundle: route.id, stage: stage.key, attempt: stage.attempt, type: "evidence", source: "user", note: text(note) });
+}
+
+export function beginSkipRequest(session, route, stageKey, reason, { now = new Date().toISOString(), callId = null } = {}) {
   if (route === null || session.active !== route.id) throw new Error("Select this pathway before skipping a stage.");
   const stage = route.stages.find((item) => item.key === stageKey);
   if (stage === undefined) throw new Error(`Unknown stage "${stageKey}" for ${route.name}.`);
@@ -264,18 +277,17 @@ export function beginSkipRequest(session, route, stageKey, reason, { now = new D
   if (derived.currentStage?.key !== stageKey) {
     throw new Error(`Only the active stage can be skipped. Active stage is "${derived.currentStage?.title ?? "none"}".`);
   }
-  if (session.pending?.stage === stageKey) return session;
+  if (session.pending?.stage === stageKey && session.pending.callId === callId) return session;
   const requested = append(session, { at: now, bundle: route.id, stage: stageKey, type: "approval", outcome: "requested", note: clean });
   const last = requested.events[requested.events.length - 1];
-  return { ...requested, pending: { id: `skip-${last.seq}`, bundle: route.id, stage: stageKey, reason: clean, at: now }, updatedAt: now };
+  return { ...requested, pending: { id: `skip-${last.seq}`, bundle: route.id, stage: stageKey, reason: clean, at: now, callId } };
 }
 
 export function resolveSkip(session, route, stageKey, approved, { now = new Date().toISOString(), note = "" } = {}) {
   const pending = session.pending;
   const reason = pending?.stage === stageKey ? pending.reason : text(note);
   if (!approved) {
-    const denied = append({ ...session, pending: null }, { at: now, bundle: route.id, stage: stageKey, type: "approval", outcome: "denied", note: reason || "Approval declined" });
-    return { ...denied, pending: null, updatedAt: now };
+    return append({ ...session, pending: null }, { at: now, bundle: route.id, stage: stageKey, type: "approval", outcome: "denied", note: reason || "Approval declined" });
   }
   const cleared = { ...session, pending: null };
   return checkpointStage(cleared, route, stageKey, "skipped", reason || "User approved skipping this stage", { now, approvedSkip: true });
@@ -287,7 +299,7 @@ export function recordBlockedAttempt(session, route, stageKey, details, { now = 
   const latest = [...session.events].reverse().find((event) => event.bundle === route.id && event.stage === stageKey && STAGE_EVENT_TYPES.includes(event.type));
   const target = route.stages.find((item) => item.key === details.targetStage);
   const note = `Agent tried to start ${details.targetTitle || target?.title || "the next stage"}${details.targetSkill ? ` (${details.targetSkill})` : ""} with ${details.tool} before "${stage.title}" was finished. Nothing after "${stage.title}" will run yet.`;
-  const next = append(session, {
+  return append(session, {
     at: now,
     bundle: route.id,
     stage: stageKey,
@@ -299,5 +311,4 @@ export function recordBlockedAttempt(session, route, stageKey, details, { now = 
     targetTitle: details.targetTitle ?? target?.title ?? "",
     targetSkill: details.targetSkill ?? ""
   });
-  return { ...next, updatedAt: now };
 }
