@@ -185,7 +185,7 @@ dsh plugin --profile web update @cyuberpunk/dsh-pathway
 dsh plugin --profile web remove @cyuberpunk/dsh-pathway
 ```
 
-The package requires DSH `^0.2.1-rc.5` and declares that range in `engines.dsh`.
+The package requires DSH `^0.3.0-rc.5` and declares that range in `engines.dsh`.
 
 For local development, link the checkout instead of installing from the registry:
 

@@ -1,7 +1,7 @@
 (() => {
   let registeredStylesheets;
   window.__ModuleLoader__.load({
-    id: "dsh-pathway",
+    id: "@cyuberpunk/dsh-pathway",
     meta: () => ({ stylesheets: registeredStylesheets }),
     factory: (require) => {
       var module = { exports: {} };

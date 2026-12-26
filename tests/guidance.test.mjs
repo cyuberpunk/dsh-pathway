@@ -232,7 +232,8 @@ test("built client mounts and carries the single-select guidance surfaces", () =
   const source = readFileSync(join(root, "dist", "client.js"), "utf8");
   let definition;
   vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { definition = value; } } }, document: {} });
-  assert.ok(definition);
+  const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.equal(definition?.id, manifest.name);
   const react = { createElement() {}, Fragment: {} };
   const exports = definition.factory((id) => (id === "react" ? react : { createPortal() {} }));
   assert.equal(typeof exports.apply, "function");

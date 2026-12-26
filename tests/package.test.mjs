@@ -12,7 +12,7 @@ test("published package carries one scoped bundle with all five creators and the
   const pkg = JSON.parse(read("package.json"));
   assert.equal(pkg.name, "@cyuberpunk/dsh-pathway");
   assert.equal(pkg.publishConfig.access, "public");
-  assert.equal(pkg.engines.dsh, "^0.2.1-rc.5");
+  assert.equal(pkg.engines.dsh, "^0.3.0-rc.5");
   assert.deepEqual(pkg.dsh.bundle, { patch: "./cordis.patch.yml" });
   assert.equal(pkg.dsh.client.platform, "web");
   assert.ok(pkg.files.includes("skills"));

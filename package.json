@@ -23,7 +23,7 @@
     "access": "public"
   },
   "engines": {
-    "dsh": "^0.2.1-rc.5"
+    "dsh": "^0.3.0-rc.5"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.2.0",
