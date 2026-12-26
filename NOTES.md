@@ -1,5 +1,10 @@
 # Catatan rilis
 
+## 0.5.1
+
+- Memperbaiki registrasi client dengan nama paket scoped agar Pathway dapat dimuat di DSH.
+- Menetapkan kompatibilitas DSH `^0.3.0-rc.5`.
+
 ## 0.5.0
 
 - Desain disetujui lewat halaman Doop "Review v0.5 · Guidance". Implementasi mengikuti frame Picker, Capsule, lembar lima bundle, History, Enforcement, dan Skills.

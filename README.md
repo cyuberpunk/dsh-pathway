@@ -4,7 +4,7 @@
 
 **Guided, evidence-gated workflows for DeepSeek Harness. Pick one creator workflow per session, and Pathway keeps the agent on the current stage, locks what comes next, asks you before any skip, and records every decision in one history.**
 
-[![Version](https://img.shields.io/badge/version-0.5.0-8fb4ff?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.5.1-8fb4ff?style=flat-square)](package.json)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-local%20bundle-7dd3fc?style=flat-square)](https://github.com/cyuberpunk/dsh-pathway)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20npm%20deps-none-6fd6a5?style=flat-square)](package.json)
 [![License](https://img.shields.io/badge/license-MIT-f5c56b?style=flat-square)](LICENSE)
@@ -213,6 +213,10 @@ State lives in `~/.dsh/pathway/state.json` (or `$DSH_HOME/pathway/state.json`). 
 - Progress is agent-reported. The deck reports what the agent recorded and never advances a stage on its own.
 
 ## Development
+
+GitHub Actions runs the client build check, tests with Node's coverage report, and an npm package dry run on pull requests and pushes to `main`. Coverage covers `pathway-*.mjs`; it does not measure the DSH host integration or browser UI.
+
+To release, update the version in `package.json` on `main` and configure the repository secret `NPM_TOKEN` with permission to publish `@cyuberpunk/dsh-pathway`. In GitHub Actions, select **Release**, choose `main`, and run the workflow manually. It runs CI first, publishes to npm, and creates a GitHub release and tag from the selected commit. Merging to `main` never starts a release. If npm publishing succeeds but GitHub release creation fails, create the matching GitHub release and tag for that commit manually; npm package versions cannot be republished.
 
 ```sh
 npm run build:client      # rebuild dist/client.js from client/index.js

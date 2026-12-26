@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, test, and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check generated client
+        run: |
+          npm run build:client
+          git diff --exit-code -- dist/client.js
+      - name: Test with coverage
+        run: node --test --experimental-test-coverage --test-coverage-include='pathway-*.mjs' tests/*.test.mjs
+      - name: Check package contents
+        run: npm pack --dry-run
