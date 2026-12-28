@@ -9,15 +9,19 @@
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20npm%20deps-none-6fd6a5?style=flat-square)](package.json)
 [![License](https://img.shields.io/badge/license-MIT-f5c56b?style=flat-square)](LICENSE)
 
-[Goal](#goal) · [Bundles](#bundles) · [How it works](#how-it-works) · [How to use it](#how-to-use-it) · [Agent tool](#agent-tool) · [Install](#install) · [State](#state-and-privacy) · [Development](#development) · [Limits](#known-limits)
-
-<img src="docs/shots/pathway-demo.gif" alt="Pathway demo: pick a workflow, skipping asks you first, later stages stay locked, and one shared history records every decision" width="860"/>
-
-_Guidance is not progress. Evidence moves the markers._
+[What's new](#whats-new-in-v060) · [Goal](#goal) · [Bundles](#bundles) · [How it works](#how-it-works) · [How to use it](#how-to-use-it) · [Agent tool](#agent-tool) · [Install](#install) · [State](#state-and-privacy) · [Development](#development) · [Limits](#known-limits) · [License](#license-and-attribution)
 
 </div>
 
 ---
+
+## What's new in v0.6.0
+
+- **A clearer deck.** Pathway now uses the full sidebar width, scales its type for comfortable reading, adapts to narrow panels, and follows the DSH light and dark themes. Route, Guide, Skills, and History each work inside the available height, with the footer anchored at the bottom.
+- **Controls that move the workflow.** Start, resume, or recheck a stage. Write and save your own evidence, then explicitly confirm completion. Pathway protects your draft when the stage changes underneath you.
+- **Skip decisions inline.** Approve or reject a matching native skip request from the Route tab. Chat remains the fallback when no inline approval is available.
+- **Useful skills reference.** Expand any skill to see what it does and when to use it, with an example request. **Expand all** and **Collapse all** are available too.
+- **Safer state changes.** Host-validated actions, monotonic revisions, user evidence that stays separate from agent claims, and approvals bound to their workflow and tool call.
 
 ## Goal
 
@@ -31,7 +35,7 @@ A session picks one creator workflow, such as Addy Osmani's ship-with-evidence p
 4. **Cannot skip you.** Skipping the active stage raises DSH's native approval dialog. Reject keeps the stage open; approve records the reason and marks it `Skipped - approved`.
 5. **Leaves a trail.** Starts, evidence, blocks, skips, approvals, and bundle switches all land in one per-session timeline shown in History.
 
-Progress is still agent-reported: Pathway enforces the workflow and records what the agent claims, it does not independently verify the truth of an evidence note.
+Agent progress is self-reported. Pathway enforces the workflow and records what the agent claims; it does not independently verify the truth of an evidence note. User actions are validated and recorded separately.
 
 ## Bundles
 
@@ -93,11 +97,26 @@ Every bundle writes to the same per-session `events` list. Event types are `swit
 
 ### Interactive controls
 
-The Route tab lets you act on the active stage without calling the tool yourself. **Start stage** moves a ready stage to `running`. **Review evidence** opens a note editor while the stage is running. **Save evidence** stores your note without completing the stage. Tick the confirmation checkbox, then choose **Confirm complete** to record the done event. If the stage changes while you edit, Pathway keeps your draft and asks you to review the latest state.
+The Route tab lets you act on the active stage without calling the tool yourself.
 
-**Ask agent** adds a stage-specific message to the active chat draft. Review it and send it yourself. When the draft API is unavailable, Pathway shows the message for manual copying instead. **Resume stage** starts a blocked stage again, and **Reopen for recheck** starts a stale stage again.
+| Control | When it is available | What it does |
+| --- | --- | --- |
+| `Start stage` | A ready, `pending` stage | Moves the stage to `running`. |
+| `Resume stage` | An active `blocked` stage | Starts a new attempt. Your previous notes stay in the record. |
+| `Reopen for recheck` | An active stale stage | Starts a fresh attempt so you can verify earlier work again. |
+| `Review evidence` | The active `running` stage | Opens the evidence editor. |
+| `Save evidence` | An open evidence editor | Stores your note as user evidence without completing the stage. |
+| `Confirm complete` | A saved note, the confirmation checkbox, and the current revision | Records `done` only after your explicit confirmation. |
+| `Review latest state` | The stage changed while you were editing | Loads the current stage and clears the confirmation checkbox. Your draft is kept. |
+| `Ask agent` | The active stage | Adds a stage-specific message to the active chat draft. Review and send it yourself. If the draft API is unavailable, Pathway shows the text for copying. |
 
-When a native skip approval is pending, the Route tab offers **Approve skip** and **Keep stage required**. These buttons answer the matching Harness approval request. If no inline approval is available, review the prompt in chat.
+You can also act on a skip request from the Route tab. When a native approval is pending, **Approve skip** approves the matching request and advances the stage. **Keep stage required** denies it and leaves the active stage open. If no inline approval is available, answer the prompt in chat instead.
+
+The Host validates every user action. It checks the session, active stage, revision, required note, and pending approval state before changing anything. User evidence is recorded separately from agent-reported evidence.
+
+### Expandable skills
+
+The Skills tab calls the same skill descriptions and examples that ship with the bundle. Each skill has a short description and an example request. Select a skill to expand it, or use **Expand all** and **Collapse all** for the whole bundle. The client build checks that no bundled skill is missing either field.
 
 ## How to use it
 
@@ -117,7 +136,7 @@ Write the task in your own words. The agent receives the workflow section in its
 4. Finish with `action: "checkpoint"`, `state: "done"`, and a short evidence note once the work is actually verified.
 5. Continue to the next stage.
 
-You do not have to call the tool yourself. You watch the capsule and deck while the agent reports progress.
+You do not have to call the tool yourself. The agent reports progress through the tool, while you can start stages, save evidence, confirm completion, and answer skip requests from the deck.
 
 ### 3. Read the capsule and deck
 
@@ -125,7 +144,7 @@ The capsule above the composer shows the bundle, stage position, stage name, and
 
 | Badge | Meaning | What to do |
 | --- | --- | --- |
-| `Approval needed` | The agent asked to skip the active stage and is waiting for your decision. | Approve or reject the native DSH dialog. |
+| `Approval needed` | The agent asked to skip the active stage and is waiting for your decision. | Approve or reject in the deck when offered, or answer the native DSH dialog. |
 | `Blocked` | The agent reported a blocker or a blocked attempt was recorded. | Open the deck to read what is missing; the stage has not moved. |
 | `Needs recheck` | An upstream stage was reopened after later stages were marked done. | Let the agent re-verify the affected stage. |
 | `Complete` | Every stage is resolved (done or approved skip). | Nothing; History holds the record. |
@@ -205,7 +224,7 @@ Requirements:
 
 - A DeepSeek Harness build that supports bundle plugins, right-sidebar tabs, and the `dsh-skill-filesystem` and Cordis service APIs used here.
 - Node.js with the built-in `node:test` runner for development.
-- macOS is the verified environment for v0.5.
+- macOS is the only environment tested so far.
 
 After pulling or rebuilding:
 
@@ -218,7 +237,7 @@ State lives in `~/.dsh/pathway/state.json` (or `$DSH_HOME/pathway/state.json`). 
 
 - Notes are capped at 400 characters and stored as plain text. Do not put secrets or credentials in checkpoint notes or evidence.
 - State is local to the OS user account. Pathway makes no network calls, sends no telemetry, and has no runtime npm dependencies.
-- Progress is agent-reported. The deck reports what the agent recorded and never advances a stage on its own.
+- Agent progress is self-reported. Your actions from the deck are explicit, validated by the Host, and recorded separately from agent claims.
 
 ## Development
 
@@ -227,40 +246,42 @@ GitHub Actions runs the client build check, tests with Node's coverage report, a
 To release, update the version in `package.json` on `main` and configure the repository secret `NPM_TOKEN` with permission to publish `@cyuberpunk/dsh-pathway`. In GitHub Actions, select **Release**, choose `main`, and run the workflow manually. It runs CI first, publishes to npm, and creates a GitHub release and tag from the selected commit. Merging to `main` never starts a release. If npm publishing succeeds but GitHub release creation fails, create the matching GitHub release and tag for that commit manually; npm package versions cannot be republished.
 
 ```sh
-npm run build:client      # rebuild dist/client.js from client/index.js
+npm run build:client      # rebuild dist/client.js from client source and bundled skill metadata
 npm test                  # node --test tests/*.test.mjs
 node scripts/verify-native-gate.mjs [state.json]   # check a live store for native gate evidence
 DSH_STANDARD_PRESET_PATCH=/path/to/standard.patch.yml node scripts/build.mjs   # regenerate bundled skills, presets, and cordis.patch.yml
 ```
 
-The test suite covers route shapes, guidance progression, evidence and stale marking, skip approval states, blocked attempt metadata, prompt rendering, shared-history persistence, the pstack proof ledger, the built client mounting, and the npm package manifest resolving its own scoped name.
+The test suite covers route shapes, stage gates, evidence and stale marking, native skip approvals, blocked attempts, prompt rendering, shared-history persistence, user-authored evidence and revision checks, workflow switching, restart safety, the pstack proof ledger, built-client mount behavior, complete skill descriptions and examples, and the npm package manifest resolving its own scoped name.
 
-The v0.5 native gate was verified against a running DSH session with real `pathway` and `skill` calls, native Approve and Reject dialogs, and a reload, with screenshots and store snapshots kept in the verification worktree.
+For v0.6.0, all 27 tests pass. A Chromium fixture runs the built React client against the real service, hooks, and `pathway` tool. It starts all 32 stages across five routes, saves evidence, confirms completion, exercises denied and approved skips, and checks inline actions and their History entries. The authenticated desktop window was not manually tested for v0.6.0.
 
 ## Project layout
 
 | Path | Role |
 | --- | --- |
-| `index.mjs` | DSH service, remote methods, `pathway` tool registration, pre/post-execute guards, system prompt section. |
-| `pathway-guidance.mjs` | Session store, event derivation, stage transitions, skip approval, blocked attempts. |
+| `index.mjs` | DSH service, remote methods including `stageAction`, `pathway` tool registration, pre/post-execute guards, system prompt section. |
+| `pathway-guidance.mjs` | Session store, event derivation, stage transitions, user evidence and revision checks, skip approval, blocked attempts. |
 | `pathway-data.mjs` | Creator routes, stages, skills, presets, prompts, summaries. |
 | `pathway-pstack.mjs`, `pathway-pstack-data.mjs`, `pathway-run.mjs` | Legacy pstack playbooks, proof ledger, and PR lanes. |
-| `client/index.js` | Picker, capsule, shared deck views, tabs, slots. Built into `dist/client.js`. |
+| `client/index.js` | Picker, capsule, responsive sidebar deck, interactive controls, expandable skills, History, and slots. Built into `dist/client.js`. |
 | `dist/client.js` | Generated browser bundle. Do not edit by hand. |
-| `scripts/` | Client build, bundle data build, and the native gate verifier. |
+| `scripts/` | Client build, skill descriptions and examples, bundle data build, and the native gate verifier. |
 | `skills/`, `vendor/` | Bundled skill sources and upstream snapshots with attribution. |
-| `tests/` | Behavior tests for guidance, prompts, pstack legacy APIs, and the built client. |
+| `tests/` | Behavior tests for guidance, user actions, skill copy, prompts, pstack legacy APIs, the built client, and packaging. |
 | `cordis.patch.yml` | Generated bundle patch with service, skill providers, and agent presets. |
-| `docs/shots/` | README demo GIF and overview image. |
+| `docs/shots/` | Archived v0.5 design previews. |
 | `NOTES.md`, `NOTICE.md`, `ROADMAP.md`, `TODO.md` | Release notes, attribution, and open work. |
 
 ## Known limits
 
-- Progress is agent-reported. The gate checks tool and skill calls, not the truth of an evidence note.
+- Agent progress is self-reported. The gate checks tool and skill calls, not the truth of an evidence note. User-recorded evidence is marked separately.
 - The guard blocks tools and skills that belong only to later stages. A stage with no dedicated tool is enforced through the `pathway` tool.
-- The README GIF is built from the v0.5 Doop design frames, not a live screen recording.
 - pstack playbook actions keep the earlier proof-ledger behavior.
+- The authenticated desktop window was not manually tested for v0.6.0.
 
 ## License and attribution
 
-MIT for this plugin's original code. Creator workflow content comes from the bundled, attributed sources in `skills/` and `vendor/`. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+The original dsh-pathway code is released under the [MIT License](LICENSE), Copyright (c) 2026 cyuberpunk.
+
+Creator workflow content keeps its upstream licenses and attribution. The bundled sources live in `skills/` and `vendor/`. See [NOTICE.md](NOTICE.md) for each creator and license.
