@@ -551,13 +551,25 @@ function quoteNote(note) {
   );
 }
 
-export function renderPathwayPrompt(snapshot) {
+function languageGuide(languageState) {
+  const { systemLanguage, deckLanguage } = languageState ?? { systemLanguage: "auto", deckLanguage: "auto" };
+  return [
+    `System language: ${systemLanguage}. Use it for Pathway explanations and interface copy.`,
+    `Deck language: ${deckLanguage}. Use it for requested work-context prose.`,
+    "Translate only useful work-context prose. Preserve technical terms, product and library names, identifiers, commands, code, numbers, and quotations. Do not add facts, change constraints, or remove negations.",
+    ...(systemLanguage === "auto" ? ["When no DSH locale is available, follow the user's language in the current work context for Pathway explanations."] : []),
+    ...(deckLanguage === "auto" ? ["When deck language is auto, use the resolved system language or, if no DSH locale is available, the user's language in the current work context."] : [])
+  ];
+}
+
+export function renderPathwayPrompt(snapshot, languageState) {
   const route = snapshot?.route;
   if (!route) return "";
   const derived = deriveBundle(route, snapshot.history ?? []);
   const current = derived.currentStage;
   const lines = [
     `## Active pathway: ${route.name}`,
+    ...languageGuide(languageState),
     "The user chose one bundle. Follow its route in order. Work only on the active stage below; tools and skills for later stages are blocked by the harness until this stage is done.",
     "Load a listed skill for the active stage with the `skill` tool before applying it.",
     "Report progress with the `pathway` tool, action `checkpoint`. Call it with the active stage key and state `running` when you begin work. Call it again with state `done` and a short evidence note when the work is actually finished. Use `blocked` with a reason if work cannot proceed. You cannot skip: state `skipped` asks the user for approval, and only the user can approve it. A stale stage means an upstream stage changed after it, so recheck its evidence. Never mark a stage done without real evidence.",

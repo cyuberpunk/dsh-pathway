@@ -228,6 +228,28 @@ test("store keeps every bundle's history in one file and both bundles derive fro
   }
 });
 
+test("language prompt keeps work prose selective and protocol identifiers intact", () => {
+  const route = buildPathway(["pstack"]);
+  const prompt = renderPathwayPrompt({ route, history: [], pstack: { playbook: null } }, {
+    preferences: { systemLanguage: "id", deckLanguage: "jp" },
+    systemLanguage: "id",
+    deckLanguage: "jp"
+  });
+  assert.match(prompt, /System language: id/);
+  assert.match(prompt, /Deck language: jp/);
+  assert.match(prompt, /pstack:design/);
+  assert.match(prompt, /pstack-principle-model-the-domain/);
+  assert.match(prompt, /Preserve technical terms/);
+
+  const automaticPrompt = renderPathwayPrompt({ route, history: [], pstack: { playbook: null } }, {
+    preferences: { systemLanguage: "auto", deckLanguage: "auto" },
+    systemLanguage: "auto",
+    deckLanguage: "auto"
+  });
+  assert.match(automaticPrompt, /follow the user's language in the current work context/);
+  assert.match(automaticPrompt, /use the resolved system language/);
+});
+
 test("built client mounts and carries the single-select guidance surfaces", () => {
   const source = readFileSync(join(root, "dist", "client.js"), "utf8");
   let definition;
