@@ -796,7 +796,7 @@
           if (stage.state === "done") {
             entries.push({
               kind: stage.stale ? "miss" : "ok",
-              meta: `${shortStageId(stage).toUpperCase()} · ${stage.stale ? "STALE" : "VERIFIED"}`,
+              meta: `${stageShortId(stage).toUpperCase()} · ${stage.stale ? "STALE" : "VERIFIED"}`,
               right: stage.updatedAt ? formatClock(stage.updatedAt) : "PROOF",
               title: stage.title,
               detail: stage.note || "Evidence attached.",
@@ -808,7 +808,7 @@
         if (gapStage) {
           entries.push({
             kind: "miss",
-            meta: `${shortStageId(gapStage).toUpperCase()} · MISSING`,
+            meta: `${stageShortId(gapStage).toUpperCase()} · MISSING`,
             right: `STAGE ${pad(gapStage.number)}`,
             title: `${shortStageTitle(creator.id, gapStage)} is unproven`,
             detail: gapStage.note || "No evidence attached yet.",
