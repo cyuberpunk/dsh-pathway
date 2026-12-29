@@ -29,6 +29,14 @@ import {
   switchNote,
   writeStore
 } from "./pathway-guidance.mjs";
+import {
+  languagePreferencesFilePath,
+  normalizeDshLocale,
+  parseLanguagePreferences,
+  readLanguagePreferences,
+  resolveLanguagePreferences,
+  writeLanguagePreferences
+} from "./pathway-language.mjs";
 import { PSTACK_PLAYBOOK_BY_ID } from "./pathway-pstack-data.mjs";
 import {
   pstackSnapshot,
@@ -138,14 +146,32 @@ function parseSnapshot(value) {
   return value;
 }
 
+function parseLanguageState(value) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new TypeError("pathway language state must be an object");
+  }
+  const preferences = parseLanguagePreferences(value.preferences);
+  const resolved = parseLanguagePreferences({
+    systemLanguage: value.systemLanguage,
+    deckLanguage: value.deckLanguage
+  });
+  return { preferences, ...resolved };
+}
+
 const sessionId = parameter("sessionId", "PathwaySessionId", (value) => parseString(value, "sessionId"));
 const creators = parameter("creators", "PathwayCreators", parseCreators);
 const stageDecision = parameter("decision", "PathwayStageDecision", parseStageDecision);
+const languagePreferences = parameter("preferences", "PathwayLanguagePreferences", parseLanguagePreferences);
+const dshLocale = parameter("locale", "PathwayLocale", (value) => parseString(value, "locale"));
+const languageStateCodec = codec("PathwayLanguageState", parseLanguageState);
 const method = directMethods(PATHWAY_SERVICE);
 const pathwayRemote = remoteInfo([
   method("status", codec("PathwaySnapshot", parseSnapshot), [sessionId]),
   method("select", codec("PathwaySnapshot", parseSnapshot), [sessionId, creators]),
-  method("stageAction", codec("PathwaySnapshot", parseSnapshot), [sessionId, stageDecision])
+  method("stageAction", codec("PathwaySnapshot", parseSnapshot), [sessionId, stageDecision]),
+  method("getLanguageState", languageStateCodec),
+  method("setLanguagePreferences", languageStateCodec, [languagePreferences]),
+  method("syncDshLocale", languageStateCodec, [dshLocale])
 ]);
 
 export const hostContribution = {
@@ -162,6 +188,9 @@ export class PathwayService extends TypertRemoteService {
   constructor(ctx) {
     super(ctx, PATHWAY_SERVICE);
     this.stateFile = stateFilePath();
+    this.languagePreferencesFile = languagePreferencesFilePath();
+    this.languagePreferences = readLanguagePreferences(this.languagePreferencesFile);
+    this.dshLocale = null;
     this.skipCalls = new Map();
   }
 
@@ -186,7 +215,9 @@ export class PathwayService extends TypertRemoteService {
       interpolate: false,
       text: ({ agent }) => {
         const id = agent?.session?.header?.id;
-        return id === undefined ? "" : renderPathwayPrompt(this.snapshot(id));
+        if (id === undefined) return "";
+        const snapshot = this.snapshot(id);
+        return renderPathwayPrompt(snapshot, snapshot.language);
       }
     }), "dsh-pathway.workflow-section");
   }
@@ -197,6 +228,25 @@ export class PathwayService extends TypertRemoteService {
 
   write(store) {
     writeStore(this.stateFile, store);
+  }
+
+  getLanguageState() {
+    return {
+      preferences: { ...this.languagePreferences },
+      ...resolveLanguagePreferences(this.languagePreferences, this.dshLocale)
+    };
+  }
+
+  setLanguagePreferences(preferences) {
+    const parsed = parseLanguagePreferences(preferences);
+    writeLanguagePreferences(this.languagePreferencesFile, parsed);
+    this.languagePreferences = parsed;
+    return this.getLanguageState();
+  }
+
+  syncDshLocale(locale) {
+    this.dshLocale = normalizeDshLocale(parseString(locale, "locale"));
+    return this.getLanguageState();
   }
 
   presetDefault(sessionId) {
@@ -236,6 +286,7 @@ export class PathwayService extends TypertRemoteService {
       updatedAt: session.updatedAt,
       creators: ACTIVE_CREATORS.map(creatorSummary),
       comingSoon: COMING_SOON_CREATORS.map(comingSoonSummary),
+      language: this.getLanguageState(),
       route,
       history,
       bundles,

@@ -1,6 +1,6 @@
 {
   "name": "@cyuberpunk/dsh-pathway",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Guided workflow stages for DeepSeek Harness: one creator bundle per session, enforced stage gates, evidence checkpoints, and one shared history across five creator workflows.",
   "repository": {
     "type": "git",
@@ -38,6 +38,7 @@
   "files": [
     "index.mjs",
     "pathway-guidance.mjs",
+    "pathway-language.mjs",
     "pathway-data.mjs",
     "pathway-pstack.mjs",
     "pathway-pstack-data.mjs",

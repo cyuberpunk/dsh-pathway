@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,22 +24,35 @@ function host(t, presetId) {
   const handlers = new Map();
   let tool;
   let descriptor;
-  const service = new PathwayService({
-    typert: { register(contribution) { descriptor = contribution.invocations.find((item) => item.method === "stageAction"); } },
-    tools: { register(definition) { tool = definition; } },
-    on(name, handler) { handlers.set(name, handler); },
-    effect() {},
-    get(name) {
-      if (name === "sessions") return { get: (id) => id === "session-1" ? { id } : undefined };
-      if (name === "agentPresets") return { presetForSession: () => presetId };
-    }
-  });
+  let invocations = [];
+  const previousDshHome = process.env.DSH_HOME;
+  process.env.DSH_HOME = directory;
+  let service;
+  try {
+    service = new PathwayService({
+      typert: { register(contribution) {
+        invocations = contribution.invocations;
+        descriptor = invocations.find((item) => item.method === "stageAction");
+      } },
+      tools: { register(definition) { tool = definition; } },
+      on(name, handler) { handlers.set(name, handler); },
+      effect() {},
+      get(name) {
+        if (name === "sessions") return { get: (id) => id === "session-1" ? { id } : undefined };
+        if (name === "agentPresets") return { presetForSession: () => presetId };
+      }
+    });
+  } finally {
+    if (previousDshHome === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = previousDshHome;
+  }
   service.stateFile = join(directory, "state.json");
   service[Symbol.for("test.service.init")]();
   return {
     service,
     tool,
     descriptor,
+    invocations,
     decide(snapshot, action, changes = {}) {
       const input = descriptor.input().create().parse({
         sessionId: snapshot.sessionId,
@@ -230,4 +243,42 @@ test("switching workflows invalidates pending approval and the old revision", as
   const switched = await service.status("session-1");
   assert.equal(switched.pendingApproval, null);
   assert.deepEqual(switched.history.filter((event) => event.type === "approval").map((event) => event.outcome), ["requested"]);
+});
+
+test("language settings persist without changing workflow history", async (t) => {
+  const { service, invocations } = host(t);
+  assert.equal(typeof service.getLanguageState, "function");
+  assert.equal(typeof service.setLanguagePreferences, "function");
+  assert.equal(typeof service.syncDshLocale, "function");
+  const languageMethods = invocations
+    .map(({ method }) => method)
+    .filter((method) => ["getLanguageState", "setLanguagePreferences", "syncDshLocale"].includes(method));
+  assert.deepEqual(languageMethods, [
+    "getLanguageState",
+    "setLanguagePreferences",
+    "syncDshLocale"
+  ]);
+  await service.select("session-1", ["pstack"]);
+  const status = await service.status("session-1");
+  const history = status.history;
+  assert.deepEqual(status.language, service.getLanguageState());
+
+  assert.deepEqual(service.setLanguagePreferences({ systemLanguage: "id", deckLanguage: "auto" }), {
+    preferences: { systemLanguage: "id", deckLanguage: "auto" },
+    systemLanguage: "id",
+    deckLanguage: "id"
+  });
+  assert.deepEqual(service.setLanguagePreferences({ systemLanguage: "auto", deckLanguage: "auto" }), {
+    preferences: { systemLanguage: "auto", deckLanguage: "auto" },
+    systemLanguage: "auto",
+    deckLanguage: "auto"
+  });
+  const preferencesBeforeSync = readFileSync(service.languagePreferencesFile, "utf8");
+  const synced = service.syncDshLocale("ja-JP");
+  assert.equal(synced.systemLanguage, "jp");
+  assert.equal(synced.deckLanguage, "jp");
+  assert.equal(readFileSync(service.languagePreferencesFile, "utf8"), preferencesBeforeSync);
+  assert.deepEqual((await service.status("session-1")).history, history);
+  assert.throws(() => service.setLanguagePreferences({ systemLanguage: "de", deckLanguage: "auto" }), /unsupported/);
+  assert.equal(readFileSync(service.languagePreferencesFile, "utf8"), preferencesBeforeSync);
 });

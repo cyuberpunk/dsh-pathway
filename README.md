@@ -4,7 +4,7 @@
 
 **Guided, evidence-gated workflows for DeepSeek Harness. Pick one creator workflow per session, and Pathway keeps the agent on the current stage, locks what comes next, asks you before any skip, and records every decision in one history.**
 
-[![Version](https://img.shields.io/badge/version-0.6.0-8fb4ff?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.7.0-8fb4ff?style=flat-square)](package.json)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-local%20bundle-7dd3fc?style=flat-square)](https://github.com/cyuberpunk/dsh-pathway)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20npm%20deps-none-6fd6a5?style=flat-square)](package.json)
 [![License](https://img.shields.io/badge/license-MIT-f5c56b?style=flat-square)](LICENSE)

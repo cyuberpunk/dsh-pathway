@@ -228,6 +228,436 @@ test("store keeps every bundle's history in one file and both bundles derive fro
   }
 });
 
+test("language prompt keeps work prose selective and protocol identifiers intact", () => {
+  const route = buildPathway(["pstack"]);
+  const prompt = renderPathwayPrompt({ route, history: [], pstack: { playbook: null } }, {
+    preferences: { systemLanguage: "id", deckLanguage: "jp" },
+    systemLanguage: "id",
+    deckLanguage: "jp"
+  });
+  assert.match(prompt, /System language: id/);
+  assert.match(prompt, /Deck language: jp/);
+  assert.match(prompt, /pstack:design/);
+  assert.match(prompt, /pstack-principle-model-the-domain/);
+  assert.match(prompt, /Preserve technical terms/);
+
+  const automaticPrompt = renderPathwayPrompt({ route, history: [], pstack: { playbook: null } }, {
+    preferences: { systemLanguage: "auto", deckLanguage: "auto" },
+    systemLanguage: "auto",
+    deckLanguage: "auto"
+  });
+  assert.match(automaticPrompt, /follow the user's language in the current work context/);
+  assert.match(automaticPrompt, /use the resolved system language/);
+});
+
+test("client mounts language remotes and injects the DSH locale service", async () => {
+  const source = readFileSync(join(root, "dist", "client.js"), "utf8");
+  let definition;
+  vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { definition = value; } } } });
+  const client = definition.factory(() => ({}));
+  const remotes = [];
+  await client.apply({
+    remote: { $mount: async (remote) => { remotes.push(remote); return () => {}; } },
+    slots: { inject() {}, register() {} },
+    inject() {},
+    effect() {}
+  });
+
+  assert.ok(client.inject.includes("locale"));
+  assert.equal(
+    remotes[0].descriptors.map((descriptor) => descriptor.method).filter((name) => name.includes("Language") || name === "syncDshLocale").join(","),
+    "getLanguageState,setLanguagePreferences,syncDshLocale"
+  );
+});
+
+test("language settings and dock sync preserve local choices", async () => {
+  const source = readFileSync(join(root, "dist", "client.js"), "utf8");
+  let definition;
+  const pathwayChanges = [];
+  vm.runInNewContext(source, {
+    window: {
+      __ModuleLoader__: { load(value) { definition = value; } },
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent(event) { if (event.type === "pathway-change") pathwayChanges.push(event.type); }
+    },
+    Event: class Event { constructor(type) { this.type = type; } },
+    document: { visibilityState: "visible" },
+    setInterval() { return 0; },
+    clearInterval() {}
+  });
+  const state = [];
+  let cursor = 0;
+  let effects = [];
+  let localeNotifications = 0;
+  const localeListeners = new Set();
+  const React = {
+    Fragment: Symbol("Fragment"),
+    createElement(type, props, ...children) { return { type, props: props ?? {}, children }; },
+    useState(initial) {
+      const index = cursor++;
+      if (state[index] === undefined) state[index] = index === 0 && initial === null ? snapshot : typeof initial === "function" ? initial() : initial;
+      return [state[index], (next) => { state[index] = typeof next === "function" ? next(state[index]) : next; }];
+    },
+    useEffect(effect) { effects.push(effect); },
+    useRef(initial) { return { current: initial }; },
+    useCallback(callback) { return callback; },
+    useSyncExternalStore(subscribe, getSnapshot) {
+      subscribe(() => { localeNotifications++; });
+      return getSnapshot();
+    }
+  };
+  const snapshot = {
+    sessionId: "language-session",
+    route: { id: "addy", stages: [] },
+    bundles: {},
+    history: [],
+    language: {
+      preferences: { systemLanguage: "auto", deckLanguage: "fr" },
+      systemLanguage: "auto",
+      deckLanguage: "fr"
+    }
+  };
+  let globalLocaleWrites = 0;
+  let activeLocale = "ja-JP";
+  const locale = {
+    getLocale: () => ({ active: activeLocale }),
+    subscribe(listener) { localeListeners.add(listener); return () => localeListeners.delete(listener); },
+    setLocale: () => { globalLocaleWrites++; }
+  };
+  const preferenceCalls = [];
+  const syncCalls = [];
+  const decks = new Map();
+  const surfaces = new Map();
+  const client = definition.factory((id) => id === "react" ? React : { createPortal(node) { return node; } });
+  await client.apply({
+    remote: { $mount: async () => () => {} },
+    slots: {
+      inject(_name, register) { register(); },
+      register(entry, component) {
+        if (entry.name === "sidebar.right.pane.tab") decks.set(entry.key, { entry, component });
+        else surfaces.set(entry.name, { entry, component });
+      }
+    },
+    inject(keys, register) {
+      if (keys[0] === "remote.pathway") register({ remote: { pathway: { status: async () => snapshot } } });
+      if (keys[0] === "locale") register({ locale });
+    },
+    effect() {}
+  });
+  const deck = decks.get("pathway-deck-addy");
+  const props = {
+    ...deck.entry.inject("language-session"),
+    readPathway: async () => snapshot,
+    setLanguagePreferences: async (preferences) => {
+      preferenceCalls.push(preferences);
+      return {
+        preferences,
+        systemLanguage: preferences.systemLanguage === "auto" ? "jp" : preferences.systemLanguage,
+        deckLanguage: preferences.deckLanguage === "auto" ? "jp" : preferences.deckLanguage
+      };
+    },
+    syncDshLocale: async (value) => {
+      syncCalls.push(value);
+      return { ...snapshot.language, systemLanguage: "jp", deckLanguage: "fr" };
+    }
+  };
+  function renderTree(node) {
+    if (Array.isArray(node)) return node.map(renderTree);
+    if (!node || typeof node !== "object") return node;
+    if (typeof node.type === "function") return renderTree(node.type(node.props));
+    return { ...node, children: (node.children ?? []).map(renderTree) };
+  }
+  function render() {
+    cursor = 0;
+    effects = [];
+    return renderTree(deck.component(props));
+  }
+  function findAll(node, predicate, results = []) {
+    if (Array.isArray(node)) {
+      for (const child of node) findAll(child, predicate, results);
+      return results;
+    }
+    if (!node || typeof node !== "object") return results;
+    if (predicate(node)) results.push(node);
+    for (const child of node.children ?? []) findAll(child, predicate, results);
+    return results;
+  }
+
+  let tree = render();
+  assert.deepEqual(syncCalls, []);
+  tree = render();
+  const languageTab = findAll(tree, (node) => node.props.role === "tab" && node.children.includes("言語設定"))[0];
+  languageTab.props.onClick();
+  tree = render();
+  let selects = findAll(tree, (node) => node.type === "select");
+  assert.equal(selects.length, 2);
+  assert.deepEqual(selects.map((select) => select.props.value), ["auto", "fr"]);
+  assert.deepEqual(selects.map((select) => findAll(select, (node) => node.type === "option").length), [9, 9]);
+  const saves = [
+    selects[0].props.onChange({ target: { value: "id" } }),
+    selects[1].props.onChange({ target: { value: "jp" } })
+  ];
+  await Promise.all(saves);
+  assert.deepEqual(pathwayChanges, ["pathway-change", "pathway-change"]);
+  tree = render();
+  assert.equal(
+    findAll(tree, (node) => node.props.role === "tab" && node.children.includes("Pengaturan bahasa")).length,
+    1
+  );
+
+  assert.deepEqual(
+    preferenceCalls.map(({ systemLanguage, deckLanguage }) => `${systemLanguage}:${deckLanguage}`),
+    ["id:fr", "id:jp"]
+  );
+  for (const [systemLanguage, skills, history, closeDeck, skillTitle, expandAll, flowLabel, lensLabel, openSignals, noSignals, skillTotal] of [
+    ["en", "Skills", "History", "Close deck", "Skills in this bundle", "Expand all", "Flow", "Signals", "Open signals", "No signals yet. A blocked attempt or an approval request appears here as soon as it happens.", "total"],
+    ["id", "Keahlian", "Riwayat", "Tutup deck", "Skill di bundle ini", "Luaskan semua", "Alur", "Sinyal", "Sinyal terbuka", "Belum ada sinyal. Upaya yang terblokir atau permintaan persetujuan akan muncul di sini.", "total"],
+    ["jp", "スキル", "履歴", "デッキを閉じる", "この bundle の skill", "すべて展開", "フロー", "シグナル", "未解決のシグナル", "シグナルはまだありません。ブロックされた試行や承認リクエストは、発生するとここに表示されます。", "合計"],
+    ["kr", "스킬", "기록", "덱 닫기", "이 bundle의 skill", "모두 펼치기", "흐름", "신호", "열린 신호", "아직 신호가 없습니다. 차단된 시도나 승인 요청이 발생하면 여기에 표시됩니다.", "전체"],
+    ["cn", "技能", "历史", "关闭 deck", "此 bundle 中的 skill", "全部展开", "流程", "信号", "待处理信号", "暂无信号。发生被阻止的尝试或审批请求后，会显示在这里。", "总计"],
+    ["ru", "Навыки", "История", "Закрыть deck", "Навыки в этом bundle", "Развернуть все", "Поток", "Сигналы", "Открытые сигналы", "Сигналов пока нет. Заблокированная попытка или запрос на одобрение появится здесь.", "всего"],
+    ["es", "Habilidades", "Historial", "Cerrar el deck", "Skills de este bundle", "Expandir todo", "Flujo", "Señales", "Señales abiertas", "Todavía no hay señales. Aquí aparecerá un intento bloqueado o una solicitud de aprobación.", "en total"],
+    ["fr", "Compétences", "Historique", "Fermer le deck", "Skills de ce bundle", "Tout développer", "Flux", "Signaux", "Signaux ouverts", "Aucun signal pour le moment. Une tentative bloquée ou une demande d’approbation apparaîtra ici.", "au total"]
+  ]) {
+    selects = findAll(tree, (node) => node.type === "select");
+    await selects[0].props.onChange({ target: { value: systemLanguage } });
+    tree = render();
+    assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes(skills)).length, 1);
+    assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes(history)).length, 1);
+    assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes(flowLabel)).length, 1);
+    assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes(lensLabel)).length, 1);
+    assert.equal(findAll(tree, (node) => node.props.className === "pw-x")[0].props["aria-label"], closeDeck);
+    let tabs = findAll(tree, (node) => node.props.role === "tab");
+    tabs[1].props.onClick();
+    tree = render();
+    assert.equal(findAll(tree, (node) => node.children.includes(openSignals)).length, 1);
+    assert.equal(findAll(tree, (node) => node.children.includes(noSignals)).length, 1);
+    findAll(tree, (node) => node.props.role === "tab")[4].props.onClick();
+    tree = render();
+    tabs = findAll(tree, (node) => node.props.role === "tab");
+    tabs[2].props.onClick();
+    tree = render();
+    assert.equal(findAll(tree, (node) => node.children.includes(skillTitle)).length, 1);
+    assert.equal(findAll(tree, (node) => node.children.includes(expandAll)).length, 1);
+    assert.equal(findAll(tree, (node) => node.type === "span" && node.children.some((child) => typeof child === "string" && child.includes(skillTotal))).length, 1);
+    findAll(tree, (node) => node.props.role === "tab")[4].props.onClick();
+    tree = render();
+  }
+
+  const approvalEvent = { seq: 1, bundle: "addy", type: "approval", outcome: "requested", stage: "unknown", at: 0 };
+  snapshot.route = { id: "other", stages: [] };
+  snapshot.history = [approvalEvent];
+  for (const [systemLanguage, approvalTitle, switchLabel, inactiveNotice] of [
+    ["en", "Skip request pending", "Switch", "This bundle is not active."],
+    ["id", "Permintaan skip masih menunggu", "Beralih", "Bundle ini tidak aktif."],
+    ["jp", "スキップ申請は保留中", "切り替え", "この bundle はアクティブではありません。"],
+    ["kr", "건너뛰기 요청 대기 중", "전환", "이 bundle은 활성 상태가 아닙니다."],
+    ["cn", "跳过请求待处理", "切换", "此 bundle 未激活。"],
+    ["ru", "Запрос на пропуск ожидает решения", "Переключение", "Этот bundle не активен."],
+    ["es", "Solicitud de omisión pendiente", "Cambio", "Este bundle no está activo."],
+    ["fr", "Demande de saut en attente", "Changement", "Ce bundle n’est pas actif."]
+  ]) {
+    snapshot.language.preferences.systemLanguage = systemLanguage;
+    snapshot.language.systemLanguage = systemLanguage;
+    state.length = 0;
+    cursor = 0;
+    effects = [];
+    const initialTree = render();
+    assert.ok(findAll(initialTree, (node) => node.children.some((child) => typeof child === "string" && child.includes(inactiveNotice))).length > 0);
+    findAll(initialTree, (node) => node.props.role === "tab")[3].props.onClick();
+    tree = render();
+    assert.ok(findAll(tree, (node) => node.children.includes(approvalTitle)).length > 0);
+    const eventGroups = findAll(tree, (node) => node.props.className === "pw-chips");
+    const eventTypeGroup = eventGroups[1];
+    assert.ok(findAll(eventTypeGroup, (node) => node.props.className === "pw-chip" && node.children.includes(switchLabel)).length > 0);
+  }
+
+  snapshot.route = { id: "addy", stages: [] };
+  snapshot.language.preferences.systemLanguage = "id";
+  snapshot.language.systemLanguage = "id";
+  snapshot.history = [{ seq: 2, bundle: "addy", type: "blocked", outcome: "denied", stage: "unknown", tool: "mcp__probe", at: 0 }];
+  state.length = 0;
+  cursor = 0;
+  effects = [];
+  let blockedTree = render();
+  findAll(blockedTree, (node) => node.props.role === "tab")[3].props.onClick();
+  blockedTree = render();
+  assert.ok(findAll(blockedTree, (node) => node.props.className === "pw-tev").some((node) => node.children.some((child) => typeof child === "string" && child.includes("mencoba: stage berikutnya melalui mcp__probe · hasil: ditolak"))));
+
+  snapshot.route = { id: "addy", stages: [] };
+  snapshot.history = [{ ...approvalEvent, at: new Date().toISOString() }];
+  for (const [systemLanguage, requested, justNow] of [
+    ["en", "Skip requested for “unknown”", "JUST NOW"],
+    ["id", "Permintaan skip untuk “unknown”", "BARU SAJA"],
+    ["jp", "「unknown」のskipをリクエスト", "たった今"],
+    ["kr", "“unknown” 건너뛰기 요청", "방금"],
+    ["cn", "请求跳过“unknown”", "刚刚"],
+    ["ru", "Запрошен пропуск этапа «unknown»", "ТОЛЬКО ЧТО"],
+    ["es", "Se solicitó omitir “unknown”", "JUSTO AHORA"],
+    ["fr", "Demande de saut de « unknown »", "À L’INSTANT"]
+  ]) {
+    snapshot.language.preferences.systemLanguage = systemLanguage;
+    snapshot.language.systemLanguage = systemLanguage;
+    state.length = 0;
+    cursor = 0;
+    effects = [];
+    tree = render();
+    findAll(tree, (node) => node.props.role === "tab")[1].props.onClick();
+    tree = render();
+    assert.equal(findAll(tree, (node) => node.props.className === "pw-sig-title" && node.children.includes(requested)).length, 1);
+    assert.ok(findAll(tree, (node) => node.props.className === "pw-sig-k" && node.children.some((child) => typeof child === "string" && child.includes(justNow))).length > 0);
+  }
+
+  snapshot.route = { id: "addy", stages: [] };
+  snapshot.language.systemLanguage = "en";
+  snapshot.language.preferences.systemLanguage = "en";
+  snapshot.language.deckLanguage = "fr";
+  snapshot.language.preferences.deckLanguage = "fr";
+  const actionStage = { key: "pstack:design", title: "Design", number: 1, state: "pending", phase: "shape", skills: [], note: "", doneWhen: "reviewable design", evidence: "prior evidence" };
+  snapshot.bundles.addy = { status: "active", currentStage: actionStage, stages: [actionStage] };
+  let handoffMessage;
+  props.appendDraft = (message) => { handoffMessage = message; return "drafted"; };
+  props.stageAction = async () => snapshot;
+  state.length = 0;
+  cursor = 0;
+  let actionTree = render();
+  assert.ok(findAll(actionTree, (node) => node.type === "button" && node.children.includes("Ask agent")).length === 1);
+  findAll(actionTree, (node) => node.type === "button" && node.children.includes("Ask agent"))[0].props.onClick();
+  assert.ok(handoffMessage.includes("Travaillez sur Design (pstack:design) dans le workflow Addy Osmani."));
+  assert.ok(handoffMessage.includes("Critères de fin : reviewable design"));
+  assert.ok(handoffMessage.includes("Preuves enregistrées : prior evidence"));
+  actionTree = render();
+  assert.equal(findAll(actionTree, (node) => node.children.includes("Draft added to chat. Review it and send when ready.")).length, 1);
+  const startStage = findAll(actionTree, (node) => node.type === "button" && node.children.includes("Start stage"))[0];
+  await startStage.props.onClick();
+  actionTree = render();
+  assert.equal(findAll(actionTree, (node) => node.children.includes("Design is in progress.")).length, 1);
+
+  const staleStage = { key: "unknown", title: "Review", number: 1, state: "done", stale: true, phase: "review", skills: [], note: "" };
+  snapshot.bundles.addy = { status: "stale", currentStage: staleStage, stages: [staleStage] };
+  for (const [systemLanguage, handoff] of [
+    ["en", "Handoff"],
+    ["id", "Serah terima"],
+    ["jp", "引き継ぎ"],
+    ["kr", "인계"],
+    ["cn", "交接"],
+    ["ru", "Передача"],
+    ["es", "Entrega"],
+    ["fr", "Passation"]
+  ]) {
+    snapshot.language.preferences.systemLanguage = systemLanguage;
+    snapshot.language.systemLanguage = systemLanguage;
+    state.length = 0;
+    cursor = 0;
+    effects = [];
+    const flowTree = render();
+    assert.equal(findAll(flowTree, (node) => node.props.className === "pw-box pw-stale-box" && node.children.some((child) => typeof child === "string" && child.includes(handoff))).length, 1);
+    if (systemLanguage === "id") assert.equal(findAll(flowTree, (node) => node.children.includes("Bukti sudah kedaluwarsa.")).length, 1);
+  }
+
+  snapshot.route = { id: "pstack", stages: [] };
+  const proofStage = { key: "pstack:design", title: "Model and design", number: 1, state: "done", phase: "shape", skills: [], note: "Evidence recorded" };
+  snapshot.bundles.pstack = { status: "complete", currentStage: null, stages: [proofStage] };
+  const pstackDeck = decks.get("pathway-deck-pstack");
+  const pstackProps = { ...props, ...pstackDeck.entry.inject("language-session") };
+  let pstackTree;
+  for (const [systemLanguage, proofTitle, evidenceSummary, stalenessRule] of [
+    ["en", "Proof ledger", "Verified, stale, and missing evidence by stage.", "Staleness rule."],
+    ["id", "Ledger bukti", "Bukti terverifikasi, kedaluwarsa, dan belum ada untuk setiap stage.", "Aturan kedaluwarsa."],
+    ["jp", "証明の台帳", "stage ごとの検証済み、古い、未提出の証拠です。", "古い証拠のルール。"],
+    ["kr", "증명 기록부", "stage별 검증됨, 오래됨, 누락된 증거입니다.", "오래된 증거 규칙."],
+    ["cn", "证明台账", "按 stage 列出已验证、过期和缺失的证据。", "过期规则。"],
+    ["ru", "Реестр доказательств", "Проверенные, устаревшие и отсутствующие доказательства по stage.", "Правило устаревания."],
+    ["es", "Registro de pruebas", "Pruebas verificadas, obsoletas y pendientes por stage.", "Regla de obsolescencia."],
+    ["fr", "Registre des preuves", "Preuves vérifiées, obsolètes ou manquantes par stage.", "Règle d’obsolescence."]
+  ]) {
+    snapshot.language.preferences.systemLanguage = systemLanguage;
+    snapshot.language.systemLanguage = systemLanguage;
+    state.length = 0;
+    cursor = 0;
+    effects = [];
+    pstackTree = renderTree(pstackDeck.component(pstackProps));
+    findAll(pstackTree, (node) => node.props.role === "tab")[1].props.onClick();
+    cursor = 0;
+    effects = [];
+    pstackTree = renderTree(pstackDeck.component(pstackProps));
+    assert.equal(findAll(pstackTree, (node) => node.type === "b" && node.children.includes(proofTitle)).length, 1);
+    assert.equal(findAll(pstackTree, (node) => node.props.className === "pw-sumd" && node.children.includes(evidenceSummary)).length, 1);
+    assert.equal(findAll(pstackTree, (node) => node.props.className === "pw-led-t" && node.children.includes("Model and design")).length, 1);
+    assert.equal(findAll(pstackTree, (node) => node.type === "b" && node.children.includes(stalenessRule)).length, 1);
+    assert.equal(findAll(pstackTree, (node) => node.props.className === "pw-lout" && node.children.includes("Evidence recorded")).length, 1);
+  }
+
+  snapshot.route = { id: "addy", stages: [] };
+  snapshot.language.preferences.systemLanguage = "id";
+  snapshot.language.systemLanguage = "id";
+  state.length = 0;
+  cursor = 0;
+  const picker = surfaces.get("conversation.input.left");
+  const pickerProps = picker.entry.inject("language-session");
+  const renderPicker = () => {
+    cursor = 0;
+    return renderTree(picker.component(pickerProps));
+  };
+  let pickerTree = renderPicker();
+  findAll(pickerTree, (node) => node.props.className === "pw-trigger")[0].props.onClick();
+  pickerTree = renderPicker();
+  assert.equal(findAll(pickerTree, (node) => node.props["aria-label"] === "Pilih satu workflow").length, 1);
+
+  snapshot.bundles.addy = {
+    status: "complete",
+    currentStage: null,
+    stages: [{ key: "unknown", title: "Completed", number: 1, state: "done" }]
+  };
+  state.length = 0;
+  cursor = 0;
+  const dock = surfaces.get("conversation.input.dock");
+  const baseDockProps = { ...dock.entry.inject("language-session"), syncDshLocale: props.syncDshLocale };
+  const dockTree = renderTree(dock.component(baseDockProps));
+  const dockButton = findAll(dockTree, (node) => String(node.props.className ?? "").startsWith("pw-cap"))[0];
+  assert.equal(dockButton.props["aria-label"], "Pathway Addy Osmani: Completed, 1 dari 1. Selesai. Tampilkan detail");
+  assert.equal(findAll(dockTree, (node) => node.props.className === "pw-bdg" && node.children.includes("Selesai")).length, 1);
+  snapshot.language.systemLanguage = "auto";
+  snapshot.language.preferences.systemLanguage = "auto";
+  const approvalStage = { key: "unknown", title: "Review", number: 1, state: "running", phase: "review", skills: [], note: "" };
+  snapshot.bundles.addy = { status: "active", currentStage: approvalStage, stages: [approvalStage] };
+  snapshot.pendingApproval = { id: "pending", stage: "unknown", reason: "Need to skip", at: 0 };
+  state.length = 0;
+  cursor = 0;
+  const pendingDockProps = { ...dock.entry.inject("language-session"), syncDshLocale: props.syncDshLocale };
+  let pendingDockTree = renderTree(dock.component(pendingDockProps));
+  findAll(pendingDockTree, (node) => String(node.props.className ?? "").startsWith("pw-cap"))[0].props.onClick();
+  cursor = 0;
+  effects = [];
+  pendingDockTree = renderTree(dock.component(pendingDockProps));
+  assert.equal(findAll(pendingDockTree, (node) => node.props.className === "pw-attn pw-attn-amber").length, 1);
+  await Promise.all(effects.map((effect) => effect?.()));
+  await Promise.resolve();
+  assert.deepEqual(syncCalls, ["ja-JP"]);
+  activeLocale = "fr-FR";
+  for (const listener of localeListeners) listener();
+  assert.ok(localeNotifications > 0, "locale changes notify the subscribed Client surface");
+  state.length = 0;
+  cursor = 0;
+  effects = [];
+  const frenchDockTree = renderTree(dock.component(pendingDockProps));
+  const frenchDockButton = findAll(frenchDockTree, (node) => String(node.props.className ?? "").startsWith("pw-cap"))[0];
+  assert.ok(frenchDockButton.props["aria-label"].includes("Approbation requise"));
+  await Promise.all(effects.map((effect) => effect?.()));
+  assert.deepEqual(syncCalls, ["ja-JP", "fr-FR"]);
+  snapshot.language.systemLanguage = "id";
+  snapshot.language.preferences.systemLanguage = "id";
+  activeLocale = "es-ES";
+  state.length = 0;
+  cursor = 0;
+  effects = [];
+  renderTree(dock.component(pendingDockProps));
+  await Promise.all(effects.map((effect) => effect?.()));
+  assert.deepEqual(syncCalls, ["ja-JP", "fr-FR"]);
+  assert.equal(globalLocaleWrites, 0);
+});
+
 test("built client mounts and carries the single-select guidance surfaces", () => {
   const source = readFileSync(join(root, "dist", "client.js"), "utf8");
   let definition;

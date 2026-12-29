@@ -16,6 +16,7 @@ test("published package carries one scoped bundle with all five creators and the
   assert.deepEqual(pkg.dsh.bundle, { patch: "./cordis.patch.yml" });
   assert.equal(pkg.dsh.client.platform, "web");
   assert.ok(pkg.files.includes("skills"));
+  assert.ok(pkg.files.includes("pathway-language.mjs"));
   assert.ok(pkg.files.includes("dist/client.js"));
   assert.ok(pkg.files.includes("cordis.patch.yml"));
   assert.ok(existsSync(join(root, "dist/client.js")));
