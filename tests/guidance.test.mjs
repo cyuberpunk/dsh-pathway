@@ -250,6 +250,238 @@ test("language prompt keeps work prose selective and protocol identifiers intact
   assert.match(automaticPrompt, /use the resolved system language/);
 });
 
+test("client mounts language remotes and injects the DSH locale service", async () => {
+  const source = readFileSync(join(root, "dist", "client.js"), "utf8");
+  let definition;
+  vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { definition = value; } } } });
+  const client = definition.factory(() => ({}));
+  const remotes = [];
+  await client.apply({
+    remote: { $mount: async (remote) => { remotes.push(remote); return () => {}; } },
+    slots: { inject() {}, register() {} },
+    inject() {},
+    effect() {}
+  });
+
+  assert.ok(client.inject.includes("locale"));
+  assert.equal(
+    remotes[0].descriptors.map((descriptor) => descriptor.method).filter((name) => name.includes("Language") || name === "syncDshLocale").join(","),
+    "getLanguageState,setLanguagePreferences,syncDshLocale"
+  );
+});
+
+test("language settings render independent selectors and save local choices", async () => {
+  const source = readFileSync(join(root, "dist", "client.js"), "utf8");
+  let definition;
+  vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { definition = value; } } } });
+  const state = [];
+  let cursor = 0;
+  let effects = [];
+  const React = {
+    Fragment: Symbol("Fragment"),
+    createElement(type, props, ...children) { return { type, props: props ?? {}, children }; },
+    useState(initial) {
+      const index = cursor++;
+      if (state[index] === undefined) state[index] = index === 0 && initial === null ? snapshot : typeof initial === "function" ? initial() : initial;
+      return [state[index], (next) => { state[index] = typeof next === "function" ? next(state[index]) : next; }];
+    },
+    useEffect(effect) { effects.push(effect); },
+    useRef(initial) { return { current: initial }; },
+    useCallback(callback) { return callback; },
+    useSyncExternalStore(_subscribe, getSnapshot) { return getSnapshot(); }
+  };
+  const snapshot = {
+    sessionId: "language-session",
+    route: { id: "addy", stages: [] },
+    bundles: {},
+    history: [],
+    language: {
+      preferences: { systemLanguage: "auto", deckLanguage: "fr" },
+      systemLanguage: "auto",
+      deckLanguage: "fr"
+    }
+  };
+  let globalLocaleWrites = 0;
+  const locale = {
+    getLocale: () => ({ active: "ja-JP" }),
+    subscribe: () => () => {},
+    setLocale: () => { globalLocaleWrites++; }
+  };
+  const preferenceCalls = [];
+  const syncCalls = [];
+  const decks = new Map();
+  const surfaces = new Map();
+  const client = definition.factory((id) => id === "react" ? React : { createPortal(node) { return node; } });
+  await client.apply({
+    remote: { $mount: async () => () => {} },
+    slots: {
+      inject(_name, register) { register(); },
+      register(entry, component) {
+        if (entry.name === "sidebar.right.pane.tab") decks.set(entry.key, { entry, component });
+        else surfaces.set(entry.name, { entry, component });
+      }
+    },
+    inject(keys, register) {
+      if (keys[0] === "remote.pathway") register({ remote: { pathway: { status: async () => snapshot } } });
+      if (keys[0] === "locale") register({ locale });
+    },
+    effect() {}
+  });
+  const deck = decks.get("pathway-deck-addy");
+  const props = {
+    ...deck.entry.inject("language-session"),
+    readPathway: async () => snapshot,
+    setLanguagePreferences: async (preferences) => {
+      preferenceCalls.push(preferences);
+      return {
+        preferences,
+        systemLanguage: preferences.systemLanguage === "auto" ? "jp" : preferences.systemLanguage,
+        deckLanguage: preferences.deckLanguage === "auto" ? "jp" : preferences.deckLanguage
+      };
+    },
+    syncDshLocale: async (value) => {
+      syncCalls.push(value);
+      return { ...snapshot.language, systemLanguage: "jp", deckLanguage: "fr" };
+    }
+  };
+  function renderTree(node) {
+    if (Array.isArray(node)) return node.map(renderTree);
+    if (!node || typeof node !== "object") return node;
+    if (typeof node.type === "function") return renderTree(node.type(node.props));
+    return { ...node, children: (node.children ?? []).map(renderTree) };
+  }
+  function render() {
+    cursor = 0;
+    effects = [];
+    return renderTree(deck.component(props));
+  }
+  function findAll(node, predicate, results = []) {
+    if (Array.isArray(node)) {
+      for (const child of node) findAll(child, predicate, results);
+      return results;
+    }
+    if (!node || typeof node !== "object") return results;
+    if (predicate(node)) results.push(node);
+    for (const child of node.children ?? []) findAll(child, predicate, results);
+    return results;
+  }
+
+  let tree = render();
+  await effects[1]();
+  await Promise.resolve();
+  assert.deepEqual(syncCalls, ["ja-JP"]);
+  tree = render();
+  const languageTab = findAll(tree, (node) => node.props.role === "tab" && node.children.includes("言語設定"))[0];
+  languageTab.props.onClick();
+  tree = render();
+  let selects = findAll(tree, (node) => node.type === "select");
+  assert.equal(selects.length, 2);
+  assert.deepEqual(selects.map((select) => select.props.value), ["auto", "fr"]);
+  assert.deepEqual(selects.map((select) => findAll(select, (node) => node.type === "option").length), [9, 9]);
+  const saves = [
+    selects[0].props.onChange({ target: { value: "id" } }),
+    selects[1].props.onChange({ target: { value: "jp" } })
+  ];
+  await Promise.all(saves);
+  tree = render();
+  assert.equal(
+    findAll(tree, (node) => node.props.role === "tab" && node.children.includes("Pengaturan bahasa")).length,
+    1
+  );
+
+  assert.deepEqual(
+    preferenceCalls.map(({ systemLanguage, deckLanguage }) => `${systemLanguage}:${deckLanguage}`),
+    ["id:fr", "id:jp"]
+  );
+  for (const [systemLanguage, skills, history, closeDeck, skillTitle, expandAll] of [
+    ["en", "Skills", "History", "Close deck", "Skills in this bundle", "Expand all"],
+    ["id", "Keahlian", "Riwayat", "Tutup deck", "Skill di bundle ini", "Luaskan semua"],
+    ["jp", "スキル", "履歴", "デッキを閉じる", "この bundle の skill", "すべて展開"],
+    ["kr", "스킬", "기록", "덱 닫기", "이 bundle의 skill", "모두 펼치기"],
+    ["cn", "技能", "历史", "关闭 deck", "此 bundle 中的 skill", "全部展开"],
+    ["ru", "Навыки", "История", "Закрыть deck", "Навыки в этом bundle", "Развернуть все"],
+    ["es", "Habilidades", "Historial", "Cerrar el deck", "Skills de este bundle", "Expandir todo"],
+    ["fr", "Compétences", "Historique", "Fermer le deck", "Skills de ce bundle", "Tout développer"]
+  ]) {
+    selects = findAll(tree, (node) => node.type === "select");
+    await selects[0].props.onChange({ target: { value: systemLanguage } });
+    tree = render();
+    assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes(skills)).length, 1);
+    assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes(history)).length, 1);
+    assert.equal(findAll(tree, (node) => node.props.className === "pw-x")[0].props["aria-label"], closeDeck);
+    const tabs = findAll(tree, (node) => node.props.role === "tab");
+    tabs[2].props.onClick();
+    tree = render();
+    assert.equal(findAll(tree, (node) => node.children.includes(skillTitle)).length, 1);
+    assert.equal(findAll(tree, (node) => node.children.includes(expandAll)).length, 1);
+    findAll(tree, (node) => node.props.role === "tab")[4].props.onClick();
+    tree = render();
+  }
+
+  snapshot.language.systemLanguage = "id";
+  snapshot.language.preferences.systemLanguage = "id";
+  const staleStage = { key: "unknown", title: "Review", number: 1, state: "done", stale: true, phase: "review", skills: [], note: "" };
+  snapshot.bundles.addy = { status: "stale", currentStage: staleStage, stages: [staleStage] };
+  state.length = 0;
+  cursor = 0;
+  const flowTree = render();
+  assert.equal(findAll(flowTree, (node) => node.children.includes("Bukti sudah kedaluwarsa.")).length, 1);
+
+  snapshot.route = { id: "pstack", stages: [] };
+  const proofStage = { key: "pstack:design", title: "Model and design", number: 1, state: "done", phase: "shape", skills: [], note: "Evidence recorded" };
+  snapshot.bundles.pstack = { status: "complete", currentStage: null, stages: [proofStage] };
+  const pstackDeck = decks.get("pathway-deck-pstack");
+  const pstackProps = { ...props, ...pstackDeck.entry.inject("language-session") };
+  state.length = 0;
+  cursor = 0;
+  let pstackTree = renderTree(pstackDeck.component(pstackProps));
+  const pstackTabs = findAll(pstackTree, (node) => node.props.role === "tab");
+  pstackTabs[1].props.onClick();
+  cursor = 0;
+  effects = [];
+  assert.doesNotThrow(() => renderTree(pstackDeck.component(pstackProps)), "the Evidence tab renders completed stage evidence");
+
+  snapshot.route = { id: "addy", stages: [] };
+  state.length = 0;
+  cursor = 0;
+  const picker = surfaces.get("conversation.input.left");
+  const pickerProps = picker.entry.inject("language-session");
+  const renderPicker = () => {
+    cursor = 0;
+    return renderTree(picker.component(pickerProps));
+  };
+  let pickerTree = renderPicker();
+  findAll(pickerTree, (node) => node.props.className === "pw-trigger")[0].props.onClick();
+  pickerTree = renderPicker();
+  assert.equal(findAll(pickerTree, (node) => node.props["aria-label"] === "Pilih satu workflow").length, 1);
+
+  snapshot.bundles.addy = {
+    status: "complete",
+    currentStage: null,
+    stages: [{ key: "unknown", title: "Completed", number: 1, state: "done" }]
+  };
+  state.length = 0;
+  cursor = 0;
+  const dock = surfaces.get("conversation.input.dock");
+  const dockTree = renderTree(dock.component(dock.entry.inject("language-session")));
+  const dockButton = findAll(dockTree, (node) => String(node.props.className ?? "").startsWith("pw-cap"))[0];
+  assert.ok(dockButton.props["aria-label"].endsWith("Tampilkan detail"));
+  assert.equal(findAll(dockTree, (node) => node.props.className === "pw-bdg" && node.children.includes("Selesai")).length, 1);
+  const approvalStage = { key: "unknown", title: "Review", number: 1, state: "running", phase: "review", skills: [], note: "" };
+  snapshot.bundles.addy = { status: "active", currentStage: approvalStage, stages: [approvalStage] };
+  snapshot.pendingApproval = { id: "pending", stage: "unknown", reason: "Need to skip", at: 0 };
+  state.length = 0;
+  cursor = 0;
+  const pendingDockProps = dock.entry.inject("language-session");
+  let pendingDockTree = renderTree(dock.component(pendingDockProps));
+  findAll(pendingDockTree, (node) => String(node.props.className ?? "").startsWith("pw-cap"))[0].props.onClick();
+  cursor = 0;
+  effects = [];
+  assert.doesNotThrow(() => renderTree(dock.component(pendingDockProps)), "pending approvals render in the dock");
+  assert.deepEqual(syncCalls, ["ja-JP"]);
+  assert.equal(globalLocaleWrites, 0);
+});
+
 test("built client mounts and carries the single-select guidance surfaces", () => {
   const source = readFileSync(join(root, "dist", "client.js"), "utf8");
   let definition;
