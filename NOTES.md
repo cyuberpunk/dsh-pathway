@@ -1,5 +1,9 @@
 # Catatan rilis
 
+## 0.7.2
+
+- Memperbarui deklarasi kompatibilitas DSH ke `^0.3.0-rc.5 || ^0.4.0-rc.2`.
+
 ## 0.7.0
 
 - Menambahkan bahasa sistem dan bahasa deck secara terpisah. Pilihan: `auto`, `en`, `id`, `jp`, `kr`, `cn`, `ru`, `es`, dan `fr`.

@@ -11,8 +11,9 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 test("published package carries one scoped bundle with all five creators and their skills", () => {
   const pkg = JSON.parse(read("package.json"));
   assert.equal(pkg.name, "@cyuberpunk/dsh-pathway");
+  assert.equal(pkg.version, "0.7.2");
   assert.equal(pkg.publishConfig.access, "public");
-  assert.equal(pkg.engines.dsh, "^0.3.0-rc.5");
+  assert.equal(pkg.engines.dsh, "^0.3.0-rc.5 || ^0.4.0-rc.2");
   assert.deepEqual(pkg.dsh.bundle, { patch: "./cordis.patch.yml" });
   assert.equal(pkg.dsh.client.platform, "web");
   assert.ok(pkg.files.includes("skills"));
