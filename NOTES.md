@@ -1,5 +1,12 @@
 # Catatan rilis
 
+## 0.7.0
+
+- Menambahkan bahasa sistem dan bahasa deck secara terpisah. Pilihan: `auto`, `en`, `id`, `jp`, `kr`, `cn`, `ru`, `es`, dan `fr`.
+- Bahasa sistem mengatur interface Pathway dan instruksi Pathway. Bahasa deck mengatur prosa kerja yang diminta, termasuk draft **Ask agent**.
+- Pilihan `auto` mengikuti locale DSH. Locale `ja`, `ko`, dan `zh` dipetakan ke `jp`, `kr`, dan `cn`; locale lain yang tidak didukung memakai bahasa Inggris.
+- Preferensi tersimpan terpisah dari riwayat workflow. Pathway tidak mengubah locale global DSH.
+
 ## 0.6.0
 
 - Deck Pathway memakai warna dan permukaan DSH untuk mode terang dan gelap, lebar penuh sidebar, ukuran teks yang lebih proporsional, serta tata letak responsif mengikuti lebar panel.
