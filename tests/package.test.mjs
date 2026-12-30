@@ -11,7 +11,7 @@ const read = (path) => readFileSync(join(root, path), "utf8");
 test("published package carries one scoped bundle with all five creators and their skills", () => {
   const pkg = JSON.parse(read("package.json"));
   assert.equal(pkg.name, "@cyuberpunk/dsh-pathway");
-  assert.equal(pkg.version, "0.7.2");
+  assert.equal(pkg.version, "0.7.3");
   assert.equal(pkg.publishConfig.access, "public");
   assert.equal(pkg.engines.dsh, "^0.3.0-rc.5 || ^0.4.0-rc.2");
   assert.deepEqual(pkg.dsh.bundle, { patch: "./cordis.patch.yml" });
@@ -48,4 +48,9 @@ test("every route skill ships in the bundled skills directory", () => {
       assert.ok(existsSync(join(root, "skills", creator.id, local, "SKILL.md")), `${creator.id}: ${skill}`);
     }
   }
+});
+
+test("presets do not require removed workflow packages", () => {
+  const patch = read("cordis.patch.yml");
+  assert.doesNotMatch(patch, /@deepseek-ai\/dsh-(?:workflow-ptc|tool-workflow)/);
 });

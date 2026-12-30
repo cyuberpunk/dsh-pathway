@@ -1,5 +1,9 @@
 # Catatan rilis
 
+## 0.7.3
+
+- Memperbaiki lima agent preset Pathway yang gagal dimuat pada DSH terbaru.
+
 ## 0.7.2
 
 - Memperbarui deklarasi kompatibilitas DSH ke `^0.3.0-rc.5 || ^0.4.0-rc.2`.
