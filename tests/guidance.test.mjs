@@ -544,6 +544,25 @@ test("language settings and dock sync preserve local choices", async () => {
   actionTree = render();
   assert.equal(findAll(actionTree, (node) => node.children.includes("Design is in progress.")).length, 1);
 
+  snapshot.timeline = { title: "Current project", tasks: [
+    { id: "done", parent: null, title: "Finished task", status: "done", done: [1, 1] },
+    { id: "pending", parent: null, title: "Pending task", status: "pending", done: [0, 1] }
+  ] };
+  const nextStage = { key: "addy:build", id: "build", title: "Build incrementally", number: 2, state: "pending", phase: "build", skills: [], note: "" };
+  snapshot.bundles.addy = { status: "running", currentStage: { ...actionStage, state: "running" }, stages: [{ ...actionStage, state: "running" }, nextStage] };
+  let resumedDecision;
+  props.stageAction = async (decision) => { resumedDecision = decision; return snapshot; };
+  state.length = 0;
+  const taskTree = render();
+  assert.equal(findAll(taskTree, (node) => node.type === "li" && findAll(node, (child) => child.children.includes("Finished task")).length && findAll(node, (child) => child.children.includes("Done")).length).length, 1);
+  assert.equal(findAll(taskTree, (node) => node.type === "li" && findAll(node, (child) => child.children.includes("Pending task")).length && findAll(node, (child) => child.children.includes("Pending")).length).length, 1);
+  const resumeButton = findAll(taskTree, (node) => node.type === "button" && node.children.includes("Continue from this stage"))[0];
+  assert.ok(resumeButton);
+  await resumeButton.props.onClick();
+  assert.equal(resumedDecision.action, "resume-stage");
+  assert.equal(resumedDecision.stage, "addy:build");
+  delete snapshot.timeline;
+
   const staleStage = { key: "unknown", title: "Review", number: 1, state: "done", stale: true, phase: "review", skills: [], note: "" };
   snapshot.bundles.addy = { status: "stale", currentStage: staleStage, stages: [staleStage] };
   for (const [systemLanguage, handoff] of [

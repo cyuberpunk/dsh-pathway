@@ -5,9 +5,9 @@ import { hostNote } from "./host-note-locales.mjs";
 import { WORKFLOW_LOCALES } from "./client/workflow-locales.mjs";
 
 export const STORE_VERSION = 2;
-export const EVENT_TYPES = Object.freeze(["switch", "start", "done", "skip", "blocked", "approval", "evidence"]);
-const STAGE_EVENT_TYPES = Object.freeze(["start", "done", "skip", "blocked"]);
-const STATE_BY_EVENT = Object.freeze({ start: "running", done: "done", skip: "skipped", blocked: "blocked" });
+export const EVENT_TYPES = Object.freeze(["switch", "start", "pause", "done", "skip", "blocked", "approval", "evidence"]);
+const STAGE_EVENT_TYPES = Object.freeze(["start", "pause", "done", "skip", "blocked"]);
+const STATE_BY_EVENT = Object.freeze({ start: "running", pause: "pending", done: "done", skip: "skipped", blocked: "blocked" });
 const MAX_EVENTS = 2000;
 const MAX_NOTE = 400;
 
@@ -49,6 +49,7 @@ function normalizeEvent(value, index, validIds) {
       stage: value.stage,
       attempt: Number.isInteger(value.attempt) && value.attempt > 0 ? value.attempt : 1,
       note: storedNote(value.note),
+      ...(value.type === "start" && value.source === "user" && value.resume === true ? { resume: true } : {}),
       ...(value.source === "user" ? { source: "user" } : {})
     };
     if (value.type === "blocked") {
@@ -185,8 +186,11 @@ export function deriveBundle(route, events, bundle = route.id) {
     if (stage.state === "done" || stage.state === "skipped") counts.resolved += 1;
     if (stage.stale) counts.stale += 1;
   }
+  const resume = [...events].reverse().find((event) => event.bundle === bundle && event.type === "start" && event.resume === true);
+  const resumeIndex = resume ? stages.findIndex((stage) => stage.key === resume.stage) : -1;
   const current = stages.find((stage) => stage.state === "running" || stage.state === "blocked")
     ?? stages.find((stage) => stage.stale)
+    ?? (resumeIndex >= 0 ? stages.slice(resumeIndex).find((stage) => stage.state === "pending") : null)
     ?? stages.find((stage) => stage.state === "pending")
     ?? null;
   let status = "idle";
@@ -233,7 +237,7 @@ export class SkipApprovalRequired extends Error {
   }
 }
 
-export function checkpointStage(session, route, stageKey, state, note, { now = new Date().toISOString(), approvedSkip = false, source, language = "en" } = {}) {
+export function checkpointStage(session, route, stageKey, state, note, { now = new Date().toISOString(), approvedSkip = false, source, language = "en", resume = false } = {}) {
   if (route === null || session.active !== route.id) throw new Error("Select this pathway before recording stage progress.");
   if (!["running", "done", "skipped", "blocked"].includes(state)) throw new TypeError(`unknown stage state: ${String(state)}`);
   const stage = route.stages.find((item) => item.key === stageKey);
@@ -246,7 +250,11 @@ export function checkpointStage(session, route, stageKey, state, note, { now = n
   const current = derived.currentStage;
   const complete = current === null;
   if (state === "skipped" && current?.key !== stageKey) throw new Error("Only the active stage can be skipped.");
-  if (!complete && current.key !== stageKey) {
+  if (resume && (source !== "user" || state !== "running")) throw new Error("Only the user can choose a stage to resume.");
+  if (resume && current && ["running", "blocked"].includes(current.state) && current.key !== stageKey) {
+    session = append(session, { at: now, bundle: route.id, stage: current.key, type: "pause", attempt: current.attempt || 1, note: current.evidence || current.note, source: "user" });
+  }
+  if (!resume && !complete && current.key !== stageKey) {
     const targetIndex = route.stages.findIndex((item) => item.key === stageKey);
     const currentIndex = route.stages.findIndex((item) => item.key === current.key);
     if (targetIndex > currentIndex) {
@@ -272,7 +280,7 @@ export function checkpointStage(session, route, stageKey, state, note, { now = n
     return append(session, { at: now, bundle: route.id, stage: stageKey, type: "blocked", attempt: latest?.attempt || 1, note: clean });
   }
   const attempt = lastState === "running" && latest !== undefined ? latest.attempt : (latest?.attempt ?? 0) + 1;
-  return append(session, { at: now, bundle: route.id, stage: stageKey, type: "start", attempt, note: clean, ...user });
+  return append(session, { at: now, bundle: route.id, stage: stageKey, type: "start", attempt, note: clean, ...user, ...(resume ? { resume: true } : {}) });
 }
 
 export function saveStageEvidence(session, route, stage, note, { now = new Date().toISOString() } = {}) {

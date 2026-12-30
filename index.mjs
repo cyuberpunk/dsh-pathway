@@ -126,10 +126,10 @@ function parseStageDecision(value) {
   const stage = parseString(value.stage, "stage");
   const revision = value.revision === null ? null : parseString(value.revision, "revision");
   const { action } = value;
-  if (!["start", "save-evidence", "confirm-complete"].includes(action)) throw new TypeError("unknown stage action");
+  if (!["start", "resume-stage", "save-evidence", "confirm-complete"].includes(action)) throw new TypeError("unknown stage action");
   if (value.note !== undefined && typeof value.note !== "string") throw new TypeError("note must be a string");
   const note = value.note ?? "";
-  if (action !== "start" && note.trim() === "") throw new TypeError("note is required to save evidence or confirm completion");
+  if (action !== "start" && action !== "resume-stage" && note.trim() === "") throw new TypeError("note is required to save evidence or confirm completion");
   return { stage, revision, action, ...(value.note === undefined ? {} : { note }) };
 }
 
@@ -147,6 +147,24 @@ function parseSnapshot(value) {
     throw new TypeError("pathway result route must be null or an object with stages");
   }
   return value;
+}
+
+function timelineTasks(tasks) {
+  const children = new Map();
+  for (const task of tasks) {
+    if (task.status !== "retired" && task.parent !== null) {
+      const list = children.get(task.parent) ?? [];
+      list.push(task);
+      children.set(task.parent, list);
+    }
+  }
+  const statusOf = (task) => {
+    const descendants = children.get(task.id);
+    if (!descendants?.length) return task.status;
+    const states = descendants.map(statusOf);
+    return states.every((state) => state === "done") ? "done" : ["active", "blocked", "paused"].find((state) => states.includes(state)) ?? "pending";
+  };
+  return tasks.filter((task) => task.status !== "retired").map(({ id, parent, title, status, done }) => ({ id, parent, title, status: statusOf({ id, status }), done }));
 }
 
 function parseLanguageState(value) {
@@ -278,6 +296,9 @@ export class PathwayService extends TypertRemoteService {
     const source = entry !== undefined ? "session" : selected.length > 0 ? "preset" : "none";
     const route = buildPathway(selected);
     const history = session.events;
+    const timelineSession = this.ctx.get("sessions")?.get?.(sessionId);
+    const timelineView = timelineSession ? this.ctx.get("sessionProjections")?.getProjections?.(timelineSession, ["timeline"])?.values?.timeline : null;
+    const timelineTree = timelineView?.trees?.find((tree) => tree.id === timelineView.activeTreeId);
     const bundles = {};
     for (const id of CREATOR_IDS) {
       if (id === route?.id || history.some((event) => event.bundle === id)) {
@@ -292,6 +313,7 @@ export class PathwayService extends TypertRemoteService {
       creators: ACTIVE_CREATORS.map(creatorSummary),
       comingSoon: COMING_SOON_CREATORS.map(comingSoonSummary),
       language: this.getLanguageState(),
+      timeline: timelineTree ? { title: timelineTree.title, tasks: timelineTasks(timelineTree.tasks) } : null,
       route,
       history,
       bundles,
@@ -351,11 +373,15 @@ export class PathwayService extends TypertRemoteService {
     const current = this.snapshot(id, store);
     if (current.updatedAt !== revision) throw new Error("Workflow changed. Refresh before trying again.");
     const active = current.progress?.currentStage;
-    if (active?.key !== stage) throw new Error("Only the active stage can be updated.");
+    if (action !== "resume-stage" && active?.key !== stage) throw new Error("Only the active stage can be updated.");
     if (current.pendingApproval) throw new Error("Resolve the pending skip approval before updating the stage.");
 
     const session = { ...normalizeSession(store.sessions[id], VALID_IDS), active: current.route.id, pending: null };
-    if (action === "start") {
+    if (action === "resume-stage") {
+      const target = current.progress?.stages.find((item) => item.key === stage);
+      if (!target || target.key === active?.key) throw new Error("Choose a different stage to resume.");
+      store.sessions[id] = checkpointStage(session, current.route, stage, "running", note || target.evidence || "", { source: "user", resume: true });
+    } else if (action === "start") {
       if (!active.stale && active.state !== "pending" && active.state !== "blocked") throw new Error("Only a pending, blocked, or stale stage can be started.");
       store.sessions[id] = checkpointStage(session, current.route, stage, "running", note, { source: "user" });
     } else {

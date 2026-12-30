@@ -392,7 +392,7 @@
         }
       };
 
-      const EVENT_FILTERS = [["switch", "Switch"], ["start", "Start"], ["done", "Done"], ["skip", "Skip"], ["blocked", "Blocked"], ["approval", "Approval"], ["evidence", "Evidence"]];
+      const EVENT_FILTERS = [["switch", "Switch"], ["start", "Start"], ["pause", "Pause"], ["done", "Done"], ["skip", "Skip"], ["blocked", "Blocked"], ["approval", "Approval"], ["evidence", "Evidence"]];
       const BLOCKED_WHY = {
         "addy:verify": "needs a browser",
         "superpowers:isolate": "needs isolated execution",
@@ -753,9 +753,24 @@
         );
       }
 
-      function FlowView({ creatorId, derived, pending, stageActions, skipActions, uiCopy, language }) {
+      function FlowView({ creatorId, derived, pending, stageActions, skipActions, uiCopy, language, act, revision, timeline }) {
+        const [resumeError, setResumeError] = useState("");
+        const [resuming, setResuming] = useState(false);
         const current = derived.currentStage;
         const status = derived.status;
+        const resumeLabel = { en: "Continue from this stage", id: "Lanjutkan dari tahap ini", jp: "この段階から続ける", kr: "이 단계부터 계속", cn: "从此阶段继续", es: "Continuar desde esta etapa", fr: "Continuer depuis cette étape", ru: "Продолжить с этого этапа" }[language] ?? "Continue from this stage";
+        const taskCopy = {
+          en: ["Timeline tasks", "No tasks in the selected Timeline.", "Pending", "In progress", "Paused", "Blocked", "Done", "Retired"],
+          id: ["Tugas Timeline", "Belum ada tugas di Timeline yang dipilih.", "Belum dimulai", "Sedang berjalan", "Dijeda", "Terhambat", "Selesai", "Dihentikan"],
+          jp: ["Timeline のタスク", "選択した Timeline にタスクはありません。", "未着手", "進行中", "一時停止", "ブロック", "完了", "終了"],
+          kr: ["Timeline 작업", "선택한 Timeline에 작업이 없습니다.", "대기", "진행 중", "일시 중지", "차단됨", "완료", "종료"],
+          cn: ["Timeline 任务", "所选 Timeline 中没有任务。", "待处理", "进行中", "已暂停", "受阻", "已完成", "已停用"],
+          es: ["Tareas de Timeline", "No hay tareas en el Timeline seleccionado.", "Pendiente", "En curso", "Pausada", "Bloqueada", "Completada", "Retirada"],
+          fr: ["Tâches Timeline", "Aucune tâche dans le Timeline sélectionné.", "À faire", "En cours", "En pause", "Bloquée", "Terminée", "Retirée"],
+          ru: ["Задачи Timeline", "В выбранном Timeline нет задач.", "Ожидает", "В работе", "Приостановлена", "Заблокирована", "Готово", "Снята"]
+        }[language] ?? ["Timeline tasks", "No tasks in the selected Timeline.", "Pending", "In progress", "Paused", "Blocked", "Done", "Retired"];
+        const taskStatuses = Object.fromEntries(["pending", "active", "paused", "blocked", "done", "retired"].map((key, index) => [key, taskCopy[index + 2]]));
+        const noTimeline = { en: "No Timeline task tree is selected or available for this session.", id: "Belum ada task tree Timeline yang dipilih atau tersedia untuk sesi ini.", jp: "このセッションで選択または利用できる Timeline はありません。", kr: "이 세션에서 선택했거나 사용할 수 있는 Timeline이 없습니다.", cn: "此会话尚未选择 Timeline，或 Timeline 不可用。", es: "No hay un Timeline seleccionado o disponible para esta sesión.", fr: "Aucun Timeline sélectionné ou disponible pour cette session.", ru: "Для этой сессии Timeline не выбран или недоступен." }[language] ?? "No Timeline task tree is selected or available for this session.";
         return h(React.Fragment, null,
           h("div", { className: "pw-flow" },
             derived.stages.map((stage) => {
@@ -795,12 +810,12 @@
                   ));
                   body.push(h("div", { key: "lbl", className: "pw-lbl" }, uiCopy.stillRequired));
                   body.push(h("div", { key: "req", className: "pw-box pw-checks" },
-                    stillRequired.map((item, index) => h("div", { key: index, className: "pw-chk" }, h("i", null, "✓"), h("span", null, item)))
+                    stillRequired.map((item, index) => h("div", { key: index, className: "pw-chk" }, h("i", { "aria-hidden": true }, "•"), h("span", null, item)))
                   ));
                 } else {
                   body.push(h("div", { key: "dw", className: "pw-lbl" }, uiCopy.doneWhen));
                   body.push(h("div", { key: "checks", className: "pw-box pw-checks" },
-                    criteria.map((item, index) => h("div", { key: index, className: "pw-chk" }, h("i", null, "✓"), h("span", null, item)))
+                    criteria.map((item, index) => h("div", { key: index, className: "pw-chk" }, h("i", { "aria-hidden": true }, "•"), h("span", null, item)))
                   ));
                   body.push(h("div", { key: "el", className: "pw-lbl" }, uiCopy.evidenceSoFar));
                   body.push(h("div", { key: "ev", className: "pw-box" },
@@ -829,6 +844,15 @@
               if (activeCard && skipped) body.push(h("div", { key: "skipact", className: "pw-body2" },
                 h("div", { className: "pw-skipnote" }, `${uiCopy.youApprovedAt} ${formatClock(stage.updatedAt)}. ${uiCopy.reasonLabel}: “${reason || uiCopy.noReasonRecorded}” ${uiCopy.skippedResolved}`)
               ));
+              if (!activeCard && !pending) {
+                body.push(h("button", { key: "resume", type: "button", className: "pw-toolbtn pw-resume", disabled: resuming, onClick: async () => {
+                  setResumeError("");
+                  setResuming(true);
+                  try { await act({ stage: stage.key, revision, action: "resume-stage" }); }
+                  catch (error) { setResumeError(errorText(error)); }
+                  finally { setResuming(false); }
+                } }, resumeLabel));
+              }
               return h("article", {
                 key: stage.key,
                 className: cls,
@@ -847,8 +871,20 @@
                 ),
                 body
               );
-            })
+            }),
+            h("section", { className: "pw-tasks", "aria-label": taskCopy[0] },
+              h("div", { className: "pw-tasks-head" },
+                h("span", { className: "pw-tasks-label" }, taskCopy[0]),
+                timeline ? h("span", { className: "pw-tasks-title" }, timeline.title) : null
+              ),
+              !timeline ? h("p", { className: "pw-tasks-empty" }, noTimeline) : timeline.tasks.length ? h("ul", { className: "pw-tasks-list" }, timeline.tasks.map((task) =>
+                h("li", { key: task.id, className: "pw-task" },
+                  h("span", { className: "pw-task-title" }, task.title),
+                  h("span", { className: "pw-task-status", "data-status": task.status }, taskStatuses[task.status] ?? task.status)
+                ))) : h("p", { className: "pw-tasks-empty" }, taskCopy[1])
+            )
           ),
+          resumeError ? h("div", { className: "pw-error", role: "alert" }, resumeError) : null,
           h("div", { className: "pw-foot" },
             h("span", { className: "pw-finfo", "aria-hidden": true }, "i"),
             h("span", null, (() => {
@@ -1149,6 +1185,7 @@
       function HistoryTab({ events, activeBundle, uiCopy, language }) {
         const [filters, setFilters] = useState({ bundle: "all", type: "all" });
         const scroller = useRef(null);
+        const pauseLabel = { en: "Pause", id: "Jeda", jp: "一時停止", kr: "일시 중지", cn: "暂停", es: "Pausa", fr: "Pause", ru: "Пауза" }[language] ?? "Pause";
         const filtered = events.filter((event) => (filters.bundle === "all" || event.bundle === filters.bundle) && (filters.type === "all" || event.type === filters.type));
         useEffect(() => {
           const el = scroller.current;
@@ -1159,6 +1196,7 @@
           return () => cancelAnimationFrame(frame);
         }, [events.length, filters.bundle, filters.type]);
         const typeLabel = (event) => {
+          if (event.type === "pause") return pauseLabel.toUpperCase();
           if (event.type === "approval") return event.outcome === "approved" ? uiCopy.approved.toUpperCase() : event.outcome === "denied" ? uiCopy.declined.toUpperCase() : uiCopy.requested.toUpperCase();
           return (uiCopy.eventTypes[event.type] ?? EVENT_LABELS[event.type] ?? String(event.type)).toUpperCase();
         };
@@ -1222,7 +1260,7 @@
                   type: "button",
                   className: classNames("pw-chip", filters.type === id && "is-on"),
                   onClick: () => setFilters((old) => ({ ...old, type: id }))
-                }, uiCopy.eventTypes[id] ?? label))
+                }, id === "pause" ? pauseLabel : uiCopy.eventTypes[id] ?? label))
               )
             ),
             h("div", { className: "pw-history-scroll", ref: scroller },
@@ -1317,13 +1355,15 @@
          const act = async (decision) => {
            setNotice("");
            try {
-             const next = await stageAction(decision);
-             setSnapshot(next);
-             window.dispatchEvent(new Event("pathway-change"));
-             setNotice({
-                start: uiCopy.stageProgress.replace("{stage}", current.title),
-                "save-evidence": uiCopy.evidenceSaved,
-                "confirm-complete": uiCopy.stageCompleted.replace("{stage}", current.title)
+              const next = await stageAction(decision);
+              setSnapshot(next);
+              window.dispatchEvent(new Event("pathway-change"));
+              const chosen = derived?.stages.find((stage) => stage.key === decision.stage);
+              setNotice({
+                 start: uiCopy.stageProgress.replace("{stage}", chosen?.title ?? ""),
+                 "resume-stage": uiCopy.stageProgress.replace("{stage}", chosen?.title ?? ""),
+                 "save-evidence": uiCopy.evidenceSaved,
+                 "confirm-complete": uiCopy.stageCompleted.replace("{stage}", chosen?.title ?? "")
              }[decision.action]);
            } catch (error) {
              await refresh({ silent: true });
@@ -1344,7 +1384,7 @@
          if (loading && !snapshot) content = h("div", { className: "pw-empty" }, uiCopy.loading);
         else if (error && !snapshot) content = h("div", { className: "pw-error" }, error);
         else if (tab === "flow") content = active && derived
-            ? h(FlowView, { creatorId: bundleId, derived, pending, stageActions, skipActions, uiCopy, language: uiLanguage })
+             ? h(FlowView, { creatorId: bundleId, derived, pending, stageActions, skipActions, uiCopy, language: uiLanguage, act, revision: snapshot.updatedAt, timeline: snapshot.timeline })
           : h(React.Fragment, null,
               h("div", { className: "pw-empty" }, snapshot?.route ? uiCopy.inactiveBundle.replace("{workflow}", CREATOR_BY_ID.get(snapshot.route.id)?.name ?? snapshot.route.id).replace("{bundle}", creator.name) : uiCopy.noWorkflow.replace("{bundle}", creator.name)),
               h("div", { className: "pw-foot" }, h("span", { className: "pw-finfo", "aria-hidden": true }, "i"), h("span", null, uiCopy.oneBundlePerSession))
@@ -1615,6 +1655,20 @@
 .pw-body > :is(.pw-flow, .pw-lens, .pw-skills, .pw-hist), .pw-history-scroll { flex: 1; min-height: 0; }
 .pw-body > :is(.pw-flow, .pw-lens, .pw-skills) { overflow: auto; }
 .pw-flow { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pw-tasks { border: 1px solid var(--pw-border); border-radius: 12px; background: var(--pw-card); padding: 12px; min-width: 0; }
+.pw-tasks-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 9px; border-bottom: 1px solid var(--pw-border); }
+.pw-tasks-label { font-family: "Geist Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--pw-muted); }
+.pw-tasks-title { font-size: 13px; font-weight: 600; color: var(--pw-text); overflow-wrap: anywhere; }
+.pw-tasks-list { list-style: none; margin: 0; padding: 0; }
+.pw-task { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--pw-border); font-size: 12px; line-height: 1.45; }
+.pw-task:last-child { border-bottom: 0; padding-bottom: 0; }
+.pw-task-title { min-width: 0; color: var(--pw-text); overflow-wrap: anywhere; }
+.pw-task-status { flex: none; color: var(--pw-muted); font-size: 11px; text-align: right; }
+.pw-task-status[data-status="done"] { color: var(--pw-ok); }
+.pw-task-status[data-status="blocked"] { color: var(--pw-error); }
+.pw-task-status[data-status="active"] { color: color-mix(in srgb, var(--a) 58%, var(--pw-text)); }
+.pw-tasks-empty { color: var(--pw-muted); font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
+.pw-deck .pw-resume { margin: 8px 0 0 29px; min-height: 32px; }
 .pw-card { border: 1px solid var(--pw-border); background: var(--pw-card); border-radius: 12px; padding: 10px 12px; min-width: 0; }
 .pw-card-done { background: color-mix(in srgb, var(--pw-bg) 50%, var(--pw-card)); }
 .pw-card-up { background: var(--pw-bg); border-color: var(--pw-border); }

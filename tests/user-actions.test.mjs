@@ -74,6 +74,113 @@ function skip(stage, callId, sessionId = "session-1") {
   };
 }
 
+test("user can resume at a chosen stage without claiming earlier work is complete", async (t) => {
+  const { service, decide } = host(t);
+  const selected = await service.select("session-1", ["matt"]);
+  const resumed = await decide(selected, "resume-stage", { stage: "matt:implement" });
+  assert.equal(resumed.progress.currentStage.key, "matt:implement");
+  assert.equal(resumed.progress.currentStage.state, "running");
+  assert.deepEqual(resumed.progress.stages.slice(0, 3).map((stage) => stage.state), ["pending", "pending", "pending"]);
+  const reloaded = await service.status("session-1");
+  assert.equal(reloaded.progress.currentStage.key, "matt:implement");
+  const complete = await decide(reloaded, "confirm-complete", { note: "Existing work verified" });
+  assert.equal(complete.progress.currentStage.key, "matt:review");
+  assert.deepEqual(complete.progress.stages.slice(0, 3).map((stage) => stage.state), ["pending", "pending", "pending"]);
+});
+
+test("choosing another stage pauses the currently running stage", async (t) => {
+  const { service, decide } = host(t);
+  const selected = await service.select("session-1", ["matt"]);
+  const running = await decide(selected, "start");
+  const saved = await decide(running, "save-evidence", { note: "Notes already recorded" });
+  const moved = await decide(saved, "resume-stage", { stage: "matt:implement" });
+  assert.equal(moved.progress.currentStage.key, "matt:implement");
+  assert.equal(moved.progress.stages[0].state, "pending");
+  assert.equal(moved.progress.stages[0].evidence, "Notes already recorded");
+  assert.equal((await service.status("session-1")).progress.currentStage.key, "matt:implement");
+  const returned = await decide(moved, "resume-stage", { stage: "matt:grill" });
+  assert.equal(returned.progress.currentStage.evidence, "Notes already recorded");
+});
+
+test("user can reopen a completed stage without deleting its evidence", async (t) => {
+  const { service, decide } = host(t);
+  const selected = await service.select("session-1", ["matt"]);
+  const started = await decide(selected, "start");
+  const completed = await decide(started, "confirm-complete", { note: "Interview complete" });
+  const reopened = await decide(completed, "resume-stage", { stage: "matt:grill" });
+  assert.equal(reopened.progress.currentStage.key, "matt:grill");
+  assert.equal(reopened.progress.currentStage.evidence, "Interview complete");
+  assert.ok(reopened.history.some((event) => event.type === "done" && event.note === "Interview complete"));
+});
+
+test("snapshot shows the selected Timeline tree from the same session", async (t) => {
+  const { service } = host(t);
+  const originalGet = service.ctx.get;
+  service.ctx.get = (name) => name === "sessionProjections" ? { getProjections(session, keys) {
+    assert.equal(session.id, "session-1");
+    assert.deepEqual(keys, ["timeline"]);
+    return { values: { timeline: { activeTreeId: "tree-1", trees: [{ id: "other", title: "Other project", tasks: [
+      { id: "secret", parent: null, title: "Other task", status: "active", done: [0, 1] }
+    ] }, { id: "tree-1", title: "Project", tasks: [
+      { id: "group", parent: null, title: "Group", status: "pending", done: [0, 1] },
+      { id: "a", parent: "group", title: "Finished", status: "done", done: [1, 1] },
+      { id: "b", parent: null, title: "Remaining", status: "pending", done: [0, 1] },
+      { id: "retired", parent: null, title: "Removed", status: "retired", done: [0, 1] }
+    ] }] } } };
+  } } : originalGet(name);
+  const snapshot = await service.status("session-1");
+  assert.equal(snapshot.timeline.title, "Project");
+  assert.deepEqual(snapshot.timeline.tasks.map(({ title, status }) => [title, status]), [["Group", "done"], ["Finished", "done"], ["Remaining", "pending"]]);
+});
+
+test("snapshot remains available when no Timeline projection is present", async (t) => {
+  const { service } = host(t);
+  const snapshot = await service.status("session-1");
+  assert.equal(snapshot.timeline, null);
+});
+
+test("a missing session never exposes another session's Timeline", async (t) => {
+  const { service } = host(t);
+  const originalGet = service.ctx.get;
+  service.ctx.get = (name) => name === "sessionProjections" ? { getProjections() {
+    throw new Error("Timeline must not be read without the requested session");
+  } } : originalGet(name);
+  const snapshot = await service.status("session-2");
+  assert.equal(snapshot.timeline, null);
+});
+
+test("Timeline status reflects later changes in the same session", async (t) => {
+  const { service } = host(t);
+  const originalGet = service.ctx.get;
+  let status = "pending";
+  service.ctx.get = (name) => name === "sessionProjections" ? { getProjections() {
+    return { values: { timeline: { activeTreeId: "tree-1", trees: [{ id: "tree-1", title: "Project", tasks: [
+      { id: "task", parent: null, title: "Work", status, done: [status === "done" ? 1 : 0, 1] }
+    ] }] } } };
+  } } : originalGet(name);
+  assert.equal((await service.status("session-1")).timeline.tasks[0].status, "pending");
+  status = "done";
+  assert.equal((await service.status("session-1")).timeline.tasks[0].status, "done");
+});
+
+test("Timeline group status follows the states of its active children", async (t) => {
+  const { service } = host(t);
+  const originalGet = service.ctx.get;
+  let childStates = ["done", "pending"];
+  service.ctx.get = (name) => name === "sessionProjections" ? { getProjections() {
+    const tasks = [{ id: "group", parent: null, title: "Group", status: "pending", done: [0, 1] },
+      ...childStates.map((status, index) => ({ id: String(index), parent: "group", title: String(index), status, done: [0, 1] }))];
+    return { values: { timeline: { activeTreeId: "tree-1", trees: [{ id: "tree-1", title: "Project", tasks }] } } };
+  } } : originalGet(name);
+  for (const [states, expected] of [
+    [["done", "done"], "done"], [["done", "pending"], "pending"], [["blocked", "active"], "active"],
+    [["blocked", "paused"], "blocked"], [["paused", "pending"], "paused"], [["retired", "done"], "done"]
+  ]) {
+    childStates = states;
+    assert.equal((await service.status("session-1")).timeline.tasks[0].status, expected);
+  }
+});
+
 for (const creator of CREATOR_IDS) {
   test(`${creator} supports user start, evidence, and explicit completion`, async (t) => {
     const { service, decide, descriptor, tool } = host(t);
