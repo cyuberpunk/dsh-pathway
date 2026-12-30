@@ -38,6 +38,9 @@
   "files": [
     "index.mjs",
     "pathway-guidance.mjs",
+    "host-note-locales.mjs",
+    "approval-locales.mjs",
+    "client/workflow-locales.mjs",
     "pathway-language.mjs",
     "pathway-data.mjs",
     "pathway-pstack.mjs",

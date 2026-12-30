@@ -22,7 +22,7 @@ export function parseLanguagePreferences(value) {
 
 export function normalizeDshLocale(locale) {
   if (typeof locale !== "string") return "en";
-  const language = locale.trim().toLowerCase().split("-")[0];
+  const language = locale.trim().toLowerCase().split(/[-_]/)[0];
   const normalized = LANGUAGE_ALIASES[language] ?? language;
   return LANGUAGE_IDS.has(normalized) ? normalized : "en";
 }
@@ -52,7 +52,7 @@ export function readLanguagePreferences(filePath) {
   }
   if (store?.version !== PREFERENCES_VERSION) return DEFAULT_LANGUAGE_PREFERENCES;
   try {
-    return parseLanguagePreferences(store.preferences);
+    return parseLanguagePreferences({ systemLanguage: store.preferences?.systemLanguage, deckLanguage: "auto" });
   } catch (error) {
     if (error instanceof TypeError) return DEFAULT_LANGUAGE_PREFERENCES;
     throw error;

@@ -228,15 +228,18 @@ test("store keeps every bundle's history in one file and both bundles derive fro
   }
 });
 
-test("language prompt keeps work prose selective and protocol identifiers intact", () => {
+test("Pathway notes use its language while conversation and documents follow the user", () => {
   const route = buildPathway(["pstack"]);
   const prompt = renderPathwayPrompt({ route, history: [], pstack: { playbook: null } }, {
     preferences: { systemLanguage: "id", deckLanguage: "jp" },
     systemLanguage: "id",
     deckLanguage: "jp"
   });
-  assert.match(prompt, /System language: id/);
-  assert.match(prompt, /Deck language: jp/);
+  assert.match(prompt, /Pathway language: id/);
+  assert.match(prompt, /agent-written Pathway notes/);
+  assert.match(prompt, /explicit language instructions/);
+  assert.match(prompt, /language used at the start of the chat/);
+  assert.doesNotMatch(prompt, /Deck language: jp/);
   assert.match(prompt, /pstack:design/);
   assert.match(prompt, /pstack-principle-model-the-domain/);
   assert.match(prompt, /Preserve technical terms/);
@@ -246,8 +249,8 @@ test("language prompt keeps work prose selective and protocol identifiers intact
     systemLanguage: "auto",
     deckLanguage: "auto"
   });
+  assert.match(automaticPrompt, /Pathway language: auto/);
   assert.match(automaticPrompt, /follow the user's language in the current work context/);
-  assert.match(automaticPrompt, /use the resolved system language/);
 });
 
 test("client mounts language remotes and injects the DSH locale service", async () => {
@@ -340,11 +343,23 @@ test("language settings and dock sync preserve local choices", async () => {
       }
     },
     inject(keys, register) {
-      if (keys[0] === "remote.pathway") register({ remote: { pathway: { status: async () => snapshot } } });
+      if (keys.length === 2 && keys[0] === "locale" && keys[1] === "remote.pathway") {
+        register({ locale, remote: { pathway: { syncDshLocale: async () => ({ ok: true }) } } });
+        return;
+      }
+      if (keys[0] === "remote.pathway") register({ remote: { pathway: {
+        status: async () => ({ ok: true, value: snapshot }),
+        getLanguageState: async () => ({ ok: true, value: snapshot.language }),
+        setLanguagePreferences: async (preferences) => {
+          preferenceCalls.push(preferences);
+          return { ok: true, value: { preferences, systemLanguage: preferences.systemLanguage, deckLanguage: preferences.systemLanguage } };
+        }
+      } } });
       if (keys[0] === "locale") register({ locale });
     },
     effect() {}
   });
+  assert.ok(surfaces.get("settings.section"), "Pathway language belongs in DSH Settings");
   const deck = decks.get("pathway-deck-addy");
   const props = {
     ...deck.entry.inject("language-session"),
@@ -384,32 +399,23 @@ test("language settings and dock sync preserve local choices", async () => {
     return results;
   }
 
+  const settings = surfaces.get("settings.section");
+  state[0] = snapshot.language;
+  cursor = 0;
+  let settingsTree = renderTree(settings.component({}));
+  const settingsSelect = findAll(settingsTree, (node) => node.type === "select");
+  assert.equal(settingsSelect.length, 1);
+  assert.equal(findAll(settingsSelect[0], (node) => node.type === "option").length, 9);
+  await settingsSelect[0].props.onChange({ target: { value: "id" } });
+  assert.equal(preferenceCalls.length, 1);
+  assert.equal(preferenceCalls[0].systemLanguage, "id");
+  assert.equal(preferenceCalls[0].deckLanguage, "auto");
+  assert.deepEqual(pathwayChanges, ["pathway-change"]);
+  state.length = 0;
   let tree = render();
   assert.deepEqual(syncCalls, []);
   tree = render();
-  const languageTab = findAll(tree, (node) => node.props.role === "tab" && node.children.includes("言語設定"))[0];
-  languageTab.props.onClick();
-  tree = render();
-  let selects = findAll(tree, (node) => node.type === "select");
-  assert.equal(selects.length, 2);
-  assert.deepEqual(selects.map((select) => select.props.value), ["auto", "fr"]);
-  assert.deepEqual(selects.map((select) => findAll(select, (node) => node.type === "option").length), [9, 9]);
-  const saves = [
-    selects[0].props.onChange({ target: { value: "id" } }),
-    selects[1].props.onChange({ target: { value: "jp" } })
-  ];
-  await Promise.all(saves);
-  assert.deepEqual(pathwayChanges, ["pathway-change", "pathway-change"]);
-  tree = render();
-  assert.equal(
-    findAll(tree, (node) => node.props.role === "tab" && node.children.includes("Pengaturan bahasa")).length,
-    1
-  );
-
-  assert.deepEqual(
-    preferenceCalls.map(({ systemLanguage, deckLanguage }) => `${systemLanguage}:${deckLanguage}`),
-    ["id:fr", "id:jp"]
-  );
+  assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes("言語設定")).length, 0);
   for (const [systemLanguage, skills, history, closeDeck, skillTitle, expandAll, flowLabel, lensLabel, openSignals, noSignals, skillTotal] of [
     ["en", "Skills", "History", "Close deck", "Skills in this bundle", "Expand all", "Flow", "Signals", "Open signals", "No signals yet. A blocked attempt or an approval request appears here as soon as it happens.", "total"],
     ["id", "Keahlian", "Riwayat", "Tutup deck", "Skill di bundle ini", "Luaskan semua", "Alur", "Sinyal", "Sinyal terbuka", "Belum ada sinyal. Upaya yang terblokir atau permintaan persetujuan akan muncul di sini.", "total"],
@@ -420,8 +426,7 @@ test("language settings and dock sync preserve local choices", async () => {
     ["es", "Habilidades", "Historial", "Cerrar el deck", "Skills de este bundle", "Expandir todo", "Flujo", "Señales", "Señales abiertas", "Todavía no hay señales. Aquí aparecerá un intento bloqueado o una solicitud de aprobación.", "en total"],
     ["fr", "Compétences", "Historique", "Fermer le deck", "Skills de ce bundle", "Tout développer", "Flux", "Signaux", "Signaux ouverts", "Aucun signal pour le moment. Une tentative bloquée ou une demande d’approbation apparaîtra ici.", "au total"]
   ]) {
-    selects = findAll(tree, (node) => node.type === "select");
-    await selects[0].props.onChange({ target: { value: systemLanguage } });
+    snapshot.language.preferences.systemLanguage = systemLanguage;
     tree = render();
     assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes(skills)).length, 1);
     assert.equal(findAll(tree, (node) => node.props.role === "tab" && node.children.includes(history)).length, 1);
@@ -433,15 +438,20 @@ test("language settings and dock sync preserve local choices", async () => {
     tree = render();
     assert.equal(findAll(tree, (node) => node.children.includes(openSignals)).length, 1);
     assert.equal(findAll(tree, (node) => node.children.includes(noSignals)).length, 1);
-    findAll(tree, (node) => node.props.role === "tab")[4].props.onClick();
-    tree = render();
     tabs = findAll(tree, (node) => node.props.role === "tab");
     tabs[2].props.onClick();
     tree = render();
     assert.equal(findAll(tree, (node) => node.children.includes(skillTitle)).length, 1);
     assert.equal(findAll(tree, (node) => node.children.includes(expandAll)).length, 1);
     assert.equal(findAll(tree, (node) => node.type === "span" && node.children.some((child) => typeof child === "string" && child.includes(skillTotal))).length, 1);
-    findAll(tree, (node) => node.props.role === "tab")[4].props.onClick();
+    if (systemLanguage === "id") {
+      findAll(tree, (node) => node.type === "button" && node.children.includes("Luaskan semua"))[0].props.onClick();
+      tree = render();
+      assert.ok(findAll(tree, (node) => node.children.includes("Tulis PRD dan ruang lingkup sebelum membuat kode.")).length > 0);
+      findAll(tree, (node) => node.type === "button" && node.children.includes("Ciutkan semua"))[0].props.onClick();
+      tree = render();
+    }
+    findAll(tree, (node) => node.props.role === "tab")[0].props.onClick();
     tree = render();
   }
 
@@ -524,9 +534,9 @@ test("language settings and dock sync preserve local choices", async () => {
   let actionTree = render();
   assert.ok(findAll(actionTree, (node) => node.type === "button" && node.children.includes("Ask agent")).length === 1);
   findAll(actionTree, (node) => node.type === "button" && node.children.includes("Ask agent"))[0].props.onClick();
-  assert.ok(handoffMessage.includes("Travaillez sur Design (pstack:design) dans le workflow Addy Osmani."));
-  assert.ok(handoffMessage.includes("Critères de fin : reviewable design"));
-  assert.ok(handoffMessage.includes("Preuves enregistrées : prior evidence"));
+  assert.ok(handoffMessage.includes("Work on Design (pstack:design) in the Addy Osmani workflow."));
+  assert.ok(handoffMessage.includes("Done when: reviewable design"));
+  assert.ok(handoffMessage.includes("Evidence on record: prior evidence"));
   actionTree = render();
   assert.equal(findAll(actionTree, (node) => node.children.includes("Draft added to chat. Review it and send when ready.")).length, 1);
   const startStage = findAll(actionTree, (node) => node.type === "button" && node.children.includes("Start stage"))[0];
@@ -584,7 +594,8 @@ test("language settings and dock sync preserve local choices", async () => {
     pstackTree = renderTree(pstackDeck.component(pstackProps));
     assert.equal(findAll(pstackTree, (node) => node.type === "b" && node.children.includes(proofTitle)).length, 1);
     assert.equal(findAll(pstackTree, (node) => node.props.className === "pw-sumd" && node.children.includes(evidenceSummary)).length, 1);
-    assert.equal(findAll(pstackTree, (node) => node.props.className === "pw-led-t" && node.children.includes("Model and design")).length, 1);
+    assert.equal(findAll(pstackTree, (node) => node.props.className === "pw-led-t" && node.children.some((child) => typeof child === "string" && child.includes("Model and design"))).length, 1);
+    if (systemLanguage !== "en") assert.notEqual(findAll(pstackTree, (node) => node.props.className === "pw-led-t")[0].children[0], "Model and design");
     assert.equal(findAll(pstackTree, (node) => node.type === "b" && node.children.includes(stalenessRule)).length, 1);
     assert.equal(findAll(pstackTree, (node) => node.props.className === "pw-lout" && node.children.includes("Evidence recorded")).length, 1);
   }

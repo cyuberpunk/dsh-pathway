@@ -552,13 +552,12 @@ function quoteNote(note) {
 }
 
 function languageGuide(languageState) {
-  const { systemLanguage, deckLanguage } = languageState ?? { systemLanguage: "auto", deckLanguage: "auto" };
+  const { systemLanguage } = languageState ?? { systemLanguage: "auto" };
   return [
-    `System language: ${systemLanguage}. Use it for Pathway explanations and interface copy.`,
-    `Deck language: ${deckLanguage}. Use it for requested work-context prose.`,
-    "Translate only useful work-context prose. Preserve technical terms, product and library names, identifiers, commands, code, numbers, and quotations. Do not add facts, change constraints, or remove negations.",
-    ...(systemLanguage === "auto" ? ["When no DSH locale is available, follow the user's language in the current work context for Pathway explanations."] : []),
-    ...(deckLanguage === "auto" ? ["When deck language is auto, use the resolved system language or, if no DSH locale is available, the user's language in the current work context."] : [])
+    `Pathway language: ${systemLanguage}. Use it for agent-written Pathway notes, including checkpoint evidence, blockers, and approval notes.`,
+    "For conversation and generated work, follow the user's explicit language instructions; otherwise use the language used at the start of the chat. Pathway language does not override these instructions.",
+    "Preserve technical terms, product and library names, identifiers, commands, code, numbers, and quotations. Do not add facts, change constraints, or remove negations.",
+    ...(systemLanguage === "auto" ? ["When no DSH locale is available, follow the user's language in the current work context for Pathway notes."] : [])
   ];
 }
 

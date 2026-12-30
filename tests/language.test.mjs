@@ -37,6 +37,7 @@ test("normalizes supported DSH locale aliases and falls back to English", () => 
   assert.equal(normalizeDshLocale("ja-JP"), "jp");
   assert.equal(normalizeDshLocale("ko-KR"), "kr");
   assert.equal(normalizeDshLocale("zh-CN"), "cn");
+  assert.equal(normalizeDshLocale("ja_JP"), "jp");
   assert.equal(normalizeDshLocale("xx-XX"), "en");
 });
 
@@ -67,7 +68,7 @@ test("persists language preferences across reload", () => {
   const { readLanguagePreferences, writeLanguagePreferences } = api();
   withTempDir((directory) => {
     const file = join(directory, "nested", "preferences.json");
-    const preferences = { systemLanguage: "id", deckLanguage: "jp" };
+    const preferences = { systemLanguage: "id", deckLanguage: "auto" };
     assert.deepEqual(writeLanguagePreferences(file, preferences), preferences);
     assert.deepEqual(readLanguagePreferences(file), preferences);
   });
@@ -86,6 +87,22 @@ test("defaults missing preferences", () => {
   const { DEFAULT_LANGUAGE_PREFERENCES, readLanguagePreferences } = api();
   withTempDir((directory) => {
     assert.deepEqual(readLanguagePreferences(join(directory, "missing.json")), DEFAULT_LANGUAGE_PREFERENCES);
+  });
+});
+
+test("migrates the previous system language even when deck language is invalid", () => {
+  withTempDir((directory) => {
+    const file = join(directory, "preferences.json");
+    writeFileSync(file, JSON.stringify({ version: 1, preferences: { systemLanguage: "id", deckLanguage: "invalid" } }));
+    assert.deepEqual(api().readLanguagePreferences(file), { systemLanguage: "id", deckLanguage: "auto" });
+  });
+});
+
+test("ignores the old deck language when restoring preferences", () => {
+  withTempDir((directory) => {
+    const file = join(directory, "preferences.json");
+    writeFileSync(file, JSON.stringify({ version: 1, preferences: { systemLanguage: "id", deckLanguage: "ru" } }));
+    assert.deepEqual(api().readLanguagePreferences(file), { systemLanguage: "id", deckLanguage: "auto" });
   });
 });
 

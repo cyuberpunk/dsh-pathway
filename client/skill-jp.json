@@ -1,0 +1,606 @@
+{
+  "addy-accessibility-engineering": {
+    "description": "UIをWCAG 2.2 AAに照らして監査し、違反を修正する。",
+    "example": "購入フォームのキーボード操作を監査して。"
+  },
+  "addy-api-and-interface-design": {
+    "description": "安定したAPIとモジュールのインターフェースを設計する。",
+    "example": "予約キャンセル用の安定したAPIを設計して。"
+  },
+  "addy-browser-testing-with-devtools": {
+    "description": "Chrome DevToolsで実際のページをテストする。",
+    "example": "Chrome DevToolsで購入画面のエラーを探して。"
+  },
+  "addy-ci-cd-and-automation": {
+    "description": "CI/CDの品質チェックとデプロイを設定する。",
+    "example": "プルリクエストのCIにテストとlintのチェックを追加して。"
+  },
+  "addy-code-review-and-quality": {
+    "description": "変更の正確さと品質をレビューする。",
+    "example": "このPRの正確さと分かりやすさをレビューして。"
+  },
+  "addy-code-simplification": {
+    "description": "動作を変えずに複雑なコードを簡素化する。",
+    "example": "動作を維持したまま、この入れ子の関数を簡素化して。"
+  },
+  "addy-constraint-driven-development": {
+    "description": "品質の基準を下げないための契約を文書化する。",
+    "example": "テストカバレッジとアクセシビリティの基準を書いて。"
+  },
+  "addy-context-engineering": {
+    "description": "エージェントに渡すルールとコンテキストを改善する。",
+    "example": "このリポジトリ用にエージェントのルールとコンテキストを設定して。"
+  },
+  "addy-debugging-and-error-recovery": {
+    "description": "障害の根本原因を追跡し、復旧する。",
+    "example": "購入画面のテストが失敗し始めた原因を調べて。"
+  },
+  "addy-deprecation-and-migration": {
+    "description": "旧APIやスキーマを停止時間なしで移行する。",
+    "example": "停止時間なしで顧客IDの列名を変更して。"
+  },
+  "addy-documentation-and-adrs": {
+    "description": "設計上の決定を記録し、古くなった文書を見つける。",
+    "example": "注文用キューの選定についてADRを書いて。"
+  },
+  "addy-doubt-driven-development": {
+    "description": "先入観のないレビューで判断の妥当性を検証する。",
+    "example": "この移行計画の前提を検証して。"
+  },
+  "addy-frontend-ui-engineering": {
+    "description": "アクセシブルでレスポンシブな本番用UIを作る。",
+    "example": "アクセシブルでレスポンシブな設定ページを作って。"
+  },
+  "addy-git-workflow-and-versioning": {
+    "description": "コミット、ブランチ、プルリクエストを整理する。",
+    "example": "これらの変更をまとまりのあるコミットに分けて。"
+  },
+  "addy-idea-refine": {
+    "description": "漠然としたアイデアを体系的に検討して磨く。",
+    "example": "家庭で共有するカレンダーのアイデアを磨いて。"
+  },
+  "addy-incremental-implementation": {
+    "description": "作業を小さく検証可能な単位で届ける。",
+    "example": "チーム招待機能を小さく検証可能な単位で作って。"
+  },
+  "addy-interview-me": {
+    "description": "ユーザーに質問し、本来の意図を明らかにする。",
+    "example": "このダッシュボードの対象者について質問して。"
+  },
+  "addy-observability-and-instrumentation": {
+    "description": "診断用のログ、メトリクス、トレースを追加する。",
+    "example": "注文送信フローにトレースを追加して。"
+  },
+  "addy-performance-optimization": {
+    "description": "フロントエンドとバックエンドのボトルネックを計測して修正する。",
+    "example": "遅い商品一覧を計測し、修正して。"
+  },
+  "addy-planning-and-task-breakdown": {
+    "description": "仕様を実装可能な順序付きタスクに分ける。",
+    "example": "承認済みの仕様を順序付きタスクに分けて。"
+  },
+  "addy-security-and-hardening": {
+    "description": "一般的なセキュリティ上の欠陥からコードを守る。",
+    "example": "ログインのセッションと入力に関するリスクを監査して。"
+  },
+  "addy-shipping-and-launch": {
+    "description": "リリース、監視、ロールバックの計画を立てる。",
+    "example": "新しい購入画面のリリースとロールバックを計画して。"
+  },
+  "addy-source-driven-development": {
+    "description": "実装方針を公式ドキュメントで確認する。",
+    "example": "キャッシュを追加する前に公式ドキュメントを確認して。"
+  },
+  "addy-spec-driven-development": {
+    "description": "コードを書く前にPRDと対象範囲を定める。",
+    "example": "チーム招待の仕様を書いて。"
+  },
+  "addy-test-driven-development": {
+    "description": "失敗するテストから始め、実装とリファクタリングを行う。",
+    "example": "割引ルールを、失敗するテストから追加して。"
+  },
+  "addy-using-agent-skills": {
+    "description": "作業に適したスキルを探して使う。",
+    "example": "不安定なログインテストにはどのスキルが合う？"
+  },
+  "superpowers-brainstorming": {
+    "description": "作る前に要件と選択肢を検討する。",
+    "example": "チーム共有カレンダーの選択肢を検討して。"
+  },
+  "superpowers-diagnosing-superpowers": {
+    "description": "Superpowersセッションが計画から外れた原因を診断する。",
+    "example": "このSuperpowersセッションで作業を繰り返したのはなぜ？"
+  },
+  "superpowers-dispatching-parallel-agents": {
+    "description": "独立したタスクを並行エージェントに委任する。",
+    "example": "この3件のテスト失敗をエージェントに分担して。"
+  },
+  "superpowers-executing-plans": {
+    "description": "作成済みの計画を現在のセッションで実行する。",
+    "example": "この計画を現在のセッションで実行して。"
+  },
+  "superpowers-finishing-a-development-branch": {
+    "description": "テスト済みの開発ブランチのマージ方法を決める。",
+    "example": "このテスト済みブランチをどうマージすべき？"
+  },
+  "superpowers-receiving-code-review": {
+    "description": "コードを変更する前にレビュー指摘を評価する。",
+    "example": "編集前にこのレビューコメントを評価して。"
+  },
+  "superpowers-requesting-code-review": {
+    "description": "要件を満たしているかレビューを依頼する。",
+    "example": "マージ前に認証の変更をレビューして。"
+  },
+  "superpowers-subagent-driven-development": {
+    "description": "新しいサブエージェントを使って計画のタスクを実装する。",
+    "example": "これらの独立したタスクにサブエージェントを使って。"
+  },
+  "superpowers-systematic-debugging": {
+    "description": "修正案を出す前に根本原因を見つける。",
+    "example": "保存ボタンが時々失敗する原因を追跡して。"
+  },
+  "superpowers-test-driven-development": {
+    "description": "テストを先に書いてから実装する。",
+    "example": "日付パーサーのバグを失敗するテストから修正して。"
+  },
+  "superpowers-using-git-worktrees": {
+    "description": "git worktreeで機能開発を分離する。",
+    "example": "この機能用に独立したworktreeを作って。"
+  },
+  "superpowers-using-superpowers": {
+    "description": "回答前に関連するスキルを探して呼び出す。",
+    "example": "このリファクタリングにはどのスキルが適用できる？"
+  },
+  "superpowers-verification-before-completion": {
+    "description": "完了を報告する前にチェックを実行する。",
+    "example": "この修正の完了を報告する前にチェックを実行して。"
+  },
+  "superpowers-writing-plans": {
+    "description": "要件を段階的な計画にまとめる。",
+    "example": "この仕様を実装計画にして。"
+  },
+  "superpowers-writing-skills": {
+    "description": "エージェント用スキルを作成、編集、検証する。",
+    "example": "SQL移行をレビューするスキルを検証して。"
+  },
+  "matt-ask-matt": {
+    "description": "タスクに適したMattのスキルを案内する。",
+    "example": "このアイデアをチケットにするにはどのスキルが合う？"
+  },
+  "matt-code-review": {
+    "description": "リポジトリの基準と仕様に照らして変更をレビューする。",
+    "example": "このブランチを仕様と基準に照らしてレビューして。"
+  },
+  "matt-codebase-design": {
+    "description": "深いモジュールのインターフェースとテスト可能な境界を設計する。",
+    "example": "この密結合なモジュールにより良いインターフェースを考えて。"
+  },
+  "matt-diagnosing-bugs": {
+    "description": "難しいバグやパフォーマンスの低下を診断する。",
+    "example": "このworkerで断続的に起きるタイムアウトを診断して。"
+  },
+  "matt-domain-modeling": {
+    "description": "ドメイン用語、用語集、ADRを明確にする。",
+    "example": "用語集でアカウントと組織の違いを定義して。"
+  },
+  "matt-grill-me": {
+    "description": "徹底的な質問を通じて計画を磨く。",
+    "example": "顧客アカウントの移行計画を厳しく検証して。"
+  },
+  "matt-grill-with-docs": {
+    "description": "計画を質問で検証し、ADRと用語集に記録する。",
+    "example": "このデータモデルを検証してADRを書いて。"
+  },
+  "matt-grilling": {
+    "description": "計画、判断、アイデアを厳しく検証する。",
+    "example": "チーム権限に関する提案を厳しく検証して。"
+  },
+  "matt-handoff": {
+    "description": "別のエージェントが続行できる引き継ぎを書く。",
+    "example": "別のエージェントが続行できる引き継ぎを書いて。"
+  },
+  "matt-implement": {
+    "description": "仕様またはそのチケットに基づいて実装する。",
+    "example": "アカウント招待のチケットを実装して。"
+  },
+  "matt-implement-spec": {
+    "description": "承認済みの仕様とチケットを実装する。",
+    "example": "承認済みのチーム招待仕様を実装して。"
+  },
+  "matt-improve-codebase-architecture": {
+    "description": "モジュールの改善余地を探して報告する。",
+    "example": "モジュールを深くできる箇所を探して提示して。"
+  },
+  "matt-pr": {
+    "description": "分かりやすいプルリクエストの説明を書く。",
+    "example": "この変更のプルリクエスト本文を書いて。"
+  },
+  "matt-prototype": {
+    "description": "設計判断のために使い捨ての試作を作る。",
+    "example": "このエディターの状態モデルをコードで試作して。"
+  },
+  "matt-research": {
+    "description": "一次情報を調査し、出典付きで結果を保存する。",
+    "example": "ブラウザーのストレージ制限を調べ、出典を示して。"
+  },
+  "matt-retro": {
+    "description": "今回のコーディングセッションを振り返る。",
+    "example": "今回のコーディングセッションを振り返って。"
+  },
+  "matt-setup-matt-pocock-skills": {
+    "description": "トラッカー、トリアージラベル、ドメイン文書を設定する。",
+    "example": "リポジトリのトラッカーとドメイン文書を設定して。"
+  },
+  "matt-tdd": {
+    "description": "統合テストを先に書いて機能を作る。",
+    "example": "料金機能を統合テストから作って。"
+  },
+  "matt-teach": {
+    "description": "このワークスペース内で概念を教える。",
+    "example": "このリポジトリでバックグラウンドジョブが動く仕組みを教えて。"
+  },
+  "matt-to-questionnaire": {
+    "description": "未決定事項を質問票にまとめる。",
+    "example": "請求ルールの質問票を作って。"
+  },
+  "matt-to-spec": {
+    "description": "議論をトラッカー上の仕様にまとめる。",
+    "example": "請求に関する議論を仕様にまとめて。"
+  },
+  "matt-to-tickets": {
+    "description": "仕様を関連付けたトレーサーバレットのチケットに分ける。",
+    "example": "この仕様を関連付けたトレーサーチケットに分けて。"
+  },
+  "matt-triage": {
+    "description": "issueをトリアージし、エージェント向けの依頼を書く。",
+    "example": "このissueをトリアージしてエージェント向けの依頼を書いて。"
+  },
+  "matt-wait-what": {
+    "description": "分かりにくいメッセージを平易に説明し直す。",
+    "example": "直前の回答をもっと平易に説明して。"
+  },
+  "matt-wayfinder": {
+    "description": "1セッションを超える作業を意思決定チケットにまとめる。",
+    "example": "この長い移行作業を意思決定チケットにまとめて。"
+  },
+  "matt-wizard": {
+    "description": "人が行う手順用のbashウィザードを作る。",
+    "example": "手動DNS設定用のbashウィザードを作って。"
+  },
+  "matt-writing-for-agents": {
+    "description": "エージェント向けの明確な指示を書く。",
+    "example": "AGENTS.mdのエージェント向け指示を分かりやすさの観点でレビューして。"
+  },
+  "emil-animate": {
+    "description": "適切な動きを選んでWebアニメーションを作る。",
+    "example": "アカウントメニューに途中で中断できる動きを追加して。"
+  },
+  "emil-animate-expo": {
+    "description": "React NativeとExpoのアニメーションを作る。",
+    "example": "ExpoのボトムシートをReanimatedでアニメーション化して。"
+  },
+  "emil-animation-performance": {
+    "description": "Webアニメーションをフレーム予算内に収める。",
+    "example": "このスクロールアニメーションでフレームが落ちる原因を調べて。"
+  },
+  "emil-animation-vocabulary": {
+    "description": "曖昧な説明からWebの動きの名称を調べる。",
+    "example": "スクロール時のゴムのような反動は何という名前？"
+  },
+  "emil-apple-design": {
+    "description": "Appleの物理的な動きと奥行きをWebに取り入れる。",
+    "example": "このドラッグ可能なシートの動きの滑らかさをレビューして。"
+  },
+  "emil-ask-emil": {
+    "description": "タスクに適したEmilのスキルを案内する。",
+    "example": "このメニューアニメーションの改善にはどのスキルが合う？"
+  },
+  "emil-ask-sonner": {
+    "description": "SonnerのReactトーストを作り、スタイルを調整する。",
+    "example": "ダイアログの裏に隠れるSonnerトーストを修正して。"
+  },
+  "emil-break-ui": {
+    "description": "最悪ケースのデモデータでUIを検証する。",
+    "example": "長い名前を使ってプロフィールカードを検証して。"
+  },
+  "emil-choreograph": {
+    "description": "複数の要素を一体感のある動きにまとめる。",
+    "example": "リスト項目が順に現れる動きを調整して。"
+  },
+  "emil-emil-design-eng": {
+    "description": "Emilの設計手法でUIの操作感を磨く。",
+    "example": "このボタンのホバー状態と押下状態をレビューして。"
+  },
+  "emil-find-animation-opportunities": {
+    "description": "動きが役立つ箇所と不要な箇所を見つける。",
+    "example": "この設定ページのどこに動きが役立つ？"
+  },
+  "emil-fix-layout-shift": {
+    "description": "アプリ全体のレイアウトシフトを見つけて修正する。",
+    "example": "画像読み込み中の商品ページのずれを修正して。"
+  },
+  "emil-gestures": {
+    "description": "指の動きに1:1で追従するドラッグやスワイプのUIを作る。",
+    "example": "指に追従するスワイプカードを作って。"
+  },
+  "emil-improve-animations": {
+    "description": "動きを監査し、優先順位付きの改善計画を立てる。",
+    "example": "アプリの動きを監査して修正の優先順位を付けて。"
+  },
+  "emil-interrupt-ui": {
+    "description": "飛びや跳ねなしにアニメーションを中断できるようにする。",
+    "example": "開く途中でもダイアログを閉じられるように修正して。"
+  },
+  "emil-learn-taste": {
+    "description": "設計上の修正を理由とともにプロジェクトのルールにする。",
+    "example": "私のデザイン修正をプロジェクトのルールにまとめて。"
+  },
+  "emil-mobile-native": {
+    "description": "モバイルWebアプリをネイティブアプリに近い使い心地にする。",
+    "example": "このモバイルWebアプリをよりネイティブらしくして。"
+  },
+  "emil-pick-ui-library": {
+    "description": "厳選リストからフロントエンドライブラリを選ぶ。",
+    "example": "このコマンドメニュー向けのUIライブラリを選んで。"
+  },
+  "emil-prototype": {
+    "description": "異なる複数のUI案を比較する。",
+    "example": "この設定パネルを3案作って。"
+  },
+  "emil-remove-animations": {
+    "description": "不要な動きを取り除き、関連コードを整理する。",
+    "example": "データ表の気が散るアニメーションを取り除いて。"
+  },
+  "emil-review-animations": {
+    "description": "高い品質基準に照らして動きのコードをレビューする。",
+    "example": "このポップオーバーのイージングとタイミングをレビューして。"
+  },
+  "emil-ui-research": {
+    "description": "主要な製品がUIの課題をどう解決しているか調べる。",
+    "example": "主要なアプリのコマンドメニューを調べて。"
+  },
+  "emil-write-swift": {
+    "description": "安全な並行処理を備えたモダンなSwiftを書く。",
+    "example": "このSwiftコードのデータ競合に対する安全性をレビューして。"
+  },
+  "pstack-architect": {
+    "description": "コードを書く前に型、シグネチャ、モジュールを設計する。",
+    "example": "通知機能の型とモジュールを設計して。"
+  },
+  "pstack-arena": {
+    "description": "複数案を比較し、土台を選んで優れた部分を取り込む。",
+    "example": "検索UIを2案作り、土台を選んで。"
+  },
+  "pstack-automate-me": {
+    "description": "作業の好みを自分用のスキルにまとめる。",
+    "example": "私のレビュー習慣を自分用のスキルにして。"
+  },
+  "pstack-benchmark-checklist": {
+    "description": "性能の数値を信頼する前に検証する。",
+    "example": "この速度改善が実際の作業を測っているか確認して。"
+  },
+  "pstack-blast-radius": {
+    "description": "変更が他の箇所に及ぼす影響を検証する。",
+    "example": "この設定変更で他の箇所が壊れる可能性は？"
+  },
+  "pstack-bro": {
+    "description": "技術的な説明を平易な言葉で言い直す。",
+    "example": "直前の回答を平易な言葉で言い直して。"
+  },
+  "pstack-correct": {
+    "description": "エージェントの繰り返すミスを恒久的なチェックで防ぐ。",
+    "example": "チェックの繰り返し漏れをlintで防いで。"
+  },
+  "pstack-create-formal-verification-skill": {
+    "description": "形式検証のためのスキルを作る。",
+    "example": "リトライ処理をモデル検査するスキルを作って。"
+  },
+  "pstack-create-verification-skill": {
+    "description": "ユーザーの操作と同じ方法でアプリを検証するスキルを作る。",
+    "example": "このアプリのUI検証スキルを作って。"
+  },
+  "pstack-figure-it-out": {
+    "description": "大規模で曖昧な作業の監査可能な計画を立てる。",
+    "example": "データ移行の監査可能な計画を立てて。"
+  },
+  "pstack-how": {
+    "description": "コードの仕組みと適切な配置場所を説明する。",
+    "example": "リクエストがworkerに届くまでを追跡して。"
+  },
+  "pstack-in-your-own-words": {
+    "description": "ユーザーの目標を言い直して理解を確認する。",
+    "example": "通知の再設計に関する私の目標を言い直して。"
+  },
+  "pstack-interrogate": {
+    "description": "設計を批判的にレビューし、指摘を実証する。",
+    "example": "この移行設計の欠陥を見つけて実証して。"
+  },
+  "pstack-ketchup": {
+    "description": "状況を共有し、ユーザーの判断待ち項目を示す。",
+    "example": "現状と私の判断待ち項目を教えて。"
+  },
+  "pstack-ketchup-video": {
+    "description": "セッションの字幕付き振り返り動画を作る。",
+    "example": "このセッションの字幕付き振り返り動画を作って。"
+  },
+  "pstack-maintain-formal-verification-skill": {
+    "description": "検証対象のコード変更に合わせて形式モデルを更新する。",
+    "example": "これらのコード変更に合わせてリトライモデルを更新して。"
+  },
+  "pstack-maintain-verification-skill": {
+    "description": "検証スキルを実際のアプリに照らして監査する。",
+    "example": "検証スキルを実際のアプリに照らして監査して。"
+  },
+  "pstack-make-bot-ui": {
+    "description": "webhookでGrok Botを起動するUIを作る。",
+    "example": "私のGrok Botを起動するダッシュボードを作って。"
+  },
+  "pstack-no-comments": {
+    "description": "有用な理由を示さないコメントを取り除く。",
+    "example": "パーサーのコードから不要なコメントを削除して。"
+  },
+  "pstack-no-prose": {
+    "description": "機械的に検証できる文章をコードやテストに置き換える。",
+    "example": "繰り返し出るこのレビュー指摘をlintルールにして。"
+  },
+  "pstack-poteto-help": {
+    "description": "pstackの設定やスキル選択に関する質問を案内する。",
+    "example": "本番環境のバグにはどのpstackプレイブックが合う？"
+  },
+  "pstack-poteto-mode": {
+    "description": "厳密に検証しながら進めるpotetoのスタイルを使う。",
+    "example": "この実装タスクにpotetoモードを使って。"
+  },
+  "pstack-principle-attack-the-premise": {
+    "description": "修正が繰り返し失敗したら共通の前提を検証する。",
+    "example": "2回の修正が失敗した後、共通の前提を検証して。"
+  },
+  "pstack-principle-boundary-discipline": {
+    "description": "システム境界で入力を検証し、ロジックを純粋に保つ。",
+    "example": "受信するAPIデータを境界で検証して。"
+  },
+  "pstack-principle-build-the-lever": {
+    "description": "作業の実行や検証に使える再現可能なツールを作る。",
+    "example": "データ移行を検証するスクリプトを書いて。"
+  },
+  "pstack-principle-encode-lessons-in-structure": {
+    "description": "繰り返される修正を文章ではなくチェックにする。",
+    "example": "繰り返し指摘されるこの修正にlintルールを追加して。"
+  },
+  "pstack-principle-exhaust-the-design-space": {
+    "description": "選択前に競合する設計案を試作する。",
+    "example": "新しいメニュー操作をまず3案試作して。"
+  },
+  "pstack-principle-experience-first": {
+    "description": "実装の都合より洗練されたユーザー体験を選ぶ。",
+    "example": "追加タブを作る前に主要なフローを磨いて。"
+  },
+  "pstack-principle-explain-the-number": {
+    "description": "数値を信頼する前に制約要因を確認する。",
+    "example": "このレイテンシーの測定結果を制約する要因を調べて。"
+  },
+  "pstack-principle-fix-root-causes": {
+    "description": "症状を最初の不正な状態まで追跡する。",
+    "example": "この障害を最初の不正な状態まで追跡して。"
+  },
+  "pstack-principle-foundational-thinking": {
+    "description": "ロジックを書く前に基本となる型とデータ構造を決める。",
+    "example": "コードを書く前にエディターの状態モデルを決めて。"
+  },
+  "pstack-principle-guard-the-context-window": {
+    "description": "大量の情報をサブエージェントに任せ、要約だけを残す。",
+    "example": "大量の出力をメインエージェント向けに要約して。"
+  },
+  "pstack-principle-laziness-protocol": {
+    "description": "削除と、動作する最小限の変更を優先する。",
+    "example": "動作を修正する際にこのラッパーを取り除いて。"
+  },
+  "pstack-principle-make-operations-idempotent": {
+    "description": "リトライしても安全に同じ状態に収束するコマンドを作る。",
+    "example": "このインポートを失敗後も安全に再試行できるようにして。"
+  },
+  "pstack-principle-migrate-callers-then-delete-legacy-apis": {
+    "description": "すべての呼び出し元を移行してから旧APIを削除する。",
+    "example": "呼び出し元を新しいAPIに移してから旧APIを削除して。"
+  },
+  "pstack-principle-minimize-reader-load": {
+    "description": "読み手の負担を減らすため、層と隠れた状態を減らす。",
+    "example": "このリクエストハンドラーの隠れた状態を減らして。"
+  },
+  "pstack-principle-model-the-domain": {
+    "description": "ドメインの状態を分岐ではなく構造としてモデル化する。",
+    "example": "注文の状態をフラグではなく明示的にモデル化して。"
+  },
+  "pstack-principle-never-block-on-the-human": {
+    "description": "取り消せる選択は自分で進め、結果を示す。",
+    "example": "取り消せるデフォルトを選んで結果を示して。"
+  },
+  "pstack-principle-outcome-oriented-execution": {
+    "description": "移行を目標のアーキテクチャに収束させる。",
+    "example": "一時的なアダプターを残さず移行を完了して。"
+  },
+  "pstack-principle-prove-it-works": {
+    "description": "完了を報告する前に実際の動作を検証する。",
+    "example": "完了を報告する前に実際の保存フローを実行して。"
+  },
+  "pstack-principle-redesign-from-first-principles": {
+    "description": "新しい要件を最初から組み込んだ設計を考え直す。",
+    "example": "招待機能を組み込んだデータモデルを設計し直して。"
+  },
+  "pstack-principle-separate-before-serializing-shared-state": {
+    "description": "ロックを追加する前に共有状態を分離する。",
+    "example": "ロックする前にworkerごとに別のファイルを用意して。"
+  },
+  "pstack-principle-sequence-verifiable-units": {
+    "description": "作業をそれぞれ検証できる小さな単位に分ける。",
+    "example": "この移行を検証可能な手順に分けて。"
+  },
+  "pstack-principle-subtract-before-you-add": {
+    "description": "新たに作る前に不要なものを取り除く。",
+    "example": "新しいバリデーターを追加する前に未使用のものを削除して。"
+  },
+  "pstack-principle-test-behavior-not-implementation": {
+    "description": "内部の呼び出しではなく、ユーザーが観察する動作をテストする。",
+    "example": "ヘルパーの呼び出しではなくレスポンスをテストして。"
+  },
+  "pstack-principle-type-system-discipline": {
+    "description": "不正な状態を型で表現できないようにする。",
+    "example": "有効な支払い状態をunion型でモデル化して。"
+  },
+  "pstack-recall": {
+    "description": "履歴から現在の作業状態を再構成する。",
+    "example": "インポート機能の作業はどこまで進んでいた？"
+  },
+  "pstack-reflect": {
+    "description": "セッションで得た教訓を既存スキルの更新に反映する。",
+    "example": "このセッションから今後も役立つスキルの更新点を探して。"
+  },
+  "pstack-reframe": {
+    "description": "作ろうとしているものに対応する専門用語を見つける。",
+    "example": "このスケジューラーに合う既存の専門用語は？"
+  },
+  "pstack-setup-pstack": {
+    "description": "pstackのロールに使うモデルと推論強度を設定する。",
+    "example": "pstackのロールで使うモデルを設定して。"
+  },
+  "pstack-sharpen": {
+    "description": "対象範囲を広げずにタスクのプロンプトを深める。",
+    "example": "対象範囲を広げずにこのプロンプトを磨いて。"
+  },
+  "pstack-show-me-your-work": {
+    "description": "人が離れている間の作業について意思決定ログを残す。",
+    "example": "この長い移行作業の意思決定ログを残して。"
+  },
+  "pstack-statechart": {
+    "description": "TLA+またはLeanのモデルを検証し、状態図を描く。",
+    "example": "このTLA+モデルを検証して状態図を描いて。"
+  },
+  "pstack-swarm": {
+    "description": "複数のワーカーに並行して作業を任せ、結果をまとめる。",
+    "example": "この監査を並行作業に分け、結果をまとめて。"
+  },
+  "pstack-tdd": {
+    "description": "手軽なローカルテストが適する場合にTDDを使う。",
+    "example": "このパーサーのバグの回帰テストを書いて。"
+  },
+  "pstack-teach": {
+    "description": "作業内容を理解できるように説明する。",
+    "example": "このリクエスト処理の仕組みを教えて。"
+  },
+  "pstack-technical-writing": {
+    "description": "明確な技術文書を書くための基準を適用する。",
+    "example": "このREADMEの作業手順を分かりやすく編集して。"
+  },
+  "pstack-typescript-best-practices": {
+    "description": "TypeScriptの型とインターフェースの妥当性をレビューする。",
+    "example": "このTypeScript関数の型をレビューして。"
+  },
+  "pstack-unslop": {
+    "description": "文章からAIらしい不自然な表現を取り除く。",
+    "example": "この説明を簡潔で自然な文章にして。"
+  },
+  "pstack-why": {
+    "description": "設計上の理由とトレードオフを出典付きで説明する。",
+    "example": "チームが注文にキューを選んだ理由は？"
+  }
+}

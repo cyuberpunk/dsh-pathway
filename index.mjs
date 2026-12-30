@@ -38,6 +38,9 @@ import {
   writeLanguagePreferences
 } from "./pathway-language.mjs";
 import { PSTACK_PLAYBOOK_BY_ID } from "./pathway-pstack-data.mjs";
+import { hostNote } from "./host-note-locales.mjs";
+import { skipApprovalText } from "./approval-locales.mjs";
+import { WORKFLOW_LOCALES } from "./client/workflow-locales.mjs";
 import {
   pstackSnapshot,
   recordPstackEvidence,
@@ -125,8 +128,8 @@ function parseStageDecision(value) {
   const { action } = value;
   if (!["start", "save-evidence", "confirm-complete"].includes(action)) throw new TypeError("unknown stage action");
   if (value.note !== undefined && typeof value.note !== "string") throw new TypeError("note must be a string");
-  const note = value.note?.trim() ?? "";
-  if (action !== "start" && note === "") throw new TypeError("note is required to save evidence or confirm completion");
+  const note = value.note ?? "";
+  if (action !== "start" && note.trim() === "") throw new TypeError("note is required to save evidence or confirm completion");
   return { stage, revision, action, ...(value.note === undefined ? {} : { note }) };
 }
 
@@ -231,16 +234,18 @@ export class PathwayService extends TypertRemoteService {
   }
 
   getLanguageState() {
+    this.languagePreferences = readLanguagePreferences(this.languagePreferencesFile);
+    const localeConfig = this.ctx.get("settings")?.describe({ redactSecrets: true }).find((item) => item.ns === "locale")?.value;
+    const configuredLocale = typeof localeConfig?.preference === "string" ? localeConfig.preference : null;
     return {
       preferences: { ...this.languagePreferences },
-      ...resolveLanguagePreferences(this.languagePreferences, this.dshLocale)
+      ...resolveLanguagePreferences(this.languagePreferences, configuredLocale ?? this.dshLocale)
     };
   }
 
   setLanguagePreferences(preferences) {
     const parsed = parseLanguagePreferences(preferences);
-    writeLanguagePreferences(this.languagePreferencesFile, parsed);
-    this.languagePreferences = parsed;
+    this.languagePreferences = writeLanguagePreferences(this.languagePreferencesFile, { ...parsed, deckLanguage: "auto" });
     return this.getLanguageState();
   }
 
@@ -331,7 +336,7 @@ export class PathwayService extends TypertRemoteService {
     const fromId = session.active;
     const fromDerived = fromId === null ? null : deriveBundle(buildPathway([fromId]), session.events, fromId);
     const toDerived = deriveBundle(buildPathway([target]), session.events, target);
-    const note = switchNote(fromId, target, fromDerived, toDerived, CREATOR_BY_ID.get(target)?.shortName);
+    const note = switchNote(fromId, target, fromDerived, toDerived, CREATOR_BY_ID.get(target)?.shortName, this.getLanguageState().systemLanguage);
     store.sessions[id] = selectBundle(session, target, { now, note });
     this.write(store);
     this.skipCalls.delete(id);
@@ -375,7 +380,7 @@ export class PathwayService extends TypertRemoteService {
       const updated = recordPstackStep(current.pstack, stage, state, note);
       const now = new Date().toISOString();
       const detail = typeof note === "string" && note.trim() ? `: ${note.trim().slice(0, 300)}` : "";
-      const event = { seq: (session.events.at(-1)?.seq ?? 0) + 1, at: now, bundle: "pstack", stage: "pstack:prove", type: "evidence", note: `Playbook step ${stage} ${state}${detail}` };
+      const event = { seq: (session.events.at(-1)?.seq ?? 0) + 1, at: now, bundle: "pstack", stage: "pstack:prove", type: "evidence", note: hostNote({ language: this.getLanguageState().systemLanguage, key: "playbook", stage, state, detail }) };
       store.sessions[id] = { ...session, events: [...session.events, event], pstack: updated, updatedAt: nextRevision(session, now) };
       this.write(store);
       return this.snapshot(id);
@@ -408,7 +413,9 @@ export class PathwayService extends TypertRemoteService {
     const updated = recordPstackEvidence(pstackSnapshot(session.pstack), evidence);
     const now = new Date().toISOString();
     const { runId, adversaries, reruns, findings } = updated.evidence;
-    const event = { seq: (session.events.at(-1)?.seq ?? 0) + 1, at: now, bundle: "pstack", stage: "pstack:prove", type: "evidence", note: `Proof ledger updated: ${findings.length} findings, ${adversaries} adversaries, ${reruns} reruns${runId ? ` (run ${runId})` : ""}` };
+    const language = this.getLanguageState().systemLanguage;
+    const run = runId ? hostNote({ language, key: "run", runId }) : "";
+    const event = { seq: (session.events.at(-1)?.seq ?? 0) + 1, at: now, bundle: "pstack", stage: "pstack:prove", type: "evidence", note: hostNote({ language, key: "proof", findings: findings.length, adversaries, reruns, run }) };
     store.sessions[id] = { ...session, pstack: updated, events: [...session.events, event], updatedAt: nextRevision(session, now) };
     this.write(store);
     return this.snapshot(id);
@@ -430,7 +437,7 @@ export class PathwayService extends TypertRemoteService {
     const stage = exec.arguments?.stage;
     if (!this.pendingSkip(id, session)) return undefined;
     const route = buildPathway([session.active]);
-    store.sessions[id] = resolveSkip(session, route, stage, approved);
+    store.sessions[id] = resolveSkip(session, route, stage, approved, { language: this.getLanguageState().systemLanguage });
     this.write(store);
     this.skipCalls.delete(id);
     return this.snapshot(id, store);
@@ -466,12 +473,14 @@ export class PathwayService extends TypertRemoteService {
       store.sessions[sessionKey] = beginSkipRequest({ ...session, pending }, route, current.key, reason, { callId: exec.callId });
       this.write(store);
       this.skipCalls.set(sessionKey, exec);
+      const language = this.getLanguageState().systemLanguage;
+      const translated = WORKFLOW_LOCALES[language]?.stages?.[current.key]?.title;
+      const title = translated && translated !== current.title ? `${translated} (${current.title})` : current.title;
+      const display = skipApprovalText({ language, title, number: pad(current.number), reason: reason.slice(0, 400) });
       return {
         kind: "ask",
-        reason: `Skip stage "${current.title}"?`,
-        displayReason: {
-          en: `Skip "${current.title}"?\n\nThe agent wants to move from ${pad(current.number)} ${current.title} straight to the next stage without finishing it. Later stages stay locked until you decide.\n\nAgent's reason: "${reason.slice(0, 400)}"\n\nApproving marks this stage Skipped - approved; it counts as resolved. Your approval and the reason are recorded in History.`
-        }
+        reason: display,
+        displayReason: Object.fromEntries(["en", "id", "ja", "ko", "zh", "es", "fr", "ru"].map((locale) => [locale, display]))
       };
     }
     if (current === null) return undefined;
@@ -480,7 +489,7 @@ export class PathwayService extends TypertRemoteService {
     if (checkpoint && typeof args.stage === "string") {
       const target = route.stages.find((stage) => stage.key === args.stage);
       if (target !== undefined && target.number > current.number) {
-        store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "pathway", targetStage: target.key, targetTitle: target.title }, { now });
+        store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "pathway", targetStage: target.key, targetTitle: target.title }, { now, language: this.getLanguageState().systemLanguage });
         this.write(store);
         return { kind: "deny", reason: `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} is not finished yet. Finish "${current.key}" with state "done" and evidence before reporting "${target.title}". Skipping requires the user's approval.` };
       }
@@ -491,7 +500,7 @@ export class PathwayService extends TypertRemoteService {
       if (typeof requested !== "string") return undefined;
       const target = route.stages.find((stage) => stage.skills.includes(requested));
       if (target === undefined || target.number <= current.number) return undefined;
-      store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "skill", targetStage: target.key, targetTitle: target.title, targetSkill: requested }, { now });
+      store.sessions[sessionKey] = recordBlockedAttempt(session, route, current.key, { tool: "skill", targetStage: target.key, targetTitle: target.title, targetSkill: requested }, { now, language: this.getLanguageState().systemLanguage });
       this.write(store);
       return { kind: "deny", reason: `Blocked by Pathway. Stage ${pad(current.number)} ${current.title} (${current.state === "running" ? "in progress" : current.stale ? "needs recheck" : "not finished"}) has no finished evidence yet, so "${target.title}" cannot start. Skill "${requested}" belongs to stage ${pad(target.number)} ${target.title}, which is locked. Keep working on "${current.title}", attach evidence, then call the pathway tool with stage "${current.key}" and state "done". The blocked attempt was recorded in History.` };
     }

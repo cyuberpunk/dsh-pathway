@@ -1,0 +1,14 @@
+const text = {
+  en: ({ title, number, reason }) => `Skip "${title}"?\n\nThe agent wants to move from ${number} ${title} straight to the next stage without finishing it. Later stages stay locked until you decide.\n\nAgent's reason: "${reason}"\n\nApproving marks this stage Skipped - approved; it counts as resolved. Your approval and the reason are recorded in History.`,
+  id: ({ title, number, reason }) => `Lewati "${title}"?\n\nAgent ingin berpindah dari ${number} ${title} langsung ke tahap berikutnya tanpa menyelesaikannya. Tahap selanjutnya tetap terkunci sampai Anda memutuskan.\n\nAlasan agent: "${reason}"\n\nPersetujuan menandai tahap ini sebagai Dilewati - disetujui dan menghitungnya sebagai terselesaikan. Persetujuan dan alasannya dicatat di History.`,
+  jp: ({ title, number, reason }) => `「${title}」をスキップしますか？\n\nエージェントは ${number} ${title} を完了せずに、次の段階へ直接進もうとしています。あなたが判断するまで、それ以降の段階はロックされたままです。\n\nエージェントの理由: 「${reason}」\n\n承認すると、この段階は「スキップ - 承認済み」と表示され、解決済みとして扱われます。承認と理由は History に記録されます。`,
+  kr: ({ title, number, reason }) => `"${title}" 단계를 건너뛰시겠습니까?\n\n에이전트는 ${number} ${title} 단계를 완료하지 않고 바로 다음 단계로 이동하려고 합니다. 결정할 때까지 이후 단계는 잠긴 상태로 유지됩니다.\n\n에이전트의 이유: "${reason}"\n\n승인하면 이 단계는 건너뜀 - 승인됨으로 표시되고 해결된 것으로 처리됩니다. 승인과 이유는 History에 기록됩니다.`,
+  cn: ({ title, number, reason }) => `跳过“${title}”吗？\n\nAgent 希望不完成 ${number} ${title}，直接进入下一阶段。在您作出决定之前，后续阶段将保持锁定。\n\nAgent 的原因：“${reason}”\n\n批准后，此阶段将标记为“已跳过 - 已批准”，并视为已解决。您的批准和原因将记录在 History 中。`,
+  es: ({ title, number, reason }) => `¿Omitir «${title}»?\n\nEl agente quiere pasar de ${number} ${title} directamente a la siguiente etapa sin terminarla. Las etapas posteriores permanecerán bloqueadas hasta que decidas.\n\nMotivo del agente: «${reason}»\n\nAl aprobar, esta etapa se marca como Omitida - aprobada y cuenta como resuelta. Tu aprobación y el motivo se registran en History.`,
+  fr: ({ title, number, reason }) => `Sauter « ${title} » ?\n\nL’agent veut passer directement de ${number} ${title} à l’étape suivante sans terminer cette étape. Les étapes ultérieures restent verrouillées jusqu’à votre décision.\n\nMotif de l’agent : « ${reason} »\n\nVotre approbation marque cette étape comme Sautée - approuvée et la considère comme résolue. Votre approbation et le motif sont enregistrés dans History.`,
+  ru: ({ title, number, reason }) => `Пропустить «${title}»?\n\nАгент хочет перейти от этапа ${number} ${title} сразу к следующему, не завершив его. Последующие этапы останутся заблокированы до вашего решения.\n\nПричина агента: «${reason}»\n\nПосле одобрения этап получит отметку «Пропущен - одобрен» и будет считаться решённым. Ваше одобрение и причина записываются в History.`
+};
+
+export function skipApprovalText({ language = 'en', title, number, reason }) {
+  return (Object.hasOwn(text, language) ? text[language] : text.en)({ title, number, reason });
+}

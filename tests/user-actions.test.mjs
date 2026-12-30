@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -105,12 +105,12 @@ for (const creator of CREATOR_IDS) {
     assert.equal(replay.status, "rejected");
     assert.match(replay.reason.message, /Workflow changed/);
     assert.equal(saved.value.progress.currentStage.state, "running");
-    assert.equal(saved.value.progress.currentStage.evidence, "Browser check passed");
+    assert.equal(saved.value.progress.currentStage.evidence, "  Browser check passed  ");
     const reloaded = await service.status("session-1");
-    assert.equal(reloaded.progress.currentStage.evidence, "Browser check passed");
+    assert.equal(reloaded.progress.currentStage.evidence, "  Browser check passed  ");
     assert.equal(reloaded.history.at(-1).source, "user");
     assert.equal(reloaded.history.at(-1).type, "evidence");
-    assert.equal(reloaded.history.at(-1).note, "Browser check passed");
+    assert.equal(reloaded.history.at(-1).note, "  Browser check passed  ");
 
     const complete = await decide(reloaded, "confirm-complete", { note: "Agreed the criteria are met" });
     assert.equal(complete.progress.stages[0].state, "done");
@@ -145,6 +145,48 @@ test("preset-backed action initializes only the addressed session", async (t) =>
   assert.equal(started.progress.currentStage.key, "addy:define");
   assert.equal(started.progress.currentStage.state, "running");
   assert.deepEqual((await service.status("session-2")).selected, []);
+});
+
+test("user-written evidence is preserved when the Pathway language changes", async (t) => {
+  const { service, decide } = host(t);
+  const selected = await service.select("session-1", ["matt"]);
+  const running = await decide(selected, "start");
+  const note = "  Login works\n  on mobile  ";
+  await decide(running, "save-evidence", { note });
+  service.setLanguagePreferences({ systemLanguage: "id", deckLanguage: "auto" });
+  assert.equal((await service.status("session-1")).history.at(-1).note, note);
+});
+
+test("existing evidence stays verbatim after later Pathway changes", async (t) => {
+  const { service } = host(t);
+  const note = "  Original\n  evidence  ";
+  writeFileSync(service.stateFile, JSON.stringify({ version: 2, sessions: { "session-1": {
+    active: "matt", updatedAt: "2026-01-01T00:00:00.000Z",
+    events: [{ at: "2026-01-01T00:00:00.000Z", bundle: "matt", stage: "matt:grill", type: "evidence", note }]
+  } } }));
+  await service.select("session-1", ["pstack"]);
+  assert.equal((await service.status("session-1")).history[0].note, note);
+  assert.equal(JSON.parse(readFileSync(service.stateFile, "utf8")).sessions["session-1"].events[0].note, note);
+});
+
+test("new system-created history follows the Pathway language", async (t) => {
+  const { service } = host(t);
+  service.setLanguagePreferences({ systemLanguage: "id", deckLanguage: "auto" });
+  const selected = await service.select("session-1", ["matt"]);
+  assert.match(selected.history.at(-1).note, /^Memulai /);
+  const switched = await service.select("session-1", ["pstack"]);
+  assert.match(switched.history.at(-1).note, /^Beralih dari /);
+});
+
+test("skip approval asks in the selected Pathway language", async (t) => {
+  const { service, pre } = host(t);
+  service.setLanguagePreferences({ systemLanguage: "id", deckLanguage: "auto" });
+  const selected = await service.select("session-1", ["matt"]);
+  const decision = await pre(skip(selected.progress.currentStage.key, "call-id"));
+  assert.equal(decision.kind, "ask");
+  assert.match(decision.displayReason.en, /^Lewati /);
+  assert.match(decision.displayReason.en, /persetujuan/i);
+  assert.match(decision.displayReason.en, /Already covered in the project brief/);
 });
 
 test("blocked and stale active stages can restart with a new attempt and an unchanged clock", async (t) => {
@@ -263,7 +305,7 @@ test("language settings persist without changing workflow history", async (t) =>
   const history = status.history;
   assert.deepEqual(status.language, service.getLanguageState());
 
-  assert.deepEqual(service.setLanguagePreferences({ systemLanguage: "id", deckLanguage: "auto" }), {
+  assert.deepEqual(service.setLanguagePreferences({ systemLanguage: "id", deckLanguage: "fr" }), {
     preferences: { systemLanguage: "id", deckLanguage: "auto" },
     systemLanguage: "id",
     deckLanguage: "id"
@@ -281,4 +323,21 @@ test("language settings persist without changing workflow history", async (t) =>
   assert.deepEqual((await service.status("session-1")).history, history);
   assert.throws(() => service.setLanguagePreferences({ systemLanguage: "de", deckLanguage: "auto" }), /unsupported/);
   assert.equal(readFileSync(service.languagePreferencesFile, "utf8"), preferencesBeforeSync);
+});
+
+test("a second host observes a language change without restarting", (t) => {
+  const first = host(t).service;
+  const second = host(t).service;
+  second.languagePreferencesFile = first.languagePreferencesFile;
+  first.setLanguagePreferences({ systemLanguage: "id", deckLanguage: "auto" });
+  assert.equal(second.getLanguageState().preferences.systemLanguage, "id");
+});
+
+test("AUTO resolves the configured DSH locale before a client connects", (t) => {
+  const service = host(t).service;
+  const originalGet = service.ctx.get;
+  service.ctx.get = (name) => name === "settings"
+    ? { describe: () => [{ ns: "locale", value: { preference: "id-ID" } }] }
+    : originalGet(name);
+  assert.equal(service.getLanguageState().systemLanguage, "id");
 });

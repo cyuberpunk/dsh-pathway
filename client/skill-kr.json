@@ -1,0 +1,606 @@
+{
+  "addy-accessibility-engineering": {
+    "description": "WCAG 2.2 AA 기준으로 UI를 점검하고 위반 사항을 수정합니다.",
+    "example": "결제 양식의 키보드 접근성을 점검해 주세요."
+  },
+  "addy-api-and-interface-design": {
+    "description": "안정적인 API와 모듈 인터페이스를 설계합니다.",
+    "example": "예약 취소를 위한 안정적인 API를 설계해 주세요."
+  },
+  "addy-browser-testing-with-devtools": {
+    "description": "Chrome DevTools로 실제 페이지를 테스트합니다.",
+    "example": "Chrome DevTools로 결제 오류를 찾아 주세요."
+  },
+  "addy-ci-cd-and-automation": {
+    "description": "CI/CD 품질 게이트와 배포를 설정합니다.",
+    "example": "풀 리퀘스트 CI에 테스트와 린트 검사를 추가해 주세요."
+  },
+  "addy-code-review-and-quality": {
+    "description": "변경 사항의 정확성과 품질을 검토합니다.",
+    "example": "이 PR의 정확성과 명확성을 검토해 주세요."
+  },
+  "addy-code-simplification": {
+    "description": "동작을 유지하면서 복잡한 코드를 단순화합니다.",
+    "example": "동작을 유지하면서 이 중첩 함수를 단순화해 주세요."
+  },
+  "addy-constraint-driven-development": {
+    "description": "품질 기준이 낮아지지 않도록 품질 계약을 작성합니다.",
+    "example": "테스트 커버리지와 접근성 기준을 작성해 주세요."
+  },
+  "addy-context-engineering": {
+    "description": "에이전트에 제공되는 규칙과 컨텍스트를 개선합니다.",
+    "example": "이 저장소의 에이전트 규칙과 컨텍스트를 설정해 주세요."
+  },
+  "addy-debugging-and-error-recovery": {
+    "description": "실패의 근본 원인을 추적하고 복구합니다.",
+    "example": "결제 테스트가 실패하기 시작한 이유를 찾아 주세요."
+  },
+  "addy-deprecation-and-migration": {
+    "description": "다운타임 없이 기존 API나 스키마를 마이그레이션합니다.",
+    "example": "다운타임 없이 고객 ID 열의 이름을 변경해 주세요."
+  },
+  "addy-documentation-and-adrs": {
+    "description": "설계 결정을 기록하고 오래된 문서를 찾아냅니다.",
+    "example": "주문 처리에 큐를 선택한 이유를 ADR로 작성해 주세요."
+  },
+  "addy-doubt-driven-development": {
+    "description": "새로운 컨텍스트의 검토로 결정을 엄격히 점검합니다.",
+    "example": "이 마이그레이션 계획의 가정을 검증해 주세요."
+  },
+  "addy-frontend-ui-engineering": {
+    "description": "접근성과 반응성을 갖춘 프로덕션 UI를 만듭니다.",
+    "example": "접근 가능한 반응형 설정 페이지를 만들어 주세요."
+  },
+  "addy-git-workflow-and-versioning": {
+    "description": "커밋, 브랜치, 풀 리퀘스트의 구조를 정리합니다.",
+    "example": "이 변경 사항을 일관된 커밋으로 나눠 주세요."
+  },
+  "addy-idea-refine": {
+    "description": "체계적인 탐색을 통해 막연한 아이디어를 구체화합니다.",
+    "example": "가족이 공유하는 캘린더 아이디어를 구체화해 주세요."
+  },
+  "addy-incremental-implementation": {
+    "description": "작업을 작고 검증 가능한 단위로 나눠 제공합니다.",
+    "example": "팀 초대 기능을 검증 가능한 작은 단위로 만들어 주세요."
+  },
+  "addy-interview-me": {
+    "description": "사용자 인터뷰로 실제 의도를 파악합니다.",
+    "example": "이 대시보드의 사용자가 누구인지 인터뷰해 주세요."
+  },
+  "addy-observability-and-instrumentation": {
+    "description": "진단을 위한 로그, 메트릭, 추적을 추가합니다.",
+    "example": "주문 제출 흐름에 추적을 추가해 주세요."
+  },
+  "addy-performance-optimization": {
+    "description": "프론트엔드와 백엔드 병목을 프로파일링하고 수정합니다.",
+    "example": "느린 상품 목록을 프로파일링하고 수정해 주세요."
+  },
+  "addy-planning-and-task-breakdown": {
+    "description": "명세를 순서가 있는 실행 가능한 작업으로 나눕니다.",
+    "example": "승인된 이 명세를 순서가 있는 작업으로 나눠 주세요."
+  },
+  "addy-security-and-hardening": {
+    "description": "일반적인 보안 결함에 대비해 코드를 강화합니다.",
+    "example": "로그인의 세션 및 입력 위험을 점검해 주세요."
+  },
+  "addy-shipping-and-launch": {
+    "description": "출시, 모니터링, 롤백 계획을 준비합니다.",
+    "example": "새 결제 기능의 출시 및 롤백을 계획해 주세요."
+  },
+  "addy-source-driven-development": {
+    "description": "공식 문서에서 구현 방식을 확인합니다.",
+    "example": "캐싱을 추가하기 전에 공식 문서를 확인해 주세요."
+  },
+  "addy-spec-driven-development": {
+    "description": "코딩 전에 PRD와 범위를 작성합니다.",
+    "example": "팀 초대 기능의 명세를 작성해 주세요."
+  },
+  "addy-test-driven-development": {
+    "description": "red-green-refactor로 테스트를 먼저 작성하며 기능을 만듭니다.",
+    "example": "실패하는 테스트부터 작성해 할인 규칙을 추가해 주세요."
+  },
+  "addy-using-agent-skills": {
+    "description": "작업에 맞는 스킬을 찾아 적용합니다.",
+    "example": "불안정한 로그인 테스트에 어떤 스킬이 맞나요?"
+  },
+  "superpowers-brainstorming": {
+    "description": "구현 전에 요구 사항과 선택지를 탐색합니다.",
+    "example": "팀 공유 캘린더의 선택지를 브레인스토밍해 주세요."
+  },
+  "superpowers-diagnosing-superpowers": {
+    "description": "Superpowers 세션이 계획에서 벗어난 원인을 진단합니다.",
+    "example": "이 Superpowers 세션에서 작업이 반복된 이유는 무엇인가요?"
+  },
+  "superpowers-dispatching-parallel-agents": {
+    "description": "독립적인 작업을 병렬 에이전트에 위임합니다.",
+    "example": "이 세 가지 테스트 실패를 에이전트들에게 나눠 주세요."
+  },
+  "superpowers-executing-plans": {
+    "description": "작성된 계획을 현재 세션에서 실행합니다.",
+    "example": "이 계획을 현재 세션에서 실행해 주세요."
+  },
+  "superpowers-finishing-a-development-branch": {
+    "description": "테스트한 개발 브랜치의 병합 방법을 결정합니다.",
+    "example": "테스트한 이 브랜치를 어떻게 병합해야 하나요?"
+  },
+  "superpowers-receiving-code-review": {
+    "description": "코드를 변경하기 전에 리뷰 피드백을 평가합니다.",
+    "example": "수정하기 전에 이 리뷰 의견을 평가해 주세요."
+  },
+  "superpowers-requesting-code-review": {
+    "description": "요구 사항 충족 여부를 확인할 리뷰를 요청합니다.",
+    "example": "병합 전에 인증 변경 사항을 리뷰해 주세요."
+  },
+  "superpowers-subagent-driven-development": {
+    "description": "새 서브에이전트로 계획의 작업을 구현합니다.",
+    "example": "이 독립적인 작업에 서브에이전트를 사용해 주세요."
+  },
+  "superpowers-systematic-debugging": {
+    "description": "수정안을 제시하기 전에 근본 원인을 찾습니다.",
+    "example": "저장 버튼이 가끔 실패하는 이유를 추적해 주세요."
+  },
+  "superpowers-test-driven-development": {
+    "description": "테스트를 먼저 작성한 뒤 구현합니다.",
+    "example": "실패하는 테스트부터 작성해 날짜 파서를 수정해 주세요."
+  },
+  "superpowers-using-git-worktrees": {
+    "description": "git worktree에서 기능 작업을 격리합니다.",
+    "example": "이 기능을 위한 격리된 worktree를 만들어 주세요."
+  },
+  "superpowers-using-superpowers": {
+    "description": "응답 전에 관련 스킬을 찾아 호출합니다.",
+    "example": "이 리팩터링에 어떤 스킬이 적용되나요?"
+  },
+  "superpowers-verification-before-completion": {
+    "description": "작업 완료를 선언하기 전에 검사를 실행합니다.",
+    "example": "수정 완료를 선언하기 전에 검사를 실행해 주세요."
+  },
+  "superpowers-writing-plans": {
+    "description": "요구 사항을 단계별 계획으로 바꿉니다.",
+    "example": "이 명세를 구현 계획으로 바꿔 주세요."
+  },
+  "superpowers-writing-skills": {
+    "description": "에이전트 스킬을 생성, 수정, 검증합니다.",
+    "example": "SQL 마이그레이션을 검토하는 스킬을 검증해 주세요."
+  },
+  "matt-ask-matt": {
+    "description": "작업에 맞는 Matt 스킬을 찾습니다.",
+    "example": "이 아이디어를 티켓으로 바꾸는 스킬은 무엇인가요?"
+  },
+  "matt-code-review": {
+    "description": "저장소 표준과 명세에 맞춰 변경 사항을 검토합니다.",
+    "example": "이 브랜치를 명세와 표준에 맞춰 리뷰해 주세요."
+  },
+  "matt-codebase-design": {
+    "description": "깊이 있는 모듈 인터페이스와 테스트 가능한 경계를 설계합니다.",
+    "example": "결합도가 높은 이 모듈에 더 나은 인터페이스를 찾아 주세요."
+  },
+  "matt-diagnosing-bugs": {
+    "description": "어려운 버그와 성능 저하를 진단합니다.",
+    "example": "이 워커의 간헐적인 타임아웃을 진단해 주세요."
+  },
+  "matt-domain-modeling": {
+    "description": "도메인 용어, 용어집, ADR을 명확히 합니다.",
+    "example": "용어집에서 계정과 조직을 구분해 주세요."
+  },
+  "matt-grill-me": {
+    "description": "집요한 질문으로 계획을 구체화합니다.",
+    "example": "고객 계정 마이그레이션 계획을 집요하게 검토해 주세요."
+  },
+  "matt-grill-with-docs": {
+    "description": "계획을 질문으로 검증하고 ADR과 용어집에 기록합니다.",
+    "example": "이 데이터 모델을 검증하고 ADR을 작성해 주세요."
+  },
+  "matt-grilling": {
+    "description": "계획, 결정 또는 아이디어를 엄격히 검증합니다.",
+    "example": "팀 권한에 대한 제안을 검증해 주세요."
+  },
+  "matt-handoff": {
+    "description": "다른 에이전트가 이어서 작업할 인수인계 문서를 작성합니다.",
+    "example": "다른 에이전트가 계속할 수 있도록 인수인계 문서를 작성해 주세요."
+  },
+  "matt-implement": {
+    "description": "명세나 해당 명세의 티켓에 따라 작업을 구현합니다.",
+    "example": "계정 초대 티켓을 구현해 주세요."
+  },
+  "matt-implement-spec": {
+    "description": "승인된 명세와 티켓을 구현합니다.",
+    "example": "승인된 팀 초대 명세를 구현해 주세요."
+  },
+  "matt-improve-codebase-architecture": {
+    "description": "모듈을 더 깊게 설계할 기회를 찾아 보고합니다.",
+    "example": "모듈을 개선할 기회를 찾아 제시해 주세요."
+  },
+  "matt-pr": {
+    "description": "명확한 풀 리퀘스트 설명을 작성합니다.",
+    "example": "이 변경 사항의 풀 리퀘스트 본문을 작성해 주세요."
+  },
+  "matt-prototype": {
+    "description": "설계 결정을 위해 임시 프로토타입을 만듭니다.",
+    "example": "이 에디터 상태 모델을 코드로 프로토타입해 주세요."
+  },
+  "matt-research": {
+    "description": "1차 자료를 조사하고 출처와 함께 결과를 저장합니다.",
+    "example": "브라우저 저장소 한도를 조사하고 출처를 밝혀 주세요."
+  },
+  "matt-retro": {
+    "description": "이번 코딩 세션의 회고를 진행합니다.",
+    "example": "이번 코딩 세션을 회고해 주세요."
+  },
+  "matt-setup-matt-pocock-skills": {
+    "description": "트래커, 분류 레이블, 도메인 문서를 설정합니다.",
+    "example": "저장소 트래커와 도메인 문서를 설정해 주세요."
+  },
+  "matt-tdd": {
+    "description": "통합 테스트를 먼저 작성하며 기능을 만듭니다.",
+    "example": "통합 테스트부터 작성해 가격 기능을 만들어 주세요."
+  },
+  "matt-teach": {
+    "description": "이 워크스페이스에서 개념을 가르칩니다.",
+    "example": "이 저장소가 백그라운드 작업을 실행하는 방식을 알려 주세요."
+  },
+  "matt-to-questionnaire": {
+    "description": "결정되지 않은 사항을 질문지로 만듭니다.",
+    "example": "청구 규칙에 대한 질문지를 작성해 주세요."
+  },
+  "matt-to-spec": {
+    "description": "논의 내용을 트래커의 명세로 만듭니다.",
+    "example": "청구에 관한 논의를 명세로 만들어 주세요."
+  },
+  "matt-to-tickets": {
+    "description": "명세를 서로 연결된 tracer-bullet 티켓으로 나눕니다.",
+    "example": "이 명세를 연결된 tracer-bullet 티켓으로 나눠 주세요."
+  },
+  "matt-triage": {
+    "description": "이슈를 분류하고 에이전트용 작업 지시를 작성합니다.",
+    "example": "이 이슈를 분류하고 에이전트용 지시를 작성해 주세요."
+  },
+  "matt-wait-what": {
+    "description": "이해하기 어려운 메시지를 쉽게 다시 설명합니다.",
+    "example": "마지막 답변을 더 쉽게 설명해 주세요."
+  },
+  "matt-wayfinder": {
+    "description": "한 세션을 넘는 작업을 결정 티켓으로 정리합니다.",
+    "example": "이 긴 마이그레이션을 결정 티켓으로 정리해 주세요."
+  },
+  "matt-wizard": {
+    "description": "사람이 직접 수행해야 하는 단계를 위한 bash 마법사를 만듭니다.",
+    "example": "수동 DNS 설정을 위한 bash 마법사를 만들어 주세요."
+  },
+  "matt-writing-for-agents": {
+    "description": "에이전트가 이해하기 쉬운 지침을 작성합니다.",
+    "example": "AGENTS.md의 에이전트 지침이 명확한지 검토해 주세요."
+  },
+  "emil-animate": {
+    "description": "적절한 모션을 선택해 웹 애니메이션을 만듭니다.",
+    "example": "계정 메뉴에 중간에 중단할 수 있는 모션을 추가해 주세요."
+  },
+  "emil-animate-expo": {
+    "description": "React Native와 Expo 애니메이션을 만듭니다.",
+    "example": "Reanimated로 Expo 바텀 시트에 애니메이션을 적용해 주세요."
+  },
+  "emil-animation-performance": {
+    "description": "웹 애니메이션이 프레임 예산을 지키도록 합니다.",
+    "example": "이 스크롤 애니메이션에서 프레임이 떨어지는 이유를 찾아 주세요."
+  },
+  "emil-animation-vocabulary": {
+    "description": "막연한 설명에서 웹 모션 효과의 이름을 찾습니다.",
+    "example": "고무줄처럼 움직이는 스크롤 효과는 무엇이라고 하나요?"
+  },
+  "emil-apple-design": {
+    "description": "Apple의 물리적 모션과 깊이 표현을 웹에 적용합니다.",
+    "example": "이 드래그 가능한 시트의 모션이 자연스러운지 검토해 주세요."
+  },
+  "emil-ask-emil": {
+    "description": "작업에 맞는 Emil 스킬을 찾습니다.",
+    "example": "이 메뉴 애니메이션을 개선할 스킬은 무엇인가요?"
+  },
+  "emil-ask-sonner": {
+    "description": "Sonner React 토스트를 만들고 스타일을 지정합니다.",
+    "example": "대화상자 뒤에 가려진 Sonner 토스트를 수정해 주세요."
+  },
+  "emil-break-ui": {
+    "description": "최악의 데모 데이터로 UI를 점검합니다.",
+    "example": "긴 이름을 사용해 이 프로필 카드를 점검해 주세요."
+  },
+  "emil-choreograph": {
+    "description": "여러 요소의 움직임을 하나의 모션으로 조율합니다.",
+    "example": "목록 항목이 순차적으로 나타나는 모션을 조율해 주세요."
+  },
+  "emil-emil-design-eng": {
+    "description": "Emil 스타일의 세심한 작업으로 UI 상호작용을 다듬습니다.",
+    "example": "이 버튼의 호버 및 누름 상태를 검토해 주세요."
+  },
+  "emil-find-animation-opportunities": {
+    "description": "모션이 도움이 되는 곳과 필요 없는 곳을 찾습니다.",
+    "example": "이 설정 페이지에서 모션이 도움이 될 곳은 어디인가요?"
+  },
+  "emil-fix-layout-shift": {
+    "description": "앱 전반의 레이아웃 이동을 찾아 수정합니다.",
+    "example": "이미지가 로드될 때 상품 페이지가 밀리는 문제를 수정해 주세요."
+  },
+  "emil-gestures": {
+    "description": "손가락 움직임을 1:1로 따라가는 드래그와 스와이프 UI를 만듭니다.",
+    "example": "손가락을 따라 움직이는 스와이프 카드를 만들어 주세요."
+  },
+  "emil-improve-animations": {
+    "description": "모션을 점검하고 우선순위에 따른 개선을 계획합니다.",
+    "example": "앱 모션을 점검하고 수정 우선순위를 정해 주세요."
+  },
+  "emil-interrupt-ui": {
+    "description": "애니메이션이 튀지 않고 중간에 중단되도록 만듭니다.",
+    "example": "열리는 중에도 대화상자가 닫히도록 수정해 주세요."
+  },
+  "emil-learn-taste": {
+    "description": "디자인 수정 사항과 이유를 프로젝트 규칙으로 만듭니다.",
+    "example": "내 디자인 수정 사항을 프로젝트 규칙으로 기록해 주세요."
+  },
+  "emil-mobile-native": {
+    "description": "모바일 웹 앱이 네이티브 앱처럼 느껴지도록 만듭니다.",
+    "example": "이 모바일 웹 앱이 더 네이티브처럼 느껴지게 해 주세요."
+  },
+  "emil-pick-ui-library": {
+    "description": "선별된 목록에서 프론트엔드 라이브러리를 선택합니다.",
+    "example": "이 명령 메뉴에 사용할 UI 라이브러리를 골라 주세요."
+  },
+  "emil-prototype": {
+    "description": "서로 다른 여러 UI 버전을 비교합니다.",
+    "example": "이 설정 패널의 세 가지 버전을 만들어 주세요."
+  },
+  "emil-remove-animations": {
+    "description": "불필요한 모션을 제거하고 관련 코드를 정리합니다.",
+    "example": "데이터 표에서 산만한 모션을 제거해 주세요."
+  },
+  "emil-review-animations": {
+    "description": "높은 완성도 기준으로 모션 코드를 검토합니다.",
+    "example": "이 팝오버의 이징과 타이밍을 검토해 주세요."
+  },
+  "emil-ui-research": {
+    "description": "주요 제품이 UI 문제를 해결하는 방식을 조사합니다.",
+    "example": "주요 앱이 명령 메뉴를 만드는 방식을 조사해 주세요."
+  },
+  "emil-write-swift": {
+    "description": "안전한 동시성을 갖춘 최신 Swift 코드를 작성합니다.",
+    "example": "이 Swift 코드의 데이터 경쟁 안전성을 검토해 주세요."
+  },
+  "pstack-architect": {
+    "description": "코딩 전에 타입, 시그니처, 모듈을 구상합니다.",
+    "example": "알림 기능의 타입과 모듈을 설계해 주세요."
+  },
+  "pstack-arena": {
+    "description": "여러 시도를 비교해 기반을 고르고 장점을 결합합니다.",
+    "example": "검색 UI 두 가지를 만들어 비교하고 기반을 골라 주세요."
+  },
+  "pstack-automate-me": {
+    "description": "작업 선호도를 개인 스킬로 만듭니다.",
+    "example": "내 리뷰 습관을 개인 스킬로 만들어 주세요."
+  },
+  "pstack-benchmark-checklist": {
+    "description": "성능 수치를 신뢰하기 전에 검증합니다.",
+    "example": "이 속도 향상이 실제 작업을 측정했는지 확인해 주세요."
+  },
+  "pstack-blast-radius": {
+    "description": "변경 사항이 다른 곳에 미칠 영향을 검증합니다.",
+    "example": "이 설정 변경으로 다른 곳에서 무엇이 고장날 수 있나요?"
+  },
+  "pstack-bro": {
+    "description": "기술적인 메시지를 쉬운 말로 다시 설명합니다.",
+    "example": "마지막 답변을 쉬운 말로 다시 설명해 주세요."
+  },
+  "pstack-correct": {
+    "description": "반복되는 에이전트 실수를 지속적인 검사로 방지합니다.",
+    "example": "검사를 반복해서 건너뛰지 않도록 린트 규칙을 만들어 주세요."
+  },
+  "pstack-create-formal-verification-skill": {
+    "description": "정형 검증을 위한 스킬을 만듭니다.",
+    "example": "재시도 로직을 모델 검사하는 스킬을 만들어 주세요."
+  },
+  "pstack-create-verification-skill": {
+    "description": "사용자 관점에서 앱을 검증하는 스킬을 만듭니다.",
+    "example": "이 앱의 UI 검증 스킬을 만들어 주세요."
+  },
+  "pstack-figure-it-out": {
+    "description": "크고 불명확한 작업을 위한 감사 가능한 계획을 설계합니다.",
+    "example": "데이터 마이그레이션을 위한 감사 가능한 계획을 만들어 주세요."
+  },
+  "pstack-how": {
+    "description": "코드의 동작 방식과 적절한 위치를 설명합니다.",
+    "example": "요청이 워커에 도달하는 과정을 추적해 주세요."
+  },
+  "pstack-in-your-own-words": {
+    "description": "이해를 확인하기 위해 사용자의 목표를 다시 설명합니다.",
+    "example": "알림 재설계의 내 목표를 다시 설명해 주세요."
+  },
+  "pstack-interrogate": {
+    "description": "설계를 비판적으로 검토하고 발견 사항을 입증합니다.",
+    "example": "이 마이그레이션 설계의 결함을 찾아 입증해 주세요."
+  },
+  "pstack-ketchup": {
+    "description": "진행 상황과 사용자의 결정을 기다리는 항목을 정리합니다.",
+    "example": "진행 상황과 내 결정이 필요한 항목을 알려 주세요."
+  },
+  "pstack-ketchup-video": {
+    "description": "세션 내용을 자막이 있는 요약 영상으로 만듭니다.",
+    "example": "이번 세션을 자막이 있는 요약 영상으로 만들어 주세요."
+  },
+  "pstack-maintain-formal-verification-skill": {
+    "description": "검증된 코드가 바뀌면 정형 모델을 업데이트합니다.",
+    "example": "이 코드 변경에 맞춰 재시도 모델을 업데이트해 주세요."
+  },
+  "pstack-maintain-verification-skill": {
+    "description": "실제 앱을 기준으로 검증 스킬을 점검합니다.",
+    "example": "실제 앱과 비교해 검증 스킬을 점검해 주세요."
+  },
+  "pstack-make-bot-ui": {
+    "description": "웹훅으로 Grok Bot을 실행하는 UI를 만듭니다.",
+    "example": "내 Grok Bot을 실행하는 대시보드를 만들어 주세요."
+  },
+  "pstack-no-comments": {
+    "description": "유용한 이유를 제공하지 않는 주석을 제거합니다.",
+    "example": "파서 코드에서 불필요한 주석을 제거해 주세요."
+  },
+  "pstack-no-prose": {
+    "description": "강제할 수 있는 문장 규칙을 코드와 테스트로 바꿉니다.",
+    "example": "반복되는 이 리뷰 경고를 린트 규칙으로 만들어 주세요."
+  },
+  "pstack-poteto-help": {
+    "description": "pstack 설정과 스킬 선택 질문에 맞는 경로를 안내합니다.",
+    "example": "프로덕션 버그에 맞는 pstack 플레이북은 무엇인가요?"
+  },
+  "pstack-poteto-mode": {
+    "description": "엄격하게 검증하는 작업에 poteto 스타일을 적용합니다.",
+    "example": "이 구현 작업에 poteto 모드를 적용해 주세요."
+  },
+  "pstack-principle-attack-the-premise": {
+    "description": "수정이 계속 실패하면 공통 전제를 검증합니다.",
+    "example": "두 수정이 실패한 뒤 공통 전제를 검증해 주세요."
+  },
+  "pstack-principle-boundary-discipline": {
+    "description": "시스템 경계에서 검증하고 내부 로직을 순수하게 유지합니다.",
+    "example": "들어오는 API 데이터를 경계에서 검증해 주세요."
+  },
+  "pstack-principle-build-the-lever": {
+    "description": "작업을 수행하거나 입증할 반복 가능한 도구를 만듭니다.",
+    "example": "데이터 마이그레이션을 검증할 스크립트를 작성해 주세요."
+  },
+  "pstack-principle-encode-lessons-in-structure": {
+    "description": "반복되는 수정을 문서 대신 검사로 강제합니다.",
+    "example": "반복되는 이 리뷰 수정에 린트 규칙을 추가해 주세요."
+  },
+  "pstack-principle-exhaust-the-design-space": {
+    "description": "선택하기 전에 서로 다른 설계를 프로토타입으로 만듭니다.",
+    "example": "새로운 메뉴 상호작용 세 가지를 먼저 프로토타입해 주세요."
+  },
+  "pstack-principle-experience-first": {
+    "description": "구현 편의보다 완성도 높은 사용자 경험을 선택합니다.",
+    "example": "추가 탭을 만들기 전에 핵심 흐름을 다듬어 주세요."
+  },
+  "pstack-principle-explain-the-number": {
+    "description": "수치를 신뢰하기 전에 제한 요인을 확인합니다.",
+    "example": "이 지연 시간 결과의 제한 요인을 확인해 주세요."
+  },
+  "pstack-principle-fix-root-causes": {
+    "description": "증상을 최초로 잘못된 상태까지 추적합니다.",
+    "example": "이 실패를 최초의 잘못된 상태까지 추적해 주세요."
+  },
+  "pstack-principle-foundational-thinking": {
+    "description": "로직보다 먼저 핵심 타입과 데이터 구조를 정합니다.",
+    "example": "코딩 전에 에디터 상태 모델을 선택해 주세요."
+  },
+  "pstack-principle-guard-the-context-window": {
+    "description": "대량의 작업은 서브에이전트에 맡기고 요약만 유지합니다.",
+    "example": "주 에이전트를 위해 큰 출력 내용을 요약해 주세요."
+  },
+  "pstack-principle-laziness-protocol": {
+    "description": "삭제와 최소한의 동작하는 변경을 우선합니다.",
+    "example": "동작을 수정하면서 이 래퍼를 제거해 주세요."
+  },
+  "pstack-principle-make-operations-idempotent": {
+    "description": "재시도해도 명령이 안전하게 같은 결과에 도달하도록 합니다.",
+    "example": "실패 후에도 이 가져오기를 안전하게 재시도하도록 해 주세요."
+  },
+  "pstack-principle-migrate-callers-then-delete-legacy-apis": {
+    "description": "모든 호출부를 이전한 뒤 기존 API를 삭제합니다.",
+    "example": "호출부를 새 API로 옮긴 뒤 기존 API를 삭제해 주세요."
+  },
+  "pstack-principle-minimize-reader-load": {
+    "description": "독자를 위해 계층과 숨겨진 상태를 줄입니다.",
+    "example": "이 요청 핸들러의 숨겨진 상태를 줄여 주세요."
+  },
+  "pstack-principle-model-the-domain": {
+    "description": "분기 대신 구조로 도메인 상태를 모델링합니다.",
+    "example": "주문 상태를 플래그 대신 명시적으로 모델링해 주세요."
+  },
+  "pstack-principle-never-block-on-the-human": {
+    "description": "되돌릴 수 있는 선택은 진행하고 결과를 보여 줍니다.",
+    "example": "되돌릴 수 있는 기본값을 선택하고 결과를 보여 주세요."
+  },
+  "pstack-principle-outcome-oriented-execution": {
+    "description": "마이그레이션을 목표 아키텍처로 완성합니다.",
+    "example": "임시 어댑터 없이 마이그레이션을 완료해 주세요."
+  },
+  "pstack-principle-prove-it-works": {
+    "description": "완료를 선언하기 전에 실제 동작을 검증합니다.",
+    "example": "완료를 선언하기 전에 실제 저장 흐름을 실행해 주세요."
+  },
+  "pstack-principle-redesign-from-first-principles": {
+    "description": "새 요구 사항을 처음부터 반영해 설계를 다시 생각합니다.",
+    "example": "초대 기능을 내장하도록 데이터 모델을 다시 설계해 주세요."
+  },
+  "pstack-principle-separate-before-serializing-shared-state": {
+    "description": "잠금을 추가하기 전에 공유 상태를 분리합니다.",
+    "example": "잠금을 적용하기 전에 워커마다 별도 파일을 사용해 주세요."
+  },
+  "pstack-principle-sequence-verifiable-units": {
+    "description": "작업을 각각 검증할 수 있는 작은 단위로 나눕니다.",
+    "example": "이 마이그레이션을 검증 가능한 단계로 나눠 주세요."
+  },
+  "pstack-principle-subtract-before-you-add": {
+    "description": "새로 만들기 전에 불필요한 부분을 제거합니다.",
+    "example": "새 검증기를 추가하기 전에 사용하지 않는 검증기를 제거해 주세요."
+  },
+  "pstack-principle-test-behavior-not-implementation": {
+    "description": "내부 호출이 아닌 사용자가 관찰하는 동작을 테스트합니다.",
+    "example": "헬퍼 호출 대신 응답을 테스트해 주세요."
+  },
+  "pstack-principle-type-system-discipline": {
+    "description": "유효하지 않은 상태를 타입으로 표현할 수 없게 만듭니다.",
+    "example": "유효한 결제 상태를 유니온 타입으로 모델링해 주세요."
+  },
+  "pstack-recall": {
+    "description": "기록을 바탕으로 현재 작업 상태를 복원합니다.",
+    "example": "가져오기 기능을 어디까지 작업했나요?"
+  },
+  "pstack-reflect": {
+    "description": "세션에서 얻은 교훈을 기존 스킬에 반영합니다.",
+    "example": "이번 세션에서 지속적으로 반영할 스킬 개선점을 찾아 주세요."
+  },
+  "pstack-reframe": {
+    "description": "만드는 문제에 맞는 전문가 용어를 찾습니다.",
+    "example": "이 스케줄러에 맞는 기존 용어는 무엇인가요?"
+  },
+  "pstack-setup-pstack": {
+    "description": "pstack 역할의 모델과 추론 수준을 설정합니다.",
+    "example": "pstack 역할에서 사용할 모델을 설정해 주세요."
+  },
+  "pstack-sharpen": {
+    "description": "범위를 넓히지 않고 작업 프롬프트를 구체화합니다.",
+    "example": "범위를 넓히지 않고 이 프롬프트를 구체화해 주세요."
+  },
+  "pstack-show-me-your-work": {
+    "description": "자리를 비운 동안의 작업을 위해 결정 기록을 유지합니다.",
+    "example": "이 긴 마이그레이션의 결정 기록을 남겨 주세요."
+  },
+  "pstack-statechart": {
+    "description": "TLA+ 또는 Lean 모델을 검사하고 상태도를 그립니다.",
+    "example": "이 TLA+ 모델을 검사하고 상태를 그려 주세요."
+  },
+  "pstack-swarm": {
+    "description": "병렬 워커에 작업을 나누고 결과를 하나로 보고합니다.",
+    "example": "이 점검을 병렬로 나누고 결과를 합쳐 주세요."
+  },
+  "pstack-tdd": {
+    "description": "간단한 로컬 테스트가 적합할 때 TDD를 사용합니다.",
+    "example": "이 파서 버그에 대한 회귀 테스트를 작성해 주세요."
+  },
+  "pstack-teach": {
+    "description": "작업 내용을 이해하기 쉽게 설명합니다.",
+    "example": "이 요청 파이프라인의 동작 방식을 알려 주세요."
+  },
+  "pstack-technical-writing": {
+    "description": "문서에 명확한 기술 문서 작성 기준을 적용합니다.",
+    "example": "README의 작업 지침이 명확하도록 수정해 주세요."
+  },
+  "pstack-typescript-best-practices": {
+    "description": "TypeScript의 타입과 인터페이스를 검토합니다.",
+    "example": "이 TypeScript 함수의 타입을 검토해 주세요."
+  },
+  "pstack-unslop": {
+    "description": "글에서 AI가 쓴 듯한 표현을 제거합니다.",
+    "example": "이 설명을 간결하고 자연스럽게 고쳐 주세요."
+  },
+  "pstack-why": {
+    "description": "출처를 바탕으로 설계 이유와 장단점을 설명합니다.",
+    "example": "팀이 주문 처리에 큐를 선택한 이유는 무엇인가요?"
+  }
+}

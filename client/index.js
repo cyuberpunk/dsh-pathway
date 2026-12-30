@@ -47,42 +47,42 @@
       const LANGUAGE_OPTIONS = ["auto", "en", "id", "jp", "kr", "cn", "ru", "es", "fr"];
       const LANGUAGE_COPY = {
         en: {
-          settings: "Language Settings", closeDeck: "Close deck", system: "System language", systemHelp: "For the Pathway interface and instructions.", deck: "Deck language", deckHelp: "For requested work-context prose.", auto: "Auto",
+          settings: "Language Settings", closeDeck: "Close deck", system: "Pathway language", systemHelp: "For the Pathway interface and agent notes.", deck: "Deck language", deckHelp: "For requested work-context prose.", auto: "Auto",
           names: { en: "English", id: "Indonesian", jp: "Japanese", kr: "Korean", cn: "Chinese", ru: "Russian", es: "Spanish", fr: "French" },
           ui: { skills: "Skills", history: "History", loading: "Reading Pathway progress…", chooseWorkflow: "Choose one workflow", oneBundlePerSession: "One bundle per session", bundles: "Bundles", removeFromSession: "Remove from session", switchHint: "Switching keeps progress and history", approvalNeeded: "Approval needed", needsRecheck: "Needs recheck", skippedApproved: "Skipped · approved", done: "Done", blocked: "Blocked", inProgress: "In progress", ready: "Ready", locked: "Locked", upNext: "Up next", pending: "Pending", keepStageRequired: "Keep stage required", approveSkip: "Approve skip", approvalPrompt: "If Harness shows the approval prompt in chat, review it there.", evidenceNote: "Evidence note", meetsDoneCriteria: "This evidence meets the done criteria.", stageChanged: "Stage changed while you were editing. Check the latest evidence before continuing.", cancel: "Cancel", reviewLatestState: "Review latest state", saveEvidence: "Save evidence", confirmComplete: "Confirm complete", reviewEvidence: "Review evidence", reopenForRecheck: "Reopen for recheck", resumeStage: "Resume stage", startStage: "Start stage", askAgent: "Ask agent", doneWhen: "Done when", evidenceSoFar: "Evidence so far", noEvidence: "No evidence attached yet.", next: "Next", noHistory: "No history yet.", allBundles: "All bundles", allTypes: "All types", openDeck: "Open deck", hide: "Hide", showDetails: "Show details", hideDetails: "Hide details", noReason: "No reason given.", evidenceStale: "Evidence is stale.", earlierStageChanged: "An earlier stage changed after this evidence was recorded.", rerunChecks: "Re-run the checks or attach fresh evidence to unlock", agentAskedSkip: "Agent asked to skip this stage", approvingSkips: "Approving skips this stage", andUnlocks: "and unlocks", stillRequired: "Still required", evidenceLabel: "Evidence", youApprovedAt: "You approved at", reasonLabel: "Reason", noReasonRecorded: "No reason recorded.", skippedResolved: "Skipped stage stays visible and counts as resolved.", progressComplete: "Every stage is resolved. Done and approved-skipped stages stay on record.", skipHistory: "The skip decision and its reason are recorded in History.", blockedHistory: "Blocked attempts are logged in History and shown here until the stage's evidence exists.", progressGated: "Progress is gated by evidence.", skillsForStage: "Skills for this stage:", stageCount: "stages", skillCount: "skills", completeSummary: "Every stage is resolved. Done and approved-skipped stages are on record; the timeline keeps the full history.", blockedEvidence: "The agent attempted to move ahead before this stage had evidence.", staleEvidenceCopy: "An earlier stage changed after this evidence was recorded. Re-run the checks or attach fresh evidence before continuing.", skipQuestion: "Skip", agentReason: "Agent's reason", gateCount: "gates", newestAtBottom: "Newest at the bottom" }
         },
         id: {
-          settings: "Pengaturan bahasa", closeDeck: "Tutup deck", system: "Bahasa sistem", systemHelp: "Untuk antarmuka dan instruksi Pathway.", deck: "Bahasa deck", deckHelp: "Untuk prosa konteks kerja yang diminta.", auto: "Otomatis",
+          settings: "Pengaturan bahasa", closeDeck: "Tutup deck", system: "Bahasa Pathway", systemHelp: "Untuk antarmuka dan catatan agent di Pathway.", deck: "Bahasa deck", deckHelp: "Untuk prosa konteks kerja yang diminta.", auto: "Otomatis",
           names: { en: "Inggris", id: "Indonesia", jp: "Jepang", kr: "Korea", cn: "Mandarin", ru: "Rusia", es: "Spanyol", fr: "Prancis" },
           ui: { skills: "Keahlian", history: "Riwayat", loading: "Memuat progres Pathway…", chooseWorkflow: "Pilih satu workflow", oneBundlePerSession: "Satu bundle per sesi", bundles: "Bundle", removeFromSession: "Hapus dari sesi", switchHint: "Pergantian mempertahankan progres dan riwayat", approvalNeeded: "Perlu persetujuan", needsRecheck: "Perlu diperiksa ulang", skippedApproved: "Dilewati · disetujui", done: "Selesai", blocked: "Terblokir", inProgress: "Sedang berjalan", ready: "Siap", locked: "Terkunci", upNext: "Berikutnya", pending: "Menunggu", keepStageRequired: "Tetap wajibkan stage", approveSkip: "Setujui lewati", approvalPrompt: "Jika Harness menampilkan permintaan persetujuan di chat, periksa di sana.", evidenceNote: "Catatan bukti", meetsDoneCriteria: "Bukti ini memenuhi kriteria selesai.", stageChanged: "Stage berubah saat Anda mengedit. Periksa bukti terbaru sebelum melanjutkan.", cancel: "Batal", reviewLatestState: "Periksa status terbaru", saveEvidence: "Simpan bukti", confirmComplete: "Konfirmasi selesai", reviewEvidence: "Periksa bukti", reopenForRecheck: "Buka ulang untuk diperiksa", resumeStage: "Lanjutkan stage", startStage: "Mulai stage", askAgent: "Minta bantuan agent", doneWhen: "Kriteria selesai", evidenceSoFar: "Bukti saat ini", noEvidence: "Belum ada bukti.", next: "Berikutnya", noHistory: "Belum ada riwayat.", allBundles: "Semua bundle", allTypes: "Semua jenis", openDeck: "Buka deck", hide: "Sembunyikan", showDetails: "Tampilkan detail", hideDetails: "Sembunyikan detail", noReason: "Tidak ada alasan.", evidenceStale: "Bukti sudah kedaluwarsa.", earlierStageChanged: "Stage sebelumnya berubah setelah bukti ini dicatat.", rerunChecks: "Jalankan ulang pemeriksaan atau lampirkan bukti baru untuk membuka", agentAskedSkip: "Agent meminta melewati stage ini", approvingSkips: "Persetujuan ini melewati stage", andUnlocks: "dan membuka", stillRequired: "Masih wajib", evidenceLabel: "Bukti", youApprovedAt: "Anda menyetujui pada", reasonLabel: "Alasan", noReasonRecorded: "Alasan tidak dicatat.", skippedResolved: "Stage yang dilewati tetap terlihat dan dianggap selesai.", progressComplete: "Semua stage sudah selesai. Stage yang selesai dan dilewati dengan persetujuan tetap tercatat.", skipHistory: "Keputusan melewati dan alasannya dicatat di Riwayat.", blockedHistory: "Percobaan yang diblokir dicatat di Riwayat dan ditampilkan sampai stage memiliki bukti.", progressGated: "Progres bergantung pada bukti.", skillsForStage: "Keahlian untuk stage ini:", stageCount: "stage", skillCount: "keahlian", completeSummary: "Semua stage sudah selesai. Stage yang selesai dan dilewati dengan persetujuan tercatat; timeline menyimpan riwayat lengkap.", blockedEvidence: "Agent mencoba melanjutkan sebelum stage ini memiliki bukti.", staleEvidenceCopy: "Stage sebelumnya berubah setelah bukti ini dicatat. Jalankan ulang pemeriksaan atau lampirkan bukti baru sebelum melanjutkan.", skipQuestion: "Lewati", agentReason: "Alasan agent", gateCount: "gate", newestAtBottom: "Terbaru di bagian bawah" }
         },
         jp: {
-          settings: "言語設定", closeDeck: "デッキを閉じる", system: "システム言語", systemHelp: "Pathway の UI と指示に使用します。", deck: "デッキの言語", deckHelp: "依頼された作業コンテキストの文章に使用します。", auto: "自動",
+          settings: "言語設定", closeDeck: "デッキを閉じる", system: "Pathway の言語", systemHelp: "Pathway の画面と agent のメモに使用します。", deck: "デッキの言語", deckHelp: "依頼された作業コンテキストの文章に使用します。", auto: "自動",
           names: { en: "英語", id: "インドネシア語", jp: "日本語", kr: "韓国語", cn: "中国語", ru: "ロシア語", es: "スペイン語", fr: "フランス語" },
           ui: { skills: "スキル", history: "履歴", loading: "Pathway の進捗を読み込んでいます…", chooseWorkflow: "ワークフローを選択", oneBundlePerSession: "1 セッションにつき 1 bundle", bundles: "Bundle", removeFromSession: "セッションから削除", switchHint: "切り替えても進捗と履歴は保持されます", approvalNeeded: "承認が必要", needsRecheck: "再確認が必要", skippedApproved: "スキップ済み · 承認済み", done: "完了", blocked: "ブロック中", inProgress: "進行中", ready: "準備完了", locked: "ロック中", upNext: "次の stage", pending: "保留中", keepStageRequired: "stage を必須のままにする", approveSkip: "スキップを承認", approvalPrompt: "Harness の承認リクエストがチャットに表示された場合は、そこで確認してください。", evidenceNote: "証拠のメモ", meetsDoneCriteria: "この証拠は完了条件を満たしています。", stageChanged: "編集中に stage が変更されました。続行する前に最新の証拠を確認してください。", cancel: "キャンセル", reviewLatestState: "最新の状態を確認", saveEvidence: "証拠を保存", confirmComplete: "完了を確認", reviewEvidence: "証拠を確認", reopenForRecheck: "再確認のために再開", resumeStage: "stage を再開", startStage: "stage を開始", askAgent: "agent に依頼", doneWhen: "完了条件", evidenceSoFar: "現在の証拠", noEvidence: "証拠はまだありません。", next: "次へ", noHistory: "履歴はまだありません。", allBundles: "すべての bundle", allTypes: "すべての種類", openDeck: "デッキを開く", hide: "隠す", showDetails: "詳細を表示", hideDetails: "詳細を隠す", noReason: "理由はありません。", evidenceStale: "証拠が古くなっています。", earlierStageChanged: "証拠の記録後に前の stage が変更されました。", rerunChecks: "確認をやり直すか、新しい証拠を添付して解除してください", agentAskedSkip: "agent がこの stage のスキップを依頼しました", approvingSkips: "承認するとこの stage をスキップします", andUnlocks: "次を解除します", stillRequired: "未完了", evidenceLabel: "証拠", youApprovedAt: "承認日時", reasonLabel: "理由", noReasonRecorded: "理由は記録されていません。", skippedResolved: "スキップした stage は表示され、解決済みとして扱われます。", progressComplete: "すべての stage が解決されました。完了および承認済みのスキップは記録されています。", skipHistory: "スキップの判断と理由は History に記録されています。", blockedHistory: "Blocked の試行は History に記録され、stage の証拠がそろうまでここに表示されます。", progressGated: "証拠がないと進めません。", skillsForStage: "この stage のスキル:", stageCount: "stage", skillCount: "スキル", completeSummary: "すべての stage が解決されました。完了と承認済みスキップが記録され、timeline に全履歴が残ります。", blockedEvidence: "この stage の証拠がないまま agent が先に進もうとしました。", staleEvidenceCopy: "証拠の記録後に前の stage が変更されました。続行前に確認をやり直すか、新しい証拠を添付してください。", skipQuestion: "スキップ", agentReason: "agent の理由", gateCount: "gate", newestAtBottom: "最新は下に表示" }
         },
         kr: {
-          settings: "언어 설정", closeDeck: "덱 닫기", system: "시스템 언어", systemHelp: "Pathway 인터페이스와 지침에 사용합니다.", deck: "덱 언어", deckHelp: "요청한 작업 맥락 설명에 사용합니다.", auto: "자동",
+          settings: "언어 설정", closeDeck: "덱 닫기", system: "Pathway 언어", systemHelp: "Pathway 화면과 agent 메모에 사용합니다.", deck: "덱 언어", deckHelp: "요청한 작업 맥락 설명에 사용합니다.", auto: "자동",
           names: { en: "영어", id: "인도네시아어", jp: "일본어", kr: "한국어", cn: "중국어", ru: "러시아어", es: "스페인어", fr: "프랑스어" },
           ui: { skills: "스킬", history: "기록", loading: "Pathway 진행 상황을 불러오는 중…", chooseWorkflow: "워크플로 선택", oneBundlePerSession: "세션당 bundle 하나", bundles: "Bundle", removeFromSession: "세션에서 제거", switchHint: "전환해도 진행 상황과 기록은 유지됩니다", approvalNeeded: "승인 필요", needsRecheck: "재확인 필요", skippedApproved: "건너뜀 · 승인됨", done: "완료", blocked: "차단됨", inProgress: "진행 중", ready: "준비됨", locked: "잠김", upNext: "다음", pending: "대기 중", keepStageRequired: "stage 계속 필수", approveSkip: "건너뛰기 승인", approvalPrompt: "Harness 승인 요청이 채팅에 표시되면 그곳에서 검토하세요.", evidenceNote: "근거 메모", meetsDoneCriteria: "이 근거는 완료 기준을 충족합니다.", stageChanged: "편집 중 stage가 변경되었습니다. 계속하기 전에 최신 근거를 확인하세요.", cancel: "취소", reviewLatestState: "최신 상태 검토", saveEvidence: "근거 저장", confirmComplete: "완료 확인", reviewEvidence: "근거 검토", reopenForRecheck: "재확인을 위해 다시 열기", resumeStage: "stage 재개", startStage: "stage 시작", askAgent: "agent에게 요청", doneWhen: "완료 기준", evidenceSoFar: "현재 근거", noEvidence: "아직 근거가 없습니다.", next: "다음", noHistory: "아직 기록이 없습니다.", allBundles: "모든 bundle", allTypes: "모든 유형", openDeck: "덱 열기", hide: "숨기기", showDetails: "세부 정보 보기", hideDetails: "세부 정보 숨기기", noReason: "이유가 없습니다.", evidenceStale: "근거가 오래되었습니다.", earlierStageChanged: "이 근거를 기록한 뒤 이전 stage가 변경되었습니다.", rerunChecks: "검사를 다시 실행하거나 새 근거를 첨부해 잠금을 해제하세요", agentAskedSkip: "agent가 이 stage를 건너뛰도록 요청했습니다", approvingSkips: "승인하면 이 stage를 건너뜁니다", andUnlocks: "다음 stage가 열립니다", stillRequired: "아직 필요함", evidenceLabel: "근거", youApprovedAt: "승인 시각", reasonLabel: "이유", noReasonRecorded: "기록된 이유가 없습니다.", skippedResolved: "건너뛴 stage는 계속 표시되며 해결된 것으로 처리됩니다.", progressComplete: "모든 stage가 해결되었습니다. 완료 및 승인된 건너뛰기가 기록되어 있습니다.", skipHistory: "건너뛰기 결정과 이유가 기록에 저장됩니다.", blockedHistory: "차단된 시도는 기록에 저장되고 stage에 근거가 생길 때까지 여기에 표시됩니다.", progressGated: "근거가 있어야 진행할 수 있습니다.", skillsForStage: "이 stage에 필요한 skill:", stageCount: "단계", skillCount: "skill", completeSummary: "모든 stage가 해결되었습니다. 완료 및 승인된 건너뛰기는 기록되고 전체 기록은 timeline에 남습니다.", blockedEvidence: "이 stage에 근거가 없는데 agent가 진행하려고 했습니다.", staleEvidenceCopy: "근거를 기록한 뒤 이전 stage가 변경되었습니다. 계속하기 전에 검사를 다시 실행하거나 새 근거를 첨부하세요.", skipQuestion: "건너뛰기", agentReason: "agent의 이유", gateCount: "gate", newestAtBottom: "최신 항목은 아래에 표시" }
         },
         cn: {
-          settings: "语言设置", closeDeck: "关闭 deck", system: "系统语言", systemHelp: "用于 Pathway 界面和说明。", deck: "Deck 语言", deckHelp: "用于所请求的工作上下文说明。", auto: "自动",
+          settings: "语言设置", closeDeck: "关闭 deck", system: "Pathway 语言", systemHelp: "用于 Pathway 界面和 agent 记录。", deck: "Deck 语言", deckHelp: "用于所请求的工作上下文说明。", auto: "自动",
           names: { en: "英语", id: "印度尼西亚语", jp: "日语", kr: "韩语", cn: "中文", ru: "俄语", es: "西班牙语", fr: "法语" },
           ui: { skills: "技能", history: "历史", loading: "正在读取 Pathway 进度…", chooseWorkflow: "选择一个 workflow", oneBundlePerSession: "每个会话只能使用一个 bundle", bundles: "Bundle", removeFromSession: "从会话中移除", switchHint: "切换后仍保留进度和历史", approvalNeeded: "需要批准", needsRecheck: "需要重新检查", skippedApproved: "已跳过 · 已批准", done: "已完成", blocked: "已阻止", inProgress: "进行中", ready: "就绪", locked: "已锁定", upNext: "接下来", pending: "待处理", keepStageRequired: "继续要求完成此 stage", approveSkip: "批准跳过", approvalPrompt: "如果 Harness 在 chat 中显示批准请求，请在那里查看。", evidenceNote: "证据说明", meetsDoneCriteria: "此证据符合完成条件。", stageChanged: "编辑期间 stage 已更改。继续前请检查最新证据。", cancel: "取消", reviewLatestState: "检查最新状态", saveEvidence: "保存证据", confirmComplete: "确认完成", reviewEvidence: "检查证据", reopenForRecheck: "重新打开并检查", resumeStage: "继续 stage", startStage: "开始 stage", askAgent: "请求 agent 处理", doneWhen: "完成条件", evidenceSoFar: "当前证据", noEvidence: "尚无证据。", next: "下一步", noHistory: "尚无历史记录。", allBundles: "所有 bundle", allTypes: "所有类型", openDeck: "打开 deck", hide: "隐藏", showDetails: "显示详情", hideDetails: "隐藏详情", noReason: "未提供原因。", evidenceStale: "证据已过期。", earlierStageChanged: "记录此证据后，前一个 stage 发生了变化。", rerunChecks: "重新运行检查或附上新证据以解除锁定", agentAskedSkip: "agent 请求跳过此 stage", approvingSkips: "批准后将跳过此 stage", andUnlocks: "并解锁", stillRequired: "仍需完成", evidenceLabel: "证据", youApprovedAt: "批准时间", reasonLabel: "原因", noReasonRecorded: "未记录原因。", skippedResolved: "已跳过的 stage 仍会显示，并视为已解决。", progressComplete: "所有 stage 均已解决。已完成和批准跳过的 stage 都有记录。", skipHistory: "跳过决定及原因已记录在 History 中。", blockedHistory: "受阻操作会记录在 History 中，并在 stage 有证据前显示在此处。", progressGated: "必须提供证据才能继续。", skillsForStage: "此 stage 的 skills:", stageCount: "个阶段", skillCount: "项技能", completeSummary: "所有 stage 均已解决。已完成和批准跳过的 stage 都有记录，timeline 会保留完整历史。", blockedEvidence: "agent 在此 stage 尚无证据时尝试继续。", staleEvidenceCopy: "记录此证据后，前一个 stage 发生了变化。继续前请重新运行检查或附上新证据。", skipQuestion: "跳过", agentReason: "agent 的原因", gateCount: "gate", newestAtBottom: "最新记录显示在底部" }
         },
         ru: {
-          settings: "Настройки языка", closeDeck: "Закрыть deck", system: "Системный язык", systemHelp: "Для интерфейса и инструкций Pathway.", deck: "Язык deck", deckHelp: "Для запрошенных пояснений по рабочему контексту.", auto: "Авто",
+          settings: "Настройки языка", closeDeck: "Закрыть deck", system: "Язык Pathway", systemHelp: "Для интерфейса Pathway и записей agent.", deck: "Язык deck", deckHelp: "Для запрошенных пояснений по рабочему контексту.", auto: "Авто",
           names: { en: "Английский", id: "Индонезийский", jp: "Японский", kr: "Корейский", cn: "Китайский", ru: "Русский", es: "Испанский", fr: "Французский" },
           ui: { skills: "Навыки", history: "История", loading: "Загрузка прогресса Pathway…", chooseWorkflow: "Выберите workflow", oneBundlePerSession: "Один bundle на сессию", bundles: "Bundle", removeFromSession: "Удалить из сессии", switchHint: "Прогресс и история сохраняются при переключении", approvalNeeded: "Требуется подтверждение", needsRecheck: "Нужно проверить снова", skippedApproved: "Пропущено · подтверждено", done: "Готово", blocked: "Заблокировано", inProgress: "Выполняется", ready: "Готово к запуску", locked: "Заблокировано", upNext: "Далее", pending: "Ожидает", keepStageRequired: "Оставить stage обязательным", approveSkip: "Подтвердить пропуск", approvalPrompt: "Если Harness покажет запрос подтверждения в чате, проверьте его там.", evidenceNote: "Запись о доказательстве", meetsDoneCriteria: "Это доказательство соответствует критериям завершения.", stageChanged: "Во время редактирования stage изменился. Проверьте актуальные доказательства перед продолжением.", cancel: "Отмена", reviewLatestState: "Проверить последнее состояние", saveEvidence: "Сохранить доказательство", confirmComplete: "Подтвердить завершение", reviewEvidence: "Проверить доказательство", reopenForRecheck: "Открыть для повторной проверки", resumeStage: "Продолжить stage", startStage: "Запустить stage", askAgent: "Попросить agent", doneWhen: "Условия завершения", evidenceSoFar: "Текущие доказательства", noEvidence: "Доказательств пока нет.", next: "Далее", noHistory: "Истории пока нет.", allBundles: "Все bundle", allTypes: "Все типы", openDeck: "Открыть deck", hide: "Скрыть", showDetails: "Показать подробности", hideDetails: "Скрыть подробности", noReason: "Причина не указана.", evidenceStale: "Доказательство устарело.", earlierStageChanged: "После записи этого доказательства изменился предыдущий stage.", rerunChecks: "Повторите проверки или приложите новые доказательства, чтобы разблокировать", agentAskedSkip: "agent попросил пропустить этот stage", approvingSkips: "Подтверждение пропускает этот stage", andUnlocks: "и открывает", stillRequired: "Ещё требуется", evidenceLabel: "Доказательство", youApprovedAt: "Вы подтвердили в", reasonLabel: "Причина", noReasonRecorded: "Причина не записана.", skippedResolved: "Пропущенный stage остаётся видимым и считается решённым.", progressComplete: "Все этапы решены. Завершённые и подтверждённые пропуски сохранены.", skipHistory: "Решение о пропуске и его причина записаны в History.", blockedHistory: "Заблокированные попытки записаны в History и показаны здесь, пока у stage нет доказательств.", progressGated: "Для продолжения нужны доказательства.", skillsForStage: "Навыки для stage:", stageCount: "этапов", skillCount: "навыков", completeSummary: "Все этапы решены. Завершённые и подтверждённые пропуски записаны; timeline хранит полную историю.", blockedEvidence: "agent попытался продолжить до появления доказательств для этого stage.", staleEvidenceCopy: "После записи доказательства предыдущий stage изменился. Перед продолжением повторите проверки или приложите новые доказательства.", skipQuestion: "Пропустить", agentReason: "Причина agent", gateCount: "этапа проверки", newestAtBottom: "Сначала старые записи" }
         },
         es: {
-          settings: "Configuración de idioma", closeDeck: "Cerrar el deck", system: "Idioma del sistema", systemHelp: "Para la interfaz y las instrucciones de Pathway.", deck: "Idioma del deck", deckHelp: "Para el texto del contexto de trabajo solicitado.", auto: "Automático",
+          settings: "Configuración de idioma", closeDeck: "Cerrar el deck", system: "Idioma de Pathway", systemHelp: "Para la interfaz de Pathway y las notas del agente.", deck: "Idioma del deck", deckHelp: "Para el texto del contexto de trabajo solicitado.", auto: "Automático",
           names: { en: "Inglés", id: "Indonesio", jp: "Japonés", kr: "Coreano", cn: "Chino", ru: "Ruso", es: "Español", fr: "Francés" },
           ui: { skills: "Habilidades", history: "Historial", loading: "Cargando el progreso de Pathway…", chooseWorkflow: "Elige un workflow", oneBundlePerSession: "Un bundle por sesión", bundles: "Bundles", removeFromSession: "Quitar de la sesión", switchHint: "El cambio conserva el progreso y el historial", approvalNeeded: "Se necesita aprobación", needsRecheck: "Hay que volver a comprobarlo", skippedApproved: "Omitido · aprobado", done: "Completado", blocked: "Bloqueado", inProgress: "En curso", ready: "Listo", locked: "Bloqueado", upNext: "A continuación", pending: "Pendiente", keepStageRequired: "Mantener el stage como obligatorio", approveSkip: "Aprobar omisión", approvalPrompt: "Si Harness muestra la solicitud de aprobación en el chat, revísala allí.", evidenceNote: "Nota de evidencia", meetsDoneCriteria: "Esta evidencia cumple los criterios de finalización.", stageChanged: "El stage cambió mientras lo editabas. Revisa la evidencia más reciente antes de continuar.", cancel: "Cancelar", reviewLatestState: "Revisar el estado más reciente", saveEvidence: "Guardar evidencia", confirmComplete: "Confirmar finalización", reviewEvidence: "Revisar evidencia", reopenForRecheck: "Reabrir para volver a comprobar", resumeStage: "Reanudar stage", startStage: "Iniciar stage", askAgent: "Pedir al agent", doneWhen: "Criterios de finalización", evidenceSoFar: "Evidencia actual", noEvidence: "Todavía no hay evidencia.", next: "Siguiente", noHistory: "Todavía no hay historial.", allBundles: "Todos los bundles", allTypes: "Todos los tipos", openDeck: "Abrir el deck", hide: "Ocultar", showDetails: "Mostrar detalles", hideDetails: "Ocultar detalles", noReason: "No se indicó un motivo.", evidenceStale: "La evidencia está desactualizada.", earlierStageChanged: "Una etapa anterior cambió después de registrar esta evidencia.", rerunChecks: "Vuelve a ejecutar las comprobaciones o adjunta evidencia nueva para desbloquear", agentAskedSkip: "El agente pidió omitir esta etapa", approvingSkips: "Al aprobar, se omite esta etapa", andUnlocks: "y se desbloquea", stillRequired: "Aún necesario", evidenceLabel: "Evidencia", youApprovedAt: "Aprobaste el", reasonLabel: "Motivo", noReasonRecorded: "No se registró ningún motivo.", skippedResolved: "La etapa omitida sigue visible y cuenta como resuelta.", progressComplete: "Todas las etapas están resueltas. Las etapas completadas y las omisiones aprobadas quedan registradas.", skipHistory: "La decisión de omitir y su motivo quedan registrados en History.", blockedHistory: "Los intentos bloqueados se registran en History y se muestran aquí hasta que la etapa tenga evidencia.", progressGated: "Se necesita evidencia para avanzar.", skillsForStage: "Skills para esta etapa:", stageCount: "etapas", skillCount: "skills", completeSummary: "Todas las etapas están resueltas. Las etapas completadas y las omisiones aprobadas quedan registradas; timeline conserva el historial completo.", blockedEvidence: "El agente intentó avanzar antes de que esta etapa tuviera evidencia.", staleEvidenceCopy: "Una etapa anterior cambió después de registrar esta evidencia. Vuelve a ejecutar las comprobaciones o adjunta evidencia nueva antes de continuar.", skipQuestion: "Omitir", agentReason: "Motivo del agente", gateCount: "gate", newestAtBottom: "Lo más reciente aparece abajo" }
         },
         fr: {
-          settings: "Paramètres de langue", closeDeck: "Fermer le deck", system: "Langue système", systemHelp: "Pour l’interface et les instructions de Pathway.", deck: "Langue du deck", deckHelp: "Pour le texte demandé sur le contexte de travail.", auto: "Automatique",
+          settings: "Paramètres de langue", closeDeck: "Fermer le deck", system: "Langue de Pathway", systemHelp: "Pour l’interface de Pathway et les notes de l’agent.", deck: "Langue du deck", deckHelp: "Pour le texte demandé sur le contexte de travail.", auto: "Automatique",
           names: { en: "Anglais", id: "Indonésien", jp: "Japonais", kr: "Coréen", cn: "Chinois", ru: "Russe", es: "Espagnol", fr: "Français" },
           ui: { skills: "Compétences", history: "Historique", loading: "Chargement de la progression Pathway…", chooseWorkflow: "Choisissez un workflow", oneBundlePerSession: "Un bundle par session", bundles: "Bundles", removeFromSession: "Retirer de la session", switchHint: "Le changement conserve la progression et l’historique", approvalNeeded: "Approbation requise", needsRecheck: "Vérification requise", skippedApproved: "Ignoré · approuvé", done: "Terminé", blocked: "Bloqué", inProgress: "En cours", ready: "Prêt", locked: "Verrouillé", upNext: "À suivre", pending: "En attente", keepStageRequired: "Garder le stage obligatoire", approveSkip: "Approuver le saut", approvalPrompt: "Si Harness affiche la demande d’approbation dans le chat, vérifiez-la là-bas.", evidenceNote: "Note de preuve", meetsDoneCriteria: "Cette preuve respecte les critères de fin.", stageChanged: "Le stage a changé pendant la modification. Vérifiez la preuve la plus récente avant de continuer.", cancel: "Annuler", reviewLatestState: "Vérifier le dernier état", saveEvidence: "Enregistrer la preuve", confirmComplete: "Confirmer la fin", reviewEvidence: "Vérifier la preuve", reopenForRecheck: "Rouvrir pour vérification", resumeStage: "Reprendre le stage", startStage: "Démarrer le stage", askAgent: "Demander à l’agent", doneWhen: "Critères de fin", evidenceSoFar: "Preuve actuelle", noEvidence: "Aucune preuve pour le moment.", next: "Suivant", noHistory: "Aucun historique pour le moment.", allBundles: "Tous les bundles", allTypes: "Tous les types", openDeck: "Ouvrir le deck", hide: "Masquer", showDetails: "Afficher les détails", hideDetails: "Masquer les détails", noReason: "Aucun motif indiqué.", evidenceStale: "Les preuves sont obsolètes.", earlierStageChanged: "Une étape précédente a changé après l'enregistrement de ces preuves.", rerunChecks: "Relancez les vérifications ou joignez de nouvelles preuves pour débloquer", agentAskedSkip: "L'agent a demandé à ignorer cette étape", approvingSkips: "L'approbation ignore cette étape", andUnlocks: "et déverrouille", stillRequired: "Encore requis", evidenceLabel: "Preuves", youApprovedAt: "Vous avez approuvé le", reasonLabel: "Motif", noReasonRecorded: "Aucun motif enregistré.", skippedResolved: "L'étape ignorée reste visible et compte comme résolue.", progressComplete: "Toutes les étapes sont résolues. Les étapes terminées et les étapes ignorées avec approbation restent enregistrées.", skipHistory: "La décision d'ignorer l'étape et son motif sont enregistrés dans History.", blockedHistory: "Les tentatives bloquées sont consignées dans History et affichées ici jusqu'à ce que l'étape ait des preuves.", progressGated: "Les preuves sont nécessaires pour continuer.", skillsForStage: "Compétences pour cette étape:", stageCount: "étapes", skillCount: "compétences", completeSummary: "Toutes les étapes sont résolues. Les étapes terminées et les étapes ignorées avec approbation sont enregistrées; timeline conserve l'historique complet.", blockedEvidence: "L'agent a tenté de continuer avant que cette étape ait des preuves.", staleEvidenceCopy: "Une étape précédente a changé après l'enregistrement de ces preuves. Relancez les vérifications ou joignez de nouvelles preuves avant de continuer.", skipQuestion: "Ignorer", agentReason: "Motif de l'agent", gateCount: "gates", newestAtBottom: "Le plus récent apparaît en bas" }
         }
@@ -294,11 +294,13 @@
         const date = new Date(value);
         return Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       }
-      function stageTitle(bundleId, key) {
+      function stageTitle(bundleId, key, language = "en") {
         if (typeof key !== "string" || key === "") return "";
         const creator = CREATOR_BY_ID.get(bundleId);
         const stageId = key.includes(":") ? key.split(":")[1] : key;
-        return creator?.stages.find((stage) => stage.id === stageId)?.title ?? (key === "pstack:prove" ? "Prove it works" : key);
+        const original = creator?.stages.find((stage) => stage.id === stageId)?.title ?? (key === "pstack:prove" ? "Prove it works" : key);
+        const translated = DATA.workflowLocales?.[language]?.stages?.[`${bundleId}:${stageId}`]?.title;
+        return translated && translated !== original ? `${translated} (${original})` : original;
       }
       function classNames(...names) {
         return names.filter(Boolean).join(" ");
@@ -405,18 +407,34 @@
         const raw = typeof stageOrKey === "string" ? stageOrKey : (stageOrKey.id ?? stageOrKey.key ?? "");
         return String(raw).split(":").pop();
       }
+      function stageTag(bundleId, stageOrKey, language = "en") {
+        const id = stageShortId(stageOrKey);
+        const label = DATA.workflowLocales?.[language]?.stages?.[`${bundleId}:${id}`]?.label ?? id;
+        return label.toUpperCase();
+      }
       function phaseLabel(stage) {
         return stage.phaseLabel ?? (DATA.phases.find((phase) => phase.id === stage.phase)?.label ?? stage.phase);
       }
-      function shortStageTitle(bundleId, stageOrKey) {
+      function shortStageTitle(bundleId, stageOrKey, language = "en") {
         const key = typeof stageOrKey === "string" ? stageOrKey : (stageOrKey.key ?? `${bundleId}:${stageOrKey.id}`);
         const creator = CREATOR_BY_ID.get(bundleId);
         const id = String(key).split(":").pop();
         const index = creator?.stages.findIndex((stage) => stage.id === id) ?? -1;
+        if (language !== "en") return stageTitle(bundleId, key, language);
         return FRAME_META[bundleId]?.flow[index] ?? creator?.stages[index]?.title ?? stageTitle(bundleId, key);
       }
-      function stageCopyOf(stage) {
-        return COPY[stage.key] ?? { brief: stage.directive ?? "", criteria: [], blocked: undefined };
+      function stageCopyOf(stage, language = "en") {
+        return DATA.stageCopyLocales?.[language]?.[stage.key] ?? COPY[stage.key] ?? { brief: stage.directive ?? "", criteria: [], blocked: undefined };
+      }
+      function localizedStage(bundleId, stage, language) {
+        const key = stage.key ?? `${bundleId}:${stage.id}`;
+        const copy = DATA.workflowLocales?.[language]?.stages?.[key];
+        const originalPhase = phaseLabel(stage);
+        const phase = DATA.workflowLocales?.[language]?.phases?.[stage.phase]?.label;
+        const title = language !== "en" && copy?.title && copy.title !== stage.title ? `${copy.title} (${stage.title})` : stage.title;
+        return { ...stage, title, directive: copy?.directive ?? stage.directive,
+          doneWhen: copy?.doneWhen ?? stage.doneWhen,
+          phaseLabel: phase && phase !== originalPhase ? `${phase} (${originalPhase})` : originalPhase };
       }
       function relativeTime(value, uiCopy) {
         if (typeof value !== "string" || value === "") return "";
@@ -434,7 +452,7 @@
         return h("span", { className: "pw-ava", style: { "--a": accent, width: size, height: size, fontSize: size <= 24 ? 9 : 10 } }, initials);
       }
 
-      function PickerRow({ creator, active, busy, onPick, uiCopy }) {
+      function PickerRow({ creator, active, busy, onPick, uiCopy, language }) {
         const meta = FRAME_META[creator.id];
         const lib = DATA.skillLibrary?.[creator.id];
         const accent = ACCENTS[creator.id] ?? "#8B96A5";
@@ -451,15 +469,15 @@
           h("span", { className: "pw-opt-top" },
             h(Avatar, { creatorId: creator.id, initials: creator.initials, size: 24 }),
             h("span", { className: "pw-opt-name" }, creator.name),
-            h("span", { className: "pw-opt-kind" }, creator.kind),
+            h("span", { className: "pw-opt-kind" }, language === "en" ? creator.kind : bilingualMetadata(language, KICKER[creator.id]).split(" · ")[0]),
             h("span", { className: "pw-opt-check", "aria-hidden": true }, active ? "✓" : "")
           ),
-          h("span", { className: "pw-opt-desc" }, meta.tagline),
+          h("span", { className: "pw-opt-desc" }, metadataText(language, meta.tagline)),
           h("span", { className: "pw-opt-flow", "aria-hidden": true },
             creator.stages.map((stage, index) => h(React.Fragment, { key: stage.id },
               index > 0 ? h("span", { className: "pw-opt-link" }) : null,
               h("span", { className: "pw-opt-node", style: { "--c": PHASE_COLOR[stage.phase] ?? "#8B96A5" } },
-                h("i", null), meta.flow[index]
+                h("i", null), language === "en" ? meta.flow[index] : stageTitle(creator.id, stage.id, language)
               )
             ))
           ),
@@ -581,8 +599,9 @@
                 key: creator.id,
                 creator,
                 active: creator.id === activeId,
-                busy: busy !== "",
-                uiCopy,
+                 busy: busy !== "",
+                 uiCopy,
+                 language: uiLanguage,
                 onPick: choose
               }))
             ),
@@ -681,7 +700,7 @@
           setBusy(true);
           setError("");
           try {
-            await act({ stage: stage.key, revision: editor ? editor.revision : revision, action, note: editor?.note.trim() });
+            await act({ stage: stage.key, revision: editor ? editor.revision : revision, action, note: editor?.note });
             setEditor(null);
           } catch (cause) {
             setError(errorText(cause));
@@ -734,7 +753,7 @@
         );
       }
 
-      function FlowView({ creatorId, derived, pending, stageActions, skipActions, uiCopy }) {
+      function FlowView({ creatorId, derived, pending, stageActions, skipActions, uiCopy, language }) {
         const current = derived.currentStage;
         const status = derived.status;
         return h(React.Fragment, null,
@@ -742,7 +761,7 @@
             derived.stages.map((stage) => {
               const display = stageTone(stage, current, pending, status, uiCopy);
               const activeCard = current?.key === stage.key;
-              const copy = stageCopyOf(stage);
+              const copy = stageCopyOf(stage, language);
               const nextStage = derived.stages[stage.number] ?? null;
               const blocked = stage.state === "blocked";
               const approved = pending && pending.stage === stage.key;
@@ -753,11 +772,11 @@
               const cls = classNames("pw-card", `pw-card-${display.card}`, activeCard && "is-active", activeCard && "is-open");
               const criteria = copy.criteria ?? [];
               const stillRequired = copy.blocked ?? criteria.slice(-2);
-              const reason = skipped ? (stage.note || "").replace(/^Skipped with approval\.\s*/i, "").replace(/^Reason:\s*/i, "") : "";
+              const reason = skipped ? (stage.note || "") : "";
               const body = [];
               if (activeCard && stale) body.push(h("div", { key: "stale", className: "pw-stale" },
                 h("div", { className: "pw-stale-line" }, h("b", null, uiCopy.evidenceStale), ` ${uiCopy.earlierStageChanged}`),
-                h("div", { className: "pw-box pw-stale-box" }, `${uiCopy.rerunChecks} ${nextStage ? shortStageTitle(creatorId, nextStage) : uiCopy.handoff}.`)
+                h("div", { className: "pw-box pw-stale-box" }, `${uiCopy.rerunChecks} ${nextStage ? shortStageTitle(creatorId, nextStage, language) : uiCopy.handoff}.`)
               ));
               if (activeCard) {
                 const briefing = copy.brief || stage.directive || "";
@@ -765,7 +784,7 @@
                 if (approved) body.push(h("div", { key: "ask", className: "pw-attn pw-attn-amber" },
                   h("div", { className: "pw-attn-k" }, uiCopy.agentAskedSkip),
                   h("div", { className: "pw-attn-d" }, `“${pending.reason || uiCopy.noReason}”`),
-                  h("div", { className: "pw-attn-muted" }, `${uiCopy.approvingSkips}${nextStage ? ` ${uiCopy.andUnlocks} ${shortStageTitle(creatorId, nextStage)}` : ""}.`),
+                  h("div", { className: "pw-attn-muted" }, `${uiCopy.approvingSkips}${nextStage ? ` ${uiCopy.andUnlocks} ${shortStageTitle(creatorId, nextStage, language)}` : ""}.`),
                   skipActions
                 ));
                 else if (blocked) {
@@ -788,7 +807,7 @@
                     h("span", { className: classNames("pw-ev", !stage.evidence && "is-empty") }, stage.evidence || uiCopy.noEvidence)
                   ));
                   if (nextStage) body.push(h("div", { key: "next", className: "pw-nextline" },
-                    h("span", null, h("b", null, uiCopy.next), ` · ${shortStageTitle(creatorId, nextStage)}`),
+                    h("span", null, h("b", null, uiCopy.next), language === "en" ? ` · ${shortStageTitle(creatorId, nextStage, language)}` : ""),
                     h("span", null, nextStage.title)
                   ));
                 }
@@ -797,7 +816,7 @@
                 body.push(h("div", { key: "proof", className: "pw-proof" }, h("b", null, uiCopy.evidenceLabel), " · ", stage.note || uiCopy.done));
                 if (stale) body.push(h("div", { key: "stale", className: "pw-body2" },
                   h("div", { className: "pw-stale-line" }, h("b", null, uiCopy.evidenceStale), ` ${uiCopy.earlierStageChanged}`),
-                  h("div", { className: "pw-box pw-stale-box" }, `${uiCopy.rerunChecks} ${nextStage ? shortStageTitle(creatorId, nextStage) : uiCopy.handoff}.`)
+                  h("div", { className: "pw-box pw-stale-box" }, `${uiCopy.rerunChecks} ${nextStage ? shortStageTitle(creatorId, nextStage, language) : uiCopy.handoff}.`)
                 ));
               } else if (skipped) {
                 body.push(h("div", { key: "skip", className: "pw-body2" },
@@ -821,7 +840,7 @@
                 h("div", { className: "pw-card-top" },
                   h("span", { className: "pw-mk" }, done || skipped ? "✓" : stale ? "!" : pad(stage.number)),
                   h("div", { className: "pw-card-h" },
-                    h("div", { className: "pw-k2" }, `${pad(stage.number)} · ${stageShortId(stage).toUpperCase()} · ${phaseLabel(stage).toUpperCase()}`),
+                    h("div", { className: "pw-k2" }, `${pad(stage.number)} · ${stageTag(creatorId, stage, language)} · ${phaseLabel(stage).toUpperCase()}`),
                     h("div", { className: "pw-t2" }, stage.title)
                   ),
                   h("span", { className: "pw-pill", "data-tone": display.tone }, display.label)
@@ -844,7 +863,7 @@
         );
       }
 
-      function SignalsLens({ snapshot, uiCopy }) {
+      function SignalsLens({ snapshot, uiCopy, language }) {
         const bundleId = snapshot.route?.id;
         const events = (snapshot.history ?? []).filter((event) => event.bundle === bundleId);
         const open = events.filter((event) => event.type === "blocked" || (event.type === "approval" && event.outcome === "requested")).slice(-8).reverse();
@@ -853,16 +872,16 @@
           const kind = event.type === "blocked" ? "bug" : event.outcome === "requested" ? "q" : "ok";
           const name = event.type === "blocked" ? uiCopy.blocked : event.outcome === "requested" ? uiCopy.eventTypes.approval : event.outcome === "approved" ? uiCopy.approved : uiCopy.declined;
           const title = event.type === "blocked"
-            ? uiCopy.blockedAttempt.replace("{stage}", stageTitle(bundleId, event.stage))
+            ? uiCopy.blockedAttempt.replace("{stage}", stageTitle(bundleId, event.stage, language))
             : event.outcome === "requested"
-              ? uiCopy.skipRequestedFor.replace("{stage}", stageTitle(bundleId, event.stage))
-              : (event.outcome === "approved" ? uiCopy.skipApprovedFor : uiCopy.skipDeclinedFor).replace("{stage}", stageTitle(bundleId, event.stage));
+              ? uiCopy.skipRequestedFor.replace("{stage}", stageTitle(bundleId, event.stage, language))
+              : (event.outcome === "approved" ? uiCopy.skipApprovedFor : uiCopy.skipDeclinedFor).replace("{stage}", stageTitle(bundleId, event.stage, language));
           return h("div", { key: `${event.seq}-${index}`, className: `pw-sig pw-sig-${kind}` },
-            h("div", { className: "pw-sig-k" }, `${name} · ${shortStageTitle(bundleId, event.stage).toUpperCase()} · ${relativeTime(event.at, uiCopy)}`),
+            h("div", { className: "pw-sig-k" }, `${name} · ${shortStageTitle(bundleId, event.stage, language).toUpperCase()} · ${relativeTime(event.at, uiCopy)}`),
             h("div", { className: "pw-sig-title" }, title),
             h("p", { className: "pw-sig-p" }, event.note || (event.type === "blocked" ? uiCopy.nextLocked : uiCopy.noNote)),
             h("div", { className: "pw-sig-f" },
-              h("span", null, uiCopy.linkedTo, h("b", null, stageTitle(bundleId, event.stage))),
+              h("span", null, uiCopy.linkedTo, h("b", null, stageTitle(bundleId, event.stage, language))),
               h("span", { className: kind === "bug" ? "pw-red" : kind === "ok" ? "pw-grn" : "pw-blue" }, isOpen ? (kind === "bug" ? uiCopy.blocksStage : uiCopy.openStatus) : uiCopy.resolvedStatus)
             )
           );
@@ -884,33 +903,49 @@
         );
       }
 
-      function SuperpowersGuide({ creator, derived }) {
+      function guideText(language, text) {
+        return DATA.guideLocales?.[language]?.[text] ?? text;
+      }
+      function metadataText(language, text) {
+        return DATA.metadataLocales?.[language]?.[text] ?? text;
+      }
+      function bilingualMetadata(language, text) {
+        const translated = metadataText(language, text);
+        const originalParts = text.split(" · ");
+        const translatedParts = translated.split(" · ");
+        if (language === "en" || originalParts.length !== translatedParts.length) return translated;
+        return translatedParts.map((part, index) => part === originalParts[index] ? part : `${part} (${originalParts[index]})`).join(" · ");
+      }
+
+      function SuperpowersGuide({ creator, derived, language }) {
+        const t = (text) => guideText(language, text);
         const stages = derived?.stages ?? creator.stages;
         const lib = DATA.skillLibrary?.[creator.id];
         return h(React.Fragment, null,
           h("div", { className: "pw-lens" },
             h("div", { className: "pw-sumbox" },
-              h("div", { className: "pw-sumtop" }, h("b", null, "How this route works"), h("span", null, `${stages.length} stages · ${lib?.routeCount ?? 0} skills`)),
-              h("div", { className: "pw-sumd" }, "Each stage hands its output to the next. The stage skill does the work; the route only checks that the output and its evidence exist before moving on.")
+              h("div", { className: "pw-sumtop" }, h("b", null, t("How this route works")), h("span", null, `${stages.length} ${t("stages")} · ${lib?.routeCount ?? 0} ${t("skills")}`)),
+              h("div", { className: "pw-sumd" }, t("Each stage hands its output to the next. The stage skill does the work; the route only checks that the output and its evidence exist before moving on."))
             ),
             stages.map((stage, index) => h("div", { key: stage.id ?? stage.key, className: "pw-grow", style: { "--pc": PHASE_COLOR[stage.phase] ?? "#8B96A5" } },
               h("span", { className: "pw-gnum" }, pad(index + 1)),
               h("div", { className: "pw-gbody" },
                 h("div", { className: "pw-gtitle" }, stage.title),
-                h("div", { className: "pw-gdesc" }, stageCopyOf({ ...stage, key: stage.key ?? `${creator.id}:${stage.id}` }).brief || stage.directive || ""),
+                h("div", { className: "pw-gdesc" }, stageCopyOf({ ...stage, key: stage.key ?? `${creator.id}:${stage.id}` }, language).brief || stage.directive || ""),
                 h("span", { className: "pw-gskill" }, stage.skills[0] ?? "")
               )
             )),
-            h("div", { className: "pw-note" }, h("b", null, "Off the route."), " The other bundled skills stay available as extra tools when you name them, but they never unlock a stage on their own.")
+            h("div", { className: "pw-note" }, h("b", null, t("Off the route.")), t(" The other bundled skills stay available as extra tools when you name them, but they never unlock a stage on their own."))
           ),
           h("div", { className: "pw-foot" },
             h("span", { className: "pw-finfo", "aria-hidden": true }, "i"),
-            h("span", null, "The Guide is a lens, not a second route. Stage state always lives in the Route tab.")
+            h("span", null, t("The Guide is a lens, not a second route. Stage state always lives in the Route tab."))
           )
         );
       }
 
-      function MattFieldGuide({ creator, derived }) {
+      function MattFieldGuide({ creator, derived, language }) {
+        const t = (text) => guideText(language, text);
         const stages = derived?.stages ?? [];
         const byId = new Map(stages.map((stage) => [stage.id, stage]));
         const docs = [
@@ -922,36 +957,36 @@
         return h(React.Fragment, null,
           h("div", { className: "pw-lens" },
             h("div", { className: "pw-sumbox" },
-              h("div", { className: "pw-sumtop" }, h("b", null, "Project field guide"), h("span", null, `${docs.length} document${docs.length === 1 ? "" : "s"}`)),
-              h("div", { className: "pw-sumd" }, "Decisions stop being chat history here. Each document is created or updated by the stage that owns it, and every later stage reads it back.")
+              h("div", { className: "pw-sumtop" }, h("b", null, t("Project field guide")), h("span", null, `${docs.length} ${t(docs.length === 1 ? "document" : "documents")}`)),
+              h("div", { className: "pw-sumd" }, t("Decisions stop being chat history here. Each document is created or updated by the stage that owns it, and every later stage reads it back."))
             ),
-            docs.length === 0 ? h("div", { className: "pw-empty" }, "No documents recorded yet. Finish a stage with evidence and the document it owns appears here.") : null,
+            docs.length === 0 ? h("div", { className: "pw-empty" }, t("No documents recorded yet. Finish a stage with evidence and the document it owns appears here.")) : null,
             docs.map((doc) => h("div", { key: doc.id, className: "pw-doc" },
-              h("div", { className: "pw-doc-path" }, doc.path, h("span", null, doc.meta)),
-              h("div", { className: "pw-doc-t" }, doc.title),
-              h("div", { className: "pw-doc-b" }, doc.stage.note || "Recorded without extra notes."),
+              h("div", { className: "pw-doc-path" }, doc.path, h("span", null, t(doc.meta))),
+              h("div", { className: "pw-doc-t" }, t(doc.title)),
+              h("div", { className: "pw-doc-b" }, doc.stage.note || t("Recorded without extra notes.")),
               h("div", { className: "pw-doc-f" },
-                h("span", null, h("b", null, "Stage"), ` · ${phaseLabel(doc.stage)}`),
-                h("span", { className: doc.stage.stale ? "pw-live pw-red" : "pw-live" }, doc.stage.stale ? "Needs recheck" : doc.foot)
+                h("span", null, h("b", null, t("Stage")), ` · ${phaseLabel(doc.stage)}`),
+                h("span", { className: doc.stage.stale ? "pw-live pw-red" : "pw-live" }, t(doc.stage.stale ? "Needs recheck" : doc.foot))
               )
             )),
-            h("div", { className: "pw-note" }, h("b", null, "Updated by changes."), " When CONTEXT.md changes, affected ticket evidence goes stale and the capsule shows Needs recheck.")
+            h("div", { className: "pw-note" }, h("b", null, t("Updated by changes.")), t(" When CONTEXT.md changes, affected ticket evidence goes stale and the capsule shows Needs recheck."))
           ),
           h("div", { className: "pw-foot" },
             h("span", { className: "pw-finfo", "aria-hidden": true }, "i"),
-            h("span", null, "The field guide is read-only here. Editing a document happens through the stage that owns it.")
+            h("span", null, t("The field guide is read-only here. Editing a document happens through the stage that owns it."))
           )
         );
       }
 
-      function EvidenceLens({ snapshot, creator, derived, uiCopy }) {
+      function EvidenceLens({ snapshot, creator, derived, uiCopy, language }) {
         const stages = derived?.stages ?? [];
         const entries = [];
         for (const stage of stages) {
           if (stage.state === "done") {
             entries.push({
               kind: stage.stale ? "miss" : "ok",
-              meta: `${stageShortId(stage).toUpperCase()} · ${stage.stale ? uiCopy.stale : uiCopy.verified}`,
+              meta: `${stageTag(creator.id, stage, language)} · ${stage.stale ? uiCopy.stale : uiCopy.verified}`,
               right: stage.updatedAt ? formatClock(stage.updatedAt) : uiCopy.proof,
               title: stage.title,
               detail: stage.note || uiCopy.evidenceAttached,
@@ -963,11 +998,11 @@
         if (gapStage) {
           entries.push({
             kind: "miss",
-            meta: `${stageShortId(gapStage).toUpperCase()} · ${uiCopy.missing}`,
+            meta: `${stageTag(creator.id, gapStage, language)} · ${uiCopy.missing}`,
             right: `${uiCopy.stageLabel} ${pad(gapStage.number)}`,
-            title: uiCopy.unproven.replace("{stage}", shortStageTitle(creator.id, gapStage)),
+            title: uiCopy.unproven.replace("{stage}", shortStageTitle(creator.id, gapStage, language)),
             detail: gapStage.note || uiCopy.noEvidenceYet,
-            note: gapStage.state === "blocked" ? uiCopy.blockedEvidence.replace("{stage}", stageTitle(creator.id, gapStage)) : gapStage.directive || null
+            note: gapStage.state === "blocked" ? uiCopy.blockedEvidence.replace("{stage}", stageTitle(creator.id, gapStage.key, language)) : gapStage.directive || null
           });
         }
         const legacy = snapshot.pstack?.evidence ?? null;
@@ -1018,31 +1053,32 @@
         ["Accessibility", "Every stage", "Contrast, focus visible, target size, keyboard order. Never traded away for polish."]
       ];
 
-      function EmilGuide({ creator }) {
+      function EmilGuide({ creator, language }) {
+        const t = (text) => guideText(language, text);
         const lib = DATA.skillLibrary?.[creator.id];
         return h(React.Fragment, null,
           h("div", { className: "pw-lens" },
             h("div", { className: "pw-sumbox" },
-              h("div", { className: "pw-sumtop" }, h("b", null, "How this route judges craft"), h("span", null, `${creator.stages.length} stages · ${lib?.routeCount ?? 21} skills`)),
-              h("div", { className: "pw-sumd" }, "Design engineering as checks, not mood. Each stage applies these rules and attaches the result as evidence before the next stage opens.")
+              h("div", { className: "pw-sumtop" }, h("b", null, t("How this route judges craft")), h("span", null, `${creator.stages.length} ${t("stages")} · ${lib?.routeCount ?? 21} ${t("skills")}`)),
+              h("div", { className: "pw-sumd" }, t("Design engineering as checks, not mood. Each stage applies these rules and attaches the result as evidence before the next stage opens."))
             ),
             EMIL_RULES.map(([title, scope, text], index) => h("div", { key: title, className: "pw-grow" },
               h("span", { className: "pw-gnum" }, pad(index + 1)),
               h("div", { className: "pw-gbody" },
-                h("div", { className: "pw-ghead" }, h("div", { className: "pw-gtitle" }, title), h("span", { className: "pw-gscope" }, scope)),
-                h("div", { className: "pw-gdesc" }, text)
+                h("div", { className: "pw-ghead" }, h("div", { className: "pw-gtitle" }, t(title) !== title ? `${t(title)} (${title})` : title), h("span", { className: "pw-gscope" }, t(scope) !== scope ? `${t(scope)} (${scope})` : scope)),
+                h("div", { className: "pw-gdesc" }, t(text))
               )
             )),
-            h("div", { className: "pw-note" }, h("b", null, "Hard stops."), " No animation on keyboard actions for delight. No layout shift caused by an entrance. No motion that cannot be interrupted halfway.")
+            h("div", { className: "pw-note" }, h("b", null, t("Hard stops.")), t(" No animation on keyboard actions for delight. No layout shift caused by an entrance. No motion that cannot be interrupted halfway."))
           ),
           h("div", { className: "pw-foot" },
             h("span", { className: "pw-finfo", "aria-hidden": true }, "i"),
-            h("span", null, "Guide rules ship with the bundle; a project can add its own DESIGN.md rules on top.")
+            h("span", null, t("Guide rules ship with the bundle; a project can add its own DESIGN.md rules on top."))
           )
         );
       }
 
-      function SkillsTab({ creator, uiCopy }) {
+      function SkillsTab({ creator, uiCopy, language }) {
         const lib = DATA.skillLibrary?.[creator.id];
         const [expanded, setExpanded] = useState(() => new Set());
         if (!lib) return h("div", { className: "pw-empty" }, uiCopy.noLibrary);
@@ -1053,7 +1089,7 @@
         const allOpen = keys.length > 0 && keys.every((key) => expanded.has(key));
         const renderSkill = (skill, key, extra = false) => {
           const open = expanded.has(key);
-          const details = DATA.skillDetails?.[skill.id];
+          const details = DATA.skillLocales?.[language]?.[skill.id] ?? DATA.skillDetails?.[skill.id];
           return h("div", { key, className: classNames("pw-srow", extra && "pw-srow-extra", open && "is-open") },
             h("button", {
               type: "button", className: "pw-srow-toggle", "aria-expanded": open,
@@ -1087,7 +1123,7 @@
               return h("div", { key: group.stageId, className: "pw-grp", style: { "--pc": color } },
                 h("div", { className: "pw-gh" },
                   h("i", null),
-                  h("b", null, `${pad(index + 1)} · ${stageShortId(group.stageId).toUpperCase()} ${phaseLabel(stage)}`),
+                  h("b", null, `${pad(index + 1)} · ${stageTag(creator.id, group.stageId, language)} ${phaseLabel(stage)}`),
                   h("em", null, `${group.skills.length} ${uiCopy.skillCount}`)
                 ),
                 group.skills.map((skill) => renderSkill(skill, `${group.stageId}:${skill.id}`))
@@ -1110,7 +1146,7 @@
         );
       }
 
-      function HistoryTab({ events, activeBundle, uiCopy }) {
+      function HistoryTab({ events, activeBundle, uiCopy, language }) {
         const [filters, setFilters] = useState({ bundle: "all", type: "all" });
         const scroller = useRef(null);
         const filtered = events.filter((event) => (filters.bundle === "all" || event.bundle === filters.bundle) && (filters.type === "all" || event.type === filters.type));
@@ -1138,8 +1174,8 @@
             if (event.outcome === "requested") return uiCopy.approvalRequested;
             return event.outcome === "approved" ? uiCopy.approvalApproved : uiCopy.approvalDeclined;
           }
-          const stage = event.stage ? stageTitle(event.bundle, event.stage) : "";
-          const short = event.stage ? shortStageTitle(event.bundle, event.stage) : "";
+          const stage = event.stage ? stageTitle(event.bundle, event.stage, language) : "";
+          const short = event.stage ? shortStageTitle(event.bundle, event.stage, language) : "";
           const number = event.stage ? (CREATORS.find((creator) => creator.id === event.bundle)?.stages.findIndex((item) => item.id === String(event.stage).split(":").pop()) ?? -1) + 1 : 0;
           return number > 0 ? `${pad(number)} ${short} · ${stage}` : stage || (uiCopy.eventTypes[event.type] ?? EVENT_LABELS[event.type] ?? event.type);
         };
@@ -1150,7 +1186,8 @@
         };
         const attempted = (event) => {
           if (event.type === "blocked") {
-            const what = event.tool === "skill" ? `skill ${event.targetSkill || event.targetTitle || uiCopy.nextStage}` : `${event.targetTitle || uiCopy.nextStage} ${uiCopy.via} ${event.tool || "tool"}`;
+            const target = event.targetStage ? stageTitle(event.bundle, event.targetStage, language) : event.targetTitle || uiCopy.nextStage;
+            const what = event.tool === "skill" ? `skill ${event.targetSkill || target}` : `${target} ${uiCopy.via} ${event.tool || "tool"}`;
             return `${uiCopy.attempted}: ${what} · ${uiCopy.outcome}: ${uiCopy.denied}`;
           }
           if (event.type === "approval") {
@@ -1208,7 +1245,7 @@
                     event.note ? h("div", { className: "pw-swsub" }, event.note) : null
                   );
                 }
-                const stage = event.stage ? stageTitle(event.bundle, event.stage) : "";
+                const stage = event.stage ? stageTitle(event.bundle, event.stage, language) : "";
                 const extra = attempted(event);
                 const note = eventNote(event);
                 return h("div", { key: event.seq, className: "pw-titem", style: { "--c": accent } },
@@ -1222,7 +1259,7 @@
                     h("div", { className: "pw-ttl" }, eventTitle(event)),
                     note ? h("div", { className: "pw-tnote" }, note) : null,
                     extra && event.type === "blocked" ? h("div", { className: "pw-tev" }, extra) : null,
-                    stage && event.type === "evidence" ? h("div", { className: "pw-tev" }, `stage: ${shortStageTitle(event.bundle, event.stage)} · ${uiCopy.recordedInSession}`) : null
+                    stage && event.type === "evidence" ? h("div", { className: "pw-tev" }, `${uiCopy.stageLabel}: ${shortStageTitle(event.bundle, event.stage, language)} · ${uiCopy.recordedInSession}`) : null
                   )
                 );
               })) : null
@@ -1232,27 +1269,26 @@
         );
       }
 
-       function LanguageSettings({ languageState, language, onChange }) {
+       function LanguageSettings({ languageState, language, onChange, disabled }) {
          const copy = LANGUAGE_COPY[language] ?? LANGUAGE_COPY.en;
          const preferences = languageState?.preferences ?? { systemLanguage: "auto", deckLanguage: "auto" };
          return h("section", { className: "pw-language-settings", "aria-labelledby": "pw-language-title" },
            h("h3", { id: "pw-language-title", className: "pw-language-title" }, copy.settings),
-           [["systemLanguage", copy.system, copy.systemHelp], ["deckLanguage", copy.deck, copy.deckHelp]].map(([key, label, help]) =>
-             h("label", { className: "pw-language-field", key },
-               h("span", { className: "pw-language-label" }, label),
+            h("label", { className: "pw-language-field" },
+               h("span", { className: "pw-language-label" }, copy.system),
                h("select", {
-                 className: "pw-language-select",
-                 value: preferences[key],
-                 "aria-label": label,
-                 onChange: (event) => onChange(key, event.target.value)
-                }, LANGUAGE_OPTIONS.map((id) => h("option", { key: id, value: id }, id === "auto" ? copy.auto : copy.names[id]))),
-                h("small", { className: "pw-language-help" }, help)
-             )
-           )
+                  className: "pw-language-select",
+                  value: preferences.systemLanguage,
+                  disabled,
+                 "aria-label": copy.system,
+                 onChange: (event) => onChange(event.target.value)
+                 }, LANGUAGE_OPTIONS.map((id) => h("option", { key: id, value: id }, id === "auto" ? copy.auto : copy.names[id]))),
+                 h("small", { className: "pw-language-help" }, copy.systemHelp)
+              )
          );
        }
 
-       function PathwayDeck({ sessionId, kind, readPathway, closeDeck, appendDraft, stageAction, pendingInteractions, locale, setLanguagePreferences }) {
+       function PathwayDeck({ sessionId, kind, readPathway, closeDeck, appendDraft, stageAction, pendingInteractions, locale }) {
          const bundleId = Object.keys(DECK_KINDS).find((id) => DECK_KINDS[id] === kind) ?? null;
          const { snapshot, setSnapshot, loading, error, refresh } = useSnapshot(sessionId, readPathway);
          const subscribeLocale = useCallback((notify) => locale?.subscribe(notify) ?? (() => {}), [locale]);
@@ -1260,26 +1296,22 @@
          const localeId = useSyncExternalStore(subscribeLocale, readLocale, readLocale);
          const [tab, setTab] = useState("flow");
          const [notice, setNotice] = useState("");
-         const currentPreferences = snapshot?.language?.preferences ?? { systemLanguage: "auto", deckLanguage: "auto" };
-         const preferenceSave = useRef({ latest: currentPreferences, persisted: currentPreferences, queue: Promise.resolve(), pending: 0 });
           const routeId = snapshot?.route?.id ?? null;
           const systemPreference = snapshot?.language?.preferences?.systemLanguage ?? "auto";
           const uiLanguage = resolveUiLanguage(systemPreference, localeId);
-          const deckLanguage = currentPreferences.deckLanguage === "auto" ? uiLanguage : currentPreferences.deckLanguage;
-          const deckCopy = OPERATION_UI_COPY[deckLanguage] ?? OPERATION_UI_COPY.en;
+          const deckCopy = OPERATION_UI_COPY[uiLanguage] ?? OPERATION_UI_COPY.en;
           const uiCopy = { ...LANGUAGE_COPY.en.ui, ...(LANGUAGE_COPY[uiLanguage]?.ui ?? {}), ...APPROVAL_UI_COPY.en, ...(APPROVAL_UI_COPY[uiLanguage] ?? {}), ...HISTORY_UI_COPY.en, ...(HISTORY_UI_COPY[uiLanguage] ?? {}), ...SIGNALS_UI_COPY.en, ...(SIGNALS_UI_COPY[uiLanguage] ?? {}), ...OPERATION_UI_COPY.en, ...(OPERATION_UI_COPY[uiLanguage] ?? {}), ...SKILLS_UI_COPY.en, ...(SKILLS_UI_COPY[uiLanguage] ?? {}), ...EVIDENCE_UI_COPY.en, ...(EVIDENCE_UI_COPY[uiLanguage] ?? {}), ...EVIDENCE_COUNT_COPY.en, ...(EVIDENCE_COUNT_COPY[uiLanguage] ?? {}) };
-         useEffect(() => {
-           if (!snapshot?.language?.preferences || preferenceSave.current.pending > 0) return;
-           preferenceSave.current.latest = snapshot.language.preferences;
-           preferenceSave.current.persisted = snapshot.language.preferences;
-         }, [sessionId, snapshot?.language?.preferences]);
          useEffect(() => { setTab("flow"); setNotice(""); }, [sessionId, bundleId, routeId]);
         if (bundleId === null) return null;
-        const creator = CREATOR_BY_ID.get(bundleId);
+        const originalCreator = CREATOR_BY_ID.get(bundleId);
+        const creator = { ...originalCreator, stages: originalCreator.stages.map((stage) => localizedStage(bundleId, stage, uiLanguage)) };
         const meta = FRAME_META[bundleId];
         const accent = ACCENTS[bundleId];
         const active = routeId === bundleId;
-         const derived = active ? snapshot.bundles?.[bundleId] : null;
+         const originalDerived = active ? snapshot.bundles?.[bundleId] : null;
+         const derived = originalDerived ? { ...originalDerived,
+           stages: originalDerived.stages.map((stage) => localizedStage(bundleId, stage, uiLanguage)),
+           currentStage: originalDerived.currentStage ? localizedStage(bundleId, originalDerived.currentStage, uiLanguage) : null } : null;
          const pending = active ? snapshot.pendingApproval : null;
          const current = derived?.currentStage;
          const act = async (decision) => {
@@ -1306,62 +1338,36 @@
             ["flow", tabCopy.flow[tabIndex]],
             ["lens", tabCopy.lens[tabIndex]],
             ["skills", uiCopy.skills],
-            ["history", uiCopy.history],
-           ["language", LANGUAGE_COPY[uiLanguage].settings]
+            ["history", uiCopy.history]
          ];
         let content;
          if (loading && !snapshot) content = h("div", { className: "pw-empty" }, uiCopy.loading);
         else if (error && !snapshot) content = h("div", { className: "pw-error" }, error);
         else if (tab === "flow") content = active && derived
-            ? h(FlowView, { creatorId: bundleId, derived, pending, stageActions, skipActions, uiCopy })
+            ? h(FlowView, { creatorId: bundleId, derived, pending, stageActions, skipActions, uiCopy, language: uiLanguage })
           : h(React.Fragment, null,
               h("div", { className: "pw-empty" }, snapshot?.route ? uiCopy.inactiveBundle.replace("{workflow}", CREATOR_BY_ID.get(snapshot.route.id)?.name ?? snapshot.route.id).replace("{bundle}", creator.name) : uiCopy.noWorkflow.replace("{bundle}", creator.name)),
               h("div", { className: "pw-foot" }, h("span", { className: "pw-finfo", "aria-hidden": true }, "i"), h("span", null, uiCopy.oneBundlePerSession))
             );
         else if (tab === "lens") {
-          if (bundleId === "addy") content = h(SignalsLens, { snapshot, uiCopy });
-          else if (bundleId === "superpowers") content = h(SuperpowersGuide, { creator, derived });
-          else if (bundleId === "matt") content = h(MattFieldGuide, { creator, derived });
-          else if (bundleId === "pstack") content = h(EvidenceLens, { snapshot, creator, derived, uiCopy });
-          else content = h(EmilGuide, { creator, derived });
-           } else if (tab === "skills") content = h(SkillsTab, { creator, uiCopy });
-         else if (tab === "language") content = h(LanguageSettings, {
-           languageState: snapshot?.language,
-           language: uiLanguage,
-           onChange: (key, value) => {
-             setNotice("");
-             const saveState = preferenceSave.current;
-             const preferences = { ...saveState.latest, [key]: value };
-             saveState.latest = preferences;
-             saveState.pending++;
-             setSnapshot((current) => current ? { ...current, language: { ...current.language, preferences } } : current);
-             const save = saveState.queue.then(() => setLanguagePreferences(preferences));
-             saveState.queue = save.catch(() => {});
-              return save.then((language) => {
-                saveState.persisted = language.preferences;
-                if (saveState.latest === preferences) setSnapshot((current) => current ? { ...current, language } : current);
-                window.dispatchEvent(new Event("pathway-change"));
-              }).catch((error) => {
-               if (saveState.latest === preferences) {
-                 saveState.latest = saveState.persisted;
-                 setSnapshot((current) => current ? { ...current, language: { ...current.language, preferences: saveState.persisted } } : current);
-                 setNotice(errorText(error));
-               }
-             }).finally(() => { saveState.pending--; });
-           }
-         });
-          else content = h(HistoryTab, { events: snapshot?.history ?? [], activeBundle: bundleId, uiCopy });
+          if (bundleId === "addy") content = h(SignalsLens, { snapshot, uiCopy, language: uiLanguage });
+          else if (bundleId === "superpowers") content = h(SuperpowersGuide, { creator, derived, language: uiLanguage });
+          else if (bundleId === "matt") content = h(MattFieldGuide, { creator, derived, language: uiLanguage });
+          else if (bundleId === "pstack") content = h(EvidenceLens, { snapshot, creator, derived, uiCopy, language: uiLanguage });
+          else content = h(EmilGuide, { creator, derived, language: uiLanguage });
+           } else if (tab === "skills") content = h(SkillsTab, { creator, uiCopy, language: uiLanguage });
+          else content = h(HistoryTab, { events: snapshot?.history ?? [], activeBundle: bundleId, uiCopy, language: uiLanguage });
         return h("div", { className: "pw-deck", style: { "--a": accent } },
           h("header", { className: "pw-deck-head" },
             h("div", { className: "pw-hd" },
               h(Avatar, { creatorId: bundleId, initials: creator.initials, size: 32 }),
               h("div", { className: "pw-deck-id" },
-                h("div", { className: "pw-kick2" }, meta.kicker.toUpperCase()),
+                h("div", { className: "pw-kick2" }, bilingualMetadata(uiLanguage, meta.kicker).toUpperCase()),
                 h("h2", { className: "pw-nm" }, creator.name)
               ),
               h("button", { type: "button", className: "pw-x", "aria-label": LANGUAGE_COPY[uiLanguage].closeDeck, onClick: closeDeck }, "×")
             ),
-            h("div", { className: "pw-tg" }, meta.tagline),
+            h("div", { className: "pw-tg" }, metadataText(uiLanguage, meta.tagline)),
             h("div", { className: "pw-tabs", role: "tablist", "aria-label": `${creator.name} deck` },
               tabs.map(([id, label]) => h("button", {
                 key: id,
@@ -1408,8 +1414,10 @@
         if (error && !snapshot) return null;
         if (!snapshot || snapshot.route === null) return null;
         const route = snapshot.route;
-        const derived = snapshot.bundles?.[route.id];
-        if (!derived) return null;
+        const rawDerived = snapshot.bundles?.[route.id];
+        if (!rawDerived) return null;
+        const derived = { ...rawDerived, stages: rawDerived.stages.map((stage) => localizedStage(route.id, stage, uiLanguage)),
+          currentStage: rawDerived.currentStage ? localizedStage(route.id, rawDerived.currentStage, uiLanguage) : null };
         const creator = CREATOR_BY_ID.get(route.id);
         const meta = FRAME_META[route.id];
         const accent = ACCENTS[route.id];
@@ -1423,11 +1431,11 @@
         const shownStage = current ?? lastStage;
          const badge = { complete: uiCopy.done, approval: uiCopy.approvalNeeded, blocked: uiCopy.blocked, stale: uiCopy.needsRecheck }[tone] ?? null;
         let why = "";
-         if (tone === "running" && nextStage) why = `${uiCopy.next} · ${shortStageTitle(route.id, nextStage)}`;
-         if (tone === "approval" && current) why = `${uiCopy.skipQuestion} ${shortStageTitle(route.id, current)}`;
+         if (tone === "running" && nextStage) why = `${uiCopy.next} · ${shortStageTitle(route.id, nextStage, uiLanguage)}`;
+         if (tone === "approval" && current) why = `${uiCopy.skipQuestion} ${shortStageTitle(route.id, current, uiLanguage)}`;
          if (tone === "blocked" && current) why = uiCopy.blockedEvidence;
          if (tone === "stale") why = uiCopy.needsRecheck;
-        const copy = shownStage ? stageCopyOf(shownStage) : { criteria: [] };
+        const copy = shownStage ? stageCopyOf(shownStage, uiLanguage) : { criteria: [] };
         const panel = expanded ? h("div", { className: "pw-cap-panel" },
           !current && complete ? h("div", { className: "pw-cap-complete" }, uiCopy.completeSummary) : null,
            pending ? h("div", { className: "pw-attn pw-attn-amber" },
@@ -1634,7 +1642,7 @@
 .pw-pill[data-tone="approval"], .pw-pill[data-tone="stale"] { color: var(--pw-warn); background: rgba(199,170,112,.11); border: 1px solid rgba(199,170,112,.28); }
 .pw-pill[data-tone="skip"] { color: color-mix(in srgb, #C4B5E8 58%, var(--pw-text)); background: rgba(163,113,247,.1); border: 1px solid rgba(163,113,247,.26); }
 .pw-pill[data-tone="locked"] { color: var(--pw-muted); background: var(--pw-card); border: 1px solid var(--pw-border); }
-.pw-proof { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); padding: 4px 0 0 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-proof { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); padding: 4px 0 0 29px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pw-proof b { color: var(--pw-muted); font-weight: 500; }
 .pw-body2 { padding: 8px 0 0 29px; min-width: 0; }
 .pw-d { font-size: 12px; line-height: 1.55; color: var(--pw-muted); padding-left: 29px; }
@@ -1658,7 +1666,7 @@
 .pw-deck .pw-attn-k { font-size: 10px; color: var(--pw-error); }
 .pw-attn-amber .pw-attn-k { color: #EAD3A0; }
 .pw-deck .pw-attn-amber .pw-attn-k { color: var(--pw-warn); }
-.pw-attn-d { color: #C6CFDA; font-size: 10px; line-height: 1.55; overflow-wrap: anywhere; }
+.pw-attn-d { color: #C6CFDA; font-size: 10px; line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
 .pw-deck .pw-attn-d { color: var(--pw-text); font-size: 12px; }
 .pw-attn-muted { color: #8B96A5; font-size: 9.5px; line-height: 1.5; margin-top: 4px; }
 .pw-deck .pw-attn-muted { color: var(--pw-muted); font-size: 12px; }
@@ -1674,7 +1682,7 @@
 .pw-stale-line b { color: var(--pw-warn); font-weight: 600; }
 .pw-card > .pw-stale { margin: 8px 0 0 29px; }
 .pw-stale-box { margin-top: 7px; margin-left: 0; background: var(--pw-inset); border: 1px solid rgba(199,170,112,.24); border-radius: 8px; padding: 7px 9px; font-size: 12px; line-height: 1.5; color: var(--pw-warn); }
-.pw-skipnote { font-size: 12px; line-height: 1.55; color: var(--pw-muted); }
+.pw-skipnote { font-size: 12px; line-height: 1.55; color: var(--pw-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pw-skipnote b { color: var(--pw-text); font-weight: 600; }
 .pw-foot { display: flex; gap: 7px; padding: 10px var(--pw-gutter) 12px; border-top: 1px solid var(--pw-border); font-size: 10px; line-height: 1.5; color: var(--pw-muted); }
 .pw-body > .pw-foot { margin: auto calc(-1 * var(--pw-body-pad)) calc(-1 * var(--pw-body-pad)); }
@@ -1700,7 +1708,7 @@
 .pw-sig-q .pw-sig-k { color: color-mix(in srgb, #9FC3DC 58%, var(--pw-text)); }
 .pw-sig-ok .pw-sig-k { color: var(--pw-ok); }
 .pw-sig-title { font-size: 13px; font-weight: 600; letter-spacing: -.005em; color: var(--pw-text); }
-.pw-sig-p { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: var(--pw-muted); overflow-wrap: anywhere; }
+.pw-sig-p { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: var(--pw-muted); overflow-wrap: anywhere; white-space: pre-wrap; }
 .pw-sig-f { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--pw-border); font-size: 10px; color: var(--pw-muted); }
 .pw-sig-f b { font-weight: 500; color: var(--pw-muted); }
 .pw-red { color: var(--pw-error); }
@@ -1720,7 +1728,7 @@
 .pw-doc-path { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: color-mix(in srgb, #D9966B 58%, var(--pw-text)); letter-spacing: .01em; display: flex; align-items: center; gap: 6px; }
 .pw-doc-path span { margin-left: auto; color: var(--pw-muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
 .pw-doc-t { font-size: 13px; font-weight: 600; color: var(--pw-text); margin-top: 5px; letter-spacing: -.005em; }
-.pw-doc-b { font-size: 12px; line-height: 1.55; color: var(--pw-muted); margin-top: 3px; overflow-wrap: anywhere; }
+.pw-doc-b { font-size: 12px; line-height: 1.55; color: var(--pw-muted); margin-top: 3px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .pw-doc-f { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--pw-border); font-size: 10px; color: var(--pw-muted); }
 .pw-doc-f b { font-weight: 500; color: var(--pw-muted); }
 .pw-live { color: color-mix(in srgb, #D9966B 58%, var(--pw-text)); }
@@ -1751,7 +1759,7 @@
 .pw-srow-toggle:focus-visible { outline: 2px solid var(--a); outline-offset: -2px; }
 .pw-srow-chevron { color: var(--pw-muted); font-size: 15px; line-height: 1; flex: none; }
 .pw-srow-detail { padding: 0 9px 8px 22px; color: var(--pw-muted); font-size: 12px; line-height: 1.5; }
-.pw-srow-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-srow-line { overflow-wrap: anywhere; white-space: normal; }
 .pw-srow-detail > div + div { margin-top: 3px; }
 .pw-srow-detail b { color: var(--pw-text); font-weight: 600; }
 .pw-skills-all { margin-top: 8px; }
@@ -1795,7 +1803,7 @@
 .pw-ty[data-tone="evidence"] { color: color-mix(in srgb, #C4B5E8 58%, var(--pw-text)); background: rgba(163,113,247,.1); border-color: rgba(163,113,247,.26); }
 .pw-tm { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); }
 .pw-ttl { font-size: 13px; font-weight: 600; color: var(--pw-text); margin-top: 4px; letter-spacing: -.005em; overflow-wrap: anywhere; }
-.pw-tnote { font-size: 12px; line-height: 1.5; color: var(--pw-muted); margin-top: 2px; overflow-wrap: anywhere; }
+.pw-tnote { font-size: 12px; line-height: 1.5; color: var(--pw-muted); margin-top: 2px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .pw-tev { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1.55; color: var(--pw-text); background: var(--pw-inset); border: 1px solid var(--pw-border); border-radius: 6px; padding: 5px 7px; margin-top: 6px; overflow-wrap: anywhere; }
 .pw-sw { border: 1px solid rgba(143,176,216,.34); background: var(--pw-card); border-radius: 10px; padding: 7px 9px 8px; margin: 1px 0; }
 .pw-swtop { display: flex; align-items: center; gap: 7px; }
@@ -1804,7 +1812,7 @@
 .pw-swmain { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--pw-text); margin-top: 5px; }
 .pw-swmain b { color: color-mix(in srgb, var(--to) 58%, var(--pw-text)); font-weight: 600; font-size: 13px; }
 .pw-swtime { margin-left: auto; font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; color: var(--pw-muted); flex: none; }
-.pw-swsub { font-size: 10px; line-height: 1.5; color: var(--pw-muted); margin-top: 2px; overflow-wrap: anywhere; }
+.pw-swsub { font-size: 10px; line-height: 1.5; color: var(--pw-muted); margin-top: 2px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .pw-hfoot { display: flex; justify-content: space-between; align-items: center; padding-top: 9px; border-top: 1px solid var(--pw-border); font-size: 10px; color: var(--pw-muted); }
 .pw-hfoot b { font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 500; color: var(--pw-muted); }
 
@@ -1814,6 +1822,7 @@
 .pw-toolbtn:disabled { cursor: default; opacity: .55; }
 .pw-toolbtn:focus-visible, .pw-action-form :is(textarea, input):focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
 .pw-action-form .pw-actions, .pw-attn .pw-actions { margin-inline-start: 0; }
+.pw-settings { --pw-text: var(--dsw-alias-label-primary, #E8EDF3); --pw-muted: var(--dsw-alias-label-secondary, #8B96A5); --pw-inset: var(--dsw-alias-bg-layer-2, #0E1218); --pw-border-strong: var(--dsw-alias-border-l2, #2A323E); --pw-error: var(--dsw-alias-state-error-primary, #F0B3A8); color: var(--pw-text); }
 .pw-language-settings { display: grid; gap: 16px; max-width: 520px; margin: 0 auto; width: 100%; }
 .pw-language-title { margin: 0; color: var(--pw-text); font-size: 15px; font-weight: 600; }
 .pw-language-field { display: grid; gap: 6px; }
@@ -1885,6 +1894,8 @@
 
       async function apply(ctx) {
         const disposeRemote = await ctx.remote.$mount(pathwayClientRemote);
+        const languageChannel = typeof window.BroadcastChannel === "function" ? new window.BroadcastChannel("dsh-pathway-language") : null;
+        if (languageChannel) languageChannel.onmessage = () => window.dispatchEvent(new Event("pathway-change"));
         let pathwayRemote;
         let locale;
          let sidebarRight;
@@ -1897,6 +1908,14 @@
         ctx.inject(["locale"], (scope) => {
           locale = scope.locale;
           return () => { locale = undefined; };
+        });
+        ctx.inject(["locale", "remote.pathway"], (scope) => {
+          const sync = () => {
+            const active = scope.locale.getLocale()?.active;
+            if (active) scope.remote.pathway.syncDshLocale(active).catch(() => {});
+          };
+          sync();
+          return scope.locale.subscribe(sync);
         });
         ctx.inject(["sidebarRight"], (scope) => {
           sidebarRight = scope.sidebarRight;
@@ -1971,6 +1990,12 @@
             if (!pathwayRemote?.setLanguagePreferences) throw new Error("Pathway language settings are unavailable. Reload the updated Pathway host and try again.");
             const result = await pathwayRemote.setLanguagePreferences(preferences);
             if (!result.ok) throw result.error;
+             return result.value;
+           };
+          const getLanguageState = async () => {
+            if (!pathwayRemote?.getLanguageState) throw new Error("Pathway language settings are unavailable.");
+            const result = await pathwayRemote.getLanguageState();
+            if (!result.ok) throw result.error;
             return result.value;
           };
           const syncDshLocale = async (activeLocale) => {
@@ -2002,8 +2027,7 @@
            appendDraft: (message) => appendDraft(sessionId, message),
             stageAction: (decision) => stageAction(sessionId, decision),
             locale,
-            setLanguagePreferences,
-            pendingInteractions
+             pendingInteractions
         });
         for (const id of CREATOR_IDS) {
           const kind = DECK_KINDS[id];
@@ -2021,6 +2045,52 @@
             inject: (sessionId) => deckProps(sessionId, kind)
           }, StyledDeck));
         }
+
+       function PathwaySettings({ locale, getLanguageState, setLanguagePreferences }) {
+         const [languageState, setLanguageState] = useState(null);
+         const [error, setError] = useState("");
+         const [busy, setBusy] = useState(false);
+         const requests = useRef(0);
+         const subscribeLocale = useCallback((notify) => locale?.subscribe(notify) ?? (() => {}), [locale]);
+         const readLocale = useCallback(() => locale?.getLocale()?.active ?? null, [locale]);
+         const localeId = useSyncExternalStore(subscribeLocale, readLocale, readLocale);
+         useEffect(() => {
+           let alive = true;
+           const refresh = () => {
+             const request = ++requests.current;
+             return getLanguageState().then((value) => { if (alive && request === requests.current) setLanguageState(value); }).catch((cause) => { if (alive && request === requests.current) setError(errorText(cause)); });
+           };
+           refresh();
+           window.addEventListener("pathway-change", refresh);
+           return () => { alive = false; window.removeEventListener("pathway-change", refresh); };
+         }, [getLanguageState]);
+         const language = resolveUiLanguage(languageState?.preferences?.systemLanguage ?? "auto", localeId);
+         const onChange = async (value) => {
+           requests.current++;
+           setBusy(true);
+           setError("");
+           try {
+              const next = await setLanguagePreferences({ systemLanguage: value, deckLanguage: "auto" });
+              setLanguageState(next);
+              window.dispatchEvent(new Event("pathway-change"));
+              languageChannel?.postMessage("changed");
+           } catch (cause) {
+             setError(errorText(cause));
+           } finally {
+             setBusy(false);
+           }
+         };
+         return h("div", { className: "pw-settings" },
+           h(LanguageSettings, { languageState, language, onChange, disabled: busy || !languageState }),
+           error ? h("div", { role: "alert", className: "pw-error" }, error) : null
+         );
+       }
+        ctx.slots.inject("settings.section", () => ctx.slots.register({
+          name: "settings.section",
+          id: "pathway",
+          order: 100,
+          label: "Pathway"
+        }, decorate(() => h(PathwaySettings, { locale, getLanguageState, setLanguagePreferences }))));
         ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
           name: "conversation.input.dock",
           id: "dsh-pathway-deck",
@@ -2043,7 +2113,7 @@
             if (button) button.click();
           }
         }), "dsh-pathway.shortcut"));
-        ctx.effect(() => () => { disposeRemote?.(); }, "dsh-pathway.remote");
+        ctx.effect(() => () => { languageChannel?.close(); disposeRemote?.(); }, "dsh-pathway.remote");
         registeredStylesheets = {};
       }
 

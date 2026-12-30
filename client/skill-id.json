@@ -1,0 +1,606 @@
+{
+  "addy-accessibility-engineering": {
+    "description": "Audit UI untuk WCAG 2.2 AA dan perbaiki pelanggarannya.",
+    "example": "Audit akses keyboard pada formulir checkout."
+  },
+  "addy-api-and-interface-design": {
+    "description": "Rancang API dan antarmuka modul yang stabil.",
+    "example": "Rancang API yang stabil untuk pembatalan pemesanan."
+  },
+  "addy-browser-testing-with-devtools": {
+    "description": "Uji halaman aktif dengan Chrome DevTools.",
+    "example": "Cari kesalahan checkout dengan Chrome DevTools."
+  },
+  "addy-ci-cd-and-automation": {
+    "description": "Siapkan pemeriksaan kualitas dan deployment CI/CD.",
+    "example": "Tambahkan pemeriksaan tes dan lint ke CI pull request."
+  },
+  "addy-code-review-and-quality": {
+    "description": "Tinjau kebenaran dan kualitas perubahan.",
+    "example": "Tinjau kebenaran dan kejelasan PR ini."
+  },
+  "addy-code-simplification": {
+    "description": "Sederhanakan kode kompleks tanpa mengubah perilakunya.",
+    "example": "Sederhanakan fungsi bertingkat ini tanpa mengubah perilakunya."
+  },
+  "addy-constraint-driven-development": {
+    "description": "Tulis kontrak kualitas yang mencegah penurunan standar.",
+    "example": "Tulis batas cakupan tes dan aksesibilitas."
+  },
+  "addy-context-engineering": {
+    "description": "Perbaiki aturan dan konteks yang diterima agent.",
+    "example": "Siapkan aturan dan konteks agent untuk repo ini."
+  },
+  "addy-debugging-and-error-recovery": {
+    "description": "Lacak kegagalan hingga akar penyebab dan pulihkan sistem.",
+    "example": "Cari penyebab tes checkout mulai gagal."
+  },
+  "addy-deprecation-and-migration": {
+    "description": "Migrasikan API atau skema lama tanpa downtime.",
+    "example": "Ganti nama kolom ID pelanggan tanpa downtime."
+  },
+  "addy-documentation-and-adrs": {
+    "description": "Catat keputusan desain dan temukan dokumentasi yang usang.",
+    "example": "Tulis ADR untuk pemilihan queue pesanan."
+  },
+  "addy-doubt-driven-development": {
+    "description": "Uji keputusan melalui tinjauan dengan konteks baru.",
+    "example": "Uji asumsi dalam rencana migrasi ini."
+  },
+  "addy-frontend-ui-engineering": {
+    "description": "Kembangkan UI produksi yang aksesibel dan responsif.",
+    "example": "Kembangkan halaman pengaturan yang aksesibel dan responsif."
+  },
+  "addy-git-workflow-and-versioning": {
+    "description": "Atur commit, branch, dan pull request.",
+    "example": "Pisahkan perubahan ini menjadi commit yang saling berkaitan."
+  },
+  "addy-idea-refine": {
+    "description": "Matangkan ide yang belum jelas melalui eksplorasi terstruktur.",
+    "example": "Matangkan ide kalender bersama untuk rumah tangga saya."
+  },
+  "addy-incremental-implementation": {
+    "description": "Selesaikan pekerjaan dalam bagian kecil yang dapat diverifikasi.",
+    "example": "Kerjakan undangan tim dalam bagian kecil yang dapat diverifikasi."
+  },
+  "addy-interview-me": {
+    "description": "Wawancarai pengguna untuk menggali tujuan sebenarnya.",
+    "example": "Wawancarai saya tentang siapa yang dilayani dashboard ini."
+  },
+  "addy-observability-and-instrumentation": {
+    "description": "Tambahkan log, metrik, dan trace untuk diagnosis.",
+    "example": "Tambahkan tracing pada alur pengiriman pesanan."
+  },
+  "addy-performance-optimization": {
+    "description": "Profil dan perbaiki hambatan performa frontend dan backend.",
+    "example": "Profil daftar produk yang lambat, lalu perbaiki."
+  },
+  "addy-planning-and-task-breakdown": {
+    "description": "Uraikan spesifikasi menjadi tugas berurutan yang dapat dikerjakan.",
+    "example": "Uraikan spesifikasi yang disetujui ini menjadi tugas berurutan."
+  },
+  "addy-security-and-hardening": {
+    "description": "Perkuat kode terhadap celah keamanan umum.",
+    "example": "Audit risiko sesi dan input pada login."
+  },
+  "addy-shipping-and-launch": {
+    "description": "Siapkan rencana rollout, pemantauan, dan rollback.",
+    "example": "Siapkan rencana rollout dan rollback untuk checkout baru."
+  },
+  "addy-source-driven-development": {
+    "description": "Verifikasi pilihan implementasi di dokumentasi resmi.",
+    "example": "Periksa dokumentasi resmi sebelum menambahkan cache."
+  },
+  "addy-spec-driven-development": {
+    "description": "Tulis PRD dan ruang lingkup sebelum membuat kode.",
+    "example": "Tulis spesifikasi untuk undangan tim."
+  },
+  "addy-test-driven-development": {
+    "description": "Kembangkan perilaku dengan tes terlebih dahulu memakai red-green-refactor.",
+    "example": "Tambahkan aturan diskon dengan tes gagal terlebih dahulu."
+  },
+  "addy-using-agent-skills": {
+    "description": "Temukan dan gunakan skill yang tepat untuk pekerjaan.",
+    "example": "Skill mana yang cocok untuk tes login yang tidak konsisten?"
+  },
+  "superpowers-brainstorming": {
+    "description": "Jelajahi kebutuhan dan pilihan sebelum mengembangkan solusi.",
+    "example": "Cari ide untuk kalender tim bersama."
+  },
+  "superpowers-diagnosing-superpowers": {
+    "description": "Cari penyebab sesi Superpowers menyimpang.",
+    "example": "Mengapa sesi Superpowers ini mengulang pekerjaan?"
+  },
+  "superpowers-dispatching-parallel-agents": {
+    "description": "Delegasikan tugas independen kepada agent paralel.",
+    "example": "Bagi tiga kegagalan tes ini kepada beberapa agent."
+  },
+  "superpowers-executing-plans": {
+    "description": "Jalankan rencana tertulis dalam sesi saat ini.",
+    "example": "Jalankan rencana ini dalam sesi saat ini."
+  },
+  "superpowers-finishing-a-development-branch": {
+    "description": "Pilih cara menggabungkan branch pengembangan yang sudah diuji.",
+    "example": "Bagaimana cara menggabungkan branch yang sudah diuji ini?"
+  },
+  "superpowers-receiving-code-review": {
+    "description": "Nilai masukan tinjauan sebelum mengubah kode.",
+    "example": "Nilai komentar tinjauan ini sebelum mengedit."
+  },
+  "superpowers-requesting-code-review": {
+    "description": "Minta tinjauan untuk memastikan kebutuhan terpenuhi.",
+    "example": "Tinjau perubahan autentikasi sebelum merge."
+  },
+  "superpowers-subagent-driven-development": {
+    "description": "Kerjakan setiap tugas dalam rencana dengan subagent baru.",
+    "example": "Gunakan subagent untuk tugas-tugas independen ini."
+  },
+  "superpowers-systematic-debugging": {
+    "description": "Temukan akar penyebab sebelum mengusulkan perbaikan.",
+    "example": "Lacak penyebab tombol Save kadang gagal."
+  },
+  "superpowers-test-driven-development": {
+    "description": "Tulis tes terlebih dahulu, lalu kode implementasi.",
+    "example": "Perbaiki parser tanggal dengan tes gagal terlebih dahulu."
+  },
+  "superpowers-using-git-worktrees": {
+    "description": "Pisahkan pekerjaan fitur dalam git worktree.",
+    "example": "Buat worktree terisolasi untuk fitur ini."
+  },
+  "superpowers-using-superpowers": {
+    "description": "Temukan dan jalankan skill yang relevan sebelum menjawab.",
+    "example": "Skill mana yang berlaku untuk refaktor ini?"
+  },
+  "superpowers-verification-before-completion": {
+    "description": "Jalankan pemeriksaan sebelum menyatakan pekerjaan selesai.",
+    "example": "Jalankan pemeriksaan sebelum menyatakan perbaikan ini selesai."
+  },
+  "superpowers-writing-plans": {
+    "description": "Ubah kebutuhan menjadi rencana langkah demi langkah.",
+    "example": "Ubah spesifikasi ini menjadi rencana implementasi."
+  },
+  "superpowers-writing-skills": {
+    "description": "Buat, edit, dan validasi skill agent.",
+    "example": "Validasi skill untuk meninjau migrasi SQL."
+  },
+  "matt-ask-matt": {
+    "description": "Arahkan tugas ke skill Matt yang tepat.",
+    "example": "Skill mana yang mengubah ide ini menjadi tiket?"
+  },
+  "matt-code-review": {
+    "description": "Tinjau perubahan berdasarkan standar repo dan spesifikasi.",
+    "example": "Tinjau branch ini berdasarkan spesifikasi dan standar."
+  },
+  "matt-codebase-design": {
+    "description": "Rancang antarmuka modul yang mendalam dan batas yang dapat diuji.",
+    "example": "Cari antarmuka yang lebih baik untuk modul yang saling terikat ini."
+  },
+  "matt-diagnosing-bugs": {
+    "description": "Diagnosis bug sulit dan regresi performa.",
+    "example": "Diagnosis timeout yang muncul sesekali pada worker ini."
+  },
+  "matt-domain-modeling": {
+    "description": "Pertajam bahasa domain, glosarium, dan ADR.",
+    "example": "Definisikan perbedaan akun dan organisasi dalam glosarium."
+  },
+  "matt-grill-me": {
+    "description": "Pertajam rencana melalui pertanyaan mendalam.",
+    "example": "Uji rencana migrasi akun pelanggan saya dengan pertanyaan mendalam."
+  },
+  "matt-grill-with-docs": {
+    "description": "Uji rencana dengan pertanyaan dan catat ADR serta glosarium.",
+    "example": "Uji model data ini dan tulis ADR yang diperlukan."
+  },
+  "matt-grilling": {
+    "description": "Uji rencana, keputusan, atau ide secara menyeluruh.",
+    "example": "Uji usulan izin tim saya secara menyeluruh."
+  },
+  "matt-handoff": {
+    "description": "Tulis handoff agar agent lain dapat melanjutkan.",
+    "example": "Tulis handoff agar agent lain dapat melanjutkan."
+  },
+  "matt-implement": {
+    "description": "Kerjakan implementasi berdasarkan spesifikasi atau tiketnya.",
+    "example": "Implementasikan tiket-tiket undangan akun."
+  },
+  "matt-implement-spec": {
+    "description": "Implementasikan spesifikasi yang disetujui beserta tiketnya.",
+    "example": "Implementasikan spesifikasi undangan tim yang disetujui."
+  },
+  "matt-improve-codebase-architecture": {
+    "description": "Temukan peluang memperdalam modul dan laporkan.",
+    "example": "Temukan dan sajikan peluang memperdalam modul."
+  },
+  "matt-pr": {
+    "description": "Tulis deskripsi pull request yang jelas.",
+    "example": "Tulis deskripsi pull request untuk perubahan ini."
+  },
+  "matt-prototype": {
+    "description": "Buat prototipe sementara untuk menentukan desain.",
+    "example": "Buat prototipe model state editor ini dalam kode."
+  },
+  "matt-research": {
+    "description": "Teliti sumber primer dan simpan temuan beserta rujukan.",
+    "example": "Teliti batas penyimpanan browser dan sertakan sumber."
+  },
+  "matt-retro": {
+    "description": "Lakukan retrospektif sesi pemrograman ini.",
+    "example": "Lakukan retrospektif sesi pemrograman ini."
+  },
+  "matt-setup-matt-pocock-skills": {
+    "description": "Konfigurasikan pelacak, label triase, dan dokumentasi domain.",
+    "example": "Siapkan pelacak repo dan dokumentasi domain."
+  },
+  "matt-tdd": {
+    "description": "Kembangkan fitur dengan tes integrasi terlebih dahulu.",
+    "example": "Kembangkan fitur harga dengan tes integrasi terlebih dahulu."
+  },
+  "matt-teach": {
+    "description": "Ajarkan konsep dalam workspace ini.",
+    "example": "Ajari saya cara repo ini menjalankan job di latar belakang."
+  },
+  "matt-to-questionnaire": {
+    "description": "Ubah keputusan yang belum terjawab menjadi kuesioner.",
+    "example": "Buat draf kuesioner aturan penagihan."
+  },
+  "matt-to-spec": {
+    "description": "Ubah diskusi menjadi spesifikasi di pelacak.",
+    "example": "Ubah diskusi penagihan kita menjadi spesifikasi."
+  },
+  "matt-to-tickets": {
+    "description": "Pecah spesifikasi menjadi tiket tracer-bullet yang saling terkait.",
+    "example": "Pecah spesifikasi ini menjadi tiket tracer yang saling terkait."
+  },
+  "matt-triage": {
+    "description": "Triase issue dan tulis brief yang siap digunakan agent.",
+    "example": "Triase issue ini dan tulis brief untuk agent."
+  },
+  "matt-wait-what": {
+    "description": "Jelaskan kembali pesan yang membingungkan dengan bahasa sederhana.",
+    "example": "Jelaskan kembali jawaban terakhir dengan bahasa yang lebih sederhana."
+  },
+  "matt-wayfinder": {
+    "description": "Petakan pekerjaan yang melampaui satu sesi sebagai tiket keputusan.",
+    "example": "Petakan migrasi panjang ini sebagai tiket keputusan."
+  },
+  "matt-wizard": {
+    "description": "Buat wizard bash untuk langkah yang hanya dapat dilakukan manusia.",
+    "example": "Buat wizard bash untuk pengaturan DNS manual."
+  },
+  "matt-writing-for-agents": {
+    "description": "Tulis instruksi yang jelas untuk agent.",
+    "example": "Tinjau kejelasan instruksi agent dalam AGENTS.md."
+  },
+  "emil-animate": {
+    "description": "Buat animasi web dengan pilihan gerak yang tepat.",
+    "example": "Tambahkan gerakan yang dapat dihentikan pada menu akun."
+  },
+  "emil-animate-expo": {
+    "description": "Buat animasi React Native dan Expo.",
+    "example": "Animasikan bottom sheet Expo dengan Reanimated."
+  },
+  "emil-animation-performance": {
+    "description": "Jaga animasi web agar sesuai anggaran frame.",
+    "example": "Cari penyebab animasi scroll ini kehilangan frame."
+  },
+  "emil-animation-vocabulary": {
+    "description": "Beri nama efek gerak web berdasarkan deskripsi yang samar.",
+    "example": "Apa nama efek scroll rubber-band?"
+  },
+  "emil-apple-design": {
+    "description": "Terapkan gerak fisik dan kedalaman ala Apple di web.",
+    "example": "Tinjau keluwesan gerak sheet yang dapat diseret ini."
+  },
+  "emil-ask-emil": {
+    "description": "Arahkan tugas ke skill Emil yang tepat.",
+    "example": "Skill mana yang memperbaiki animasi menu ini?"
+  },
+  "emil-ask-sonner": {
+    "description": "Buat dan atur gaya toast Sonner React.",
+    "example": "Perbaiki toast Sonner yang tersembunyi di belakang dialog."
+  },
+  "emil-break-ui": {
+    "description": "Uji UI dengan data demo kasus terburuk.",
+    "example": "Uji kartu profil ini dengan nama panjang."
+  },
+  "emil-choreograph": {
+    "description": "Koordinasikan beberapa elemen menjadi satu gerakan.",
+    "example": "Koordinasikan kemunculan item daftar secara bertahap."
+  },
+  "emil-emil-design-eng": {
+    "description": "Sempurnakan interaksi UI dengan ketelitian ala Emil.",
+    "example": "Tinjau state hover dan tekan pada tombol ini."
+  },
+  "emil-find-animation-opportunities": {
+    "description": "Temukan bagian yang terbantu oleh gerakan dan yang tidak.",
+    "example": "Di mana gerakan membantu halaman pengaturan ini?"
+  },
+  "emil-fix-layout-shift": {
+    "description": "Temukan dan perbaiki pergeseran layout di seluruh aplikasi.",
+    "example": "Perbaiki pergeseran halaman produk saat gambar dimuat."
+  },
+  "emil-gestures": {
+    "description": "Buat UI seret dan geser yang mengikuti jari 1:1.",
+    "example": "Buat kartu geser yang mengikuti jari."
+  },
+  "emil-improve-animations": {
+    "description": "Audit gerakan dan susun rencana perbaikan berdasarkan prioritas.",
+    "example": "Audit gerakan aplikasi dan prioritaskan perbaikannya."
+  },
+  "emil-interrupt-ui": {
+    "description": "Buat animasi dapat dihentikan tanpa lompatan.",
+    "example": "Perbaiki dialog agar dapat ditutup saat animasi pembukaannya masih berlangsung."
+  },
+  "emil-learn-taste": {
+    "description": "Ubah perbaikan desain menjadi aturan proyek beserta alasannya.",
+    "example": "Catat perbaikan desain saya sebagai aturan proyek."
+  },
+  "emil-mobile-native": {
+    "description": "Buat aplikasi web terasa native di ponsel.",
+    "example": "Buat aplikasi web seluler ini terasa lebih native."
+  },
+  "emil-pick-ui-library": {
+    "description": "Pilih library frontend dari daftar yang telah dikurasi.",
+    "example": "Pilih library UI untuk menu perintah ini."
+  },
+  "emil-prototype": {
+    "description": "Bandingkan beberapa versi UI yang benar-benar berbeda.",
+    "example": "Buat tiga versi panel pengaturan ini."
+  },
+  "emil-remove-animations": {
+    "description": "Hapus gerakan yang tidak perlu dan rapikan sisanya.",
+    "example": "Hapus gerakan yang mengganggu dari tabel data."
+  },
+  "emil-review-animations": {
+    "description": "Tinjau kode gerakan berdasarkan standar kualitas tinggi.",
+    "example": "Tinjau easing dan waktu animasi popover ini."
+  },
+  "emil-ui-research": {
+    "description": "Teliti cara produk terkemuka menyelesaikan masalah UI.",
+    "example": "Teliti cara aplikasi terkemuka membuat menu perintah."
+  },
+  "emil-write-swift": {
+    "description": "Tulis Swift modern dengan concurrency yang aman.",
+    "example": "Tinjau keamanan data race pada kode Swift ini."
+  },
+  "pstack-architect": {
+    "description": "Rancang tipe, signature, dan modul sebelum membuat kode.",
+    "example": "Rancang tipe dan modul untuk notifikasi."
+  },
+  "pstack-arena": {
+    "description": "Bandingkan hasil, pilih dasar, dan gabungkan bagian terbaik.",
+    "example": "Buat dua versi UI pencarian dan pilih satu sebagai dasar."
+  },
+  "pstack-automate-me": {
+    "description": "Ubah preferensi kerja Anda menjadi skill pribadi.",
+    "example": "Ubah kebiasaan tinjauan saya menjadi skill pribadi."
+  },
+  "pstack-benchmark-checklist": {
+    "description": "Nilai angka performa sebelum mempercayainya.",
+    "example": "Periksa apakah peningkatan kecepatan ini mengukur pekerjaan nyata."
+  },
+  "pstack-blast-radius": {
+    "description": "Verifikasi dampak perubahan pada bagian lain.",
+    "example": "Apa yang dapat rusak di bagian lain akibat perubahan konfigurasi ini?"
+  },
+  "pstack-bro": {
+    "description": "Ulangi pesan teknis dengan bahasa sederhana.",
+    "example": "Ulangi jawaban terakhir dengan bahasa sederhana."
+  },
+  "pstack-correct": {
+    "description": "Ubah kesalahan agent yang berulang menjadi pemeriksaan permanen.",
+    "example": "Cegah pemeriksaan yang terus dilewati dengan lint."
+  },
+  "pstack-create-formal-verification-skill": {
+    "description": "Buat skill untuk verifikasi formal.",
+    "example": "Buat skill model checking untuk logika retry."
+  },
+  "pstack-create-verification-skill": {
+    "description": "Buat skill yang memverifikasi aplikasi seperti pengguna.",
+    "example": "Buat skill verifikasi UI untuk aplikasi ini."
+  },
+  "pstack-figure-it-out": {
+    "description": "Buat rencana yang dapat diaudit untuk pekerjaan besar yang ambigu.",
+    "example": "Buat rencana migrasi data yang dapat diaudit."
+  },
+  "pstack-how": {
+    "description": "Jelaskan cara kerja kode dan tempat yang tepat untuknya.",
+    "example": "Lacak cara request mencapai worker."
+  },
+  "pstack-in-your-own-words": {
+    "description": "Ulangi tujuan pengguna untuk memastikan pemahaman.",
+    "example": "Ulangi tujuan saya untuk desain ulang notifikasi."
+  },
+  "pstack-interrogate": {
+    "description": "Tinjau desain secara kritis dan buktikan temuan.",
+    "example": "Temukan dan buktikan kekurangan dalam desain migrasi ini."
+  },
+  "pstack-ketchup": {
+    "description": "Ringkas perkembangan dan daftar keputusan yang menunggu pengguna.",
+    "example": "Beri saya ringkasan perkembangan dan daftar yang memerlukan masukan saya."
+  },
+  "pstack-ketchup-video": {
+    "description": "Buat video ringkasan sesi dengan subtitle.",
+    "example": "Buat video ringkasan sesi ini dengan subtitle."
+  },
+  "pstack-maintain-formal-verification-skill": {
+    "description": "Perbarui model formal setelah perubahan kode yang diverifikasi.",
+    "example": "Perbarui model retry untuk perubahan kode ini."
+  },
+  "pstack-maintain-verification-skill": {
+    "description": "Audit skill verifikasi terhadap aplikasi yang berjalan.",
+    "example": "Audit skill verify terhadap aplikasi yang berjalan."
+  },
+  "pstack-make-bot-ui": {
+    "description": "Buat UI yang memicu Grok Bot melalui webhook.",
+    "example": "Buat dashboard yang memicu Grok Bot saya."
+  },
+  "pstack-no-comments": {
+    "description": "Hapus komentar yang tidak memberikan alasan berguna.",
+    "example": "Hapus komentar yang tidak perlu dari kode parser."
+  },
+  "pstack-no-prose": {
+    "description": "Ganti aturan dalam prosa yang dapat ditegakkan dengan kode dan tes.",
+    "example": "Ubah peringatan tinjauan yang berulang ini menjadi lint."
+  },
+  "pstack-poteto-help": {
+    "description": "Arahkan pertanyaan tentang pengaturan pstack dan pilihan skill.",
+    "example": "Playbook pstack mana yang cocok untuk bug produksi?"
+  },
+  "pstack-poteto-mode": {
+    "description": "Gunakan gaya poteto untuk pekerjaan yang teliti dan terverifikasi.",
+    "example": "Gunakan mode poteto untuk tugas implementasi ini."
+  },
+  "pstack-principle-attack-the-premise": {
+    "description": "Uji asumsi bersama setelah perbaikan terus gagal.",
+    "example": "Uji asumsi bersama setelah dua perbaikan gagal."
+  },
+  "pstack-principle-boundary-discipline": {
+    "description": "Validasi batas sistem dan jaga logika tetap murni.",
+    "example": "Validasi data API yang masuk pada batas sistem."
+  },
+  "pstack-principle-build-the-lever": {
+    "description": "Buat alat yang dapat diulang untuk melakukan atau membuktikan pekerjaan.",
+    "example": "Tulis skrip untuk memverifikasi migrasi data."
+  },
+  "pstack-principle-encode-lessons-in-structure": {
+    "description": "Ubah koreksi berulang menjadi pemeriksaan, bukan prosa.",
+    "example": "Tambahkan aturan lint untuk perbaikan tinjauan yang berulang ini."
+  },
+  "pstack-principle-exhaust-the-design-space": {
+    "description": "Buat prototipe desain yang bersaing sebelum memilih.",
+    "example": "Buat prototipe tiga interaksi menu baru terlebih dahulu."
+  },
+  "pstack-principle-experience-first": {
+    "description": "Pilih pengalaman pengguna yang matang daripada kemudahan implementasi.",
+    "example": "Sempurnakan alur utama sebelum menambah tab."
+  },
+  "pstack-principle-explain-the-number": {
+    "description": "Periksa faktor yang membatasi angka sebelum mempercayainya.",
+    "example": "Periksa faktor yang membatasi hasil latensi ini."
+  },
+  "pstack-principle-fix-root-causes": {
+    "description": "Lacak gejala hingga state pertama yang salah.",
+    "example": "Lacak kegagalan ini hingga state pertama yang salah."
+  },
+  "pstack-principle-foundational-thinking": {
+    "description": "Pilih tipe inti dan bentuk data sebelum membuat logika.",
+    "example": "Pilih model state editor sebelum membuat kode."
+  },
+  "pstack-principle-guard-the-context-window": {
+    "description": "Delegasikan keluaran besar ke subagent dan simpan ringkasannya.",
+    "example": "Ringkas keluaran besar untuk agent utama."
+  },
+  "pstack-principle-laziness-protocol": {
+    "description": "Utamakan penghapusan dan perubahan terkecil yang berfungsi.",
+    "example": "Hapus wrapper ini saat memperbaiki perilakunya."
+  },
+  "pstack-principle-make-operations-idempotent": {
+    "description": "Pastikan perintah mencapai hasil yang sama dengan aman saat dicoba ulang.",
+    "example": "Pastikan impor ini aman dicoba ulang setelah gagal."
+  },
+  "pstack-principle-migrate-callers-then-delete-legacy-apis": {
+    "description": "Migrasikan semua pemanggil, lalu hapus API lama.",
+    "example": "Pindahkan pemanggil ke API baru, lalu hapus API lama."
+  },
+  "pstack-principle-minimize-reader-load": {
+    "description": "Kurangi lapisan dan state tersembunyi bagi pembaca.",
+    "example": "Kurangi state tersembunyi dalam handler request ini."
+  },
+  "pstack-principle-model-the-domain": {
+    "description": "Modelkan state domain dalam struktur, bukan percabangan.",
+    "example": "Modelkan state pesanan secara eksplisit, bukan sebagai flag."
+  },
+  "pstack-principle-never-block-on-the-human": {
+    "description": "Ambil pilihan yang dapat dibatalkan dan tunjukkan hasilnya.",
+    "example": "Pilih default yang dapat dibatalkan dan tunjukkan hasilnya."
+  },
+  "pstack-principle-outcome-oriented-execution": {
+    "description": "Arahkan migrasi hingga mencapai arsitektur tujuan.",
+    "example": "Selesaikan migrasi tanpa adapter sementara."
+  },
+  "pstack-principle-prove-it-works": {
+    "description": "Verifikasi perilaku nyata sebelum menyatakan pekerjaan selesai.",
+    "example": "Jalankan alur penyimpanan sebenarnya sebelum menyatakan selesai."
+  },
+  "pstack-principle-redesign-from-first-principles": {
+    "description": "Rancang ulang desain dengan kebutuhan baru sebagai dasarnya.",
+    "example": "Rancang ulang model data dengan undangan sebagai bagian dasarnya."
+  },
+  "pstack-principle-separate-before-serializing-shared-state": {
+    "description": "Pisahkan state bersama sebelum menambahkan lock.",
+    "example": "Berikan file terpisah kepada worker sebelum memakai lock."
+  },
+  "pstack-principle-sequence-verifiable-units": {
+    "description": "Pecah pekerjaan menjadi bagian kecil yang masing-masing diperiksa.",
+    "example": "Pecah migrasi ini menjadi langkah yang diverifikasi."
+  },
+  "pstack-principle-subtract-before-you-add": {
+    "description": "Hapus bagian yang tidak berguna sebelum menambahkan yang baru.",
+    "example": "Hapus validator yang tidak dipakai sebelum menambahkan yang baru."
+  },
+  "pstack-principle-test-behavior-not-implementation": {
+    "description": "Uji apa yang dilihat pengguna, bukan pemanggilan internal.",
+    "example": "Uji respons, bukan pemanggilan helper."
+  },
+  "pstack-principle-type-system-discipline": {
+    "description": "Buat state yang tidak valid tidak dapat direpresentasikan dalam tipe.",
+    "example": "Modelkan state pembayaran yang valid sebagai union type."
+  },
+  "pstack-recall": {
+    "description": "Susun kembali status pekerjaan saat ini dari riwayat.",
+    "example": "Sampai di mana pekerjaan saya pada fitur impor?"
+  },
+  "pstack-reflect": {
+    "description": "Ubah pelajaran sesi menjadi perubahan pada skill yang ada.",
+    "example": "Cari pelajaran sesi ini untuk pembaruan skill yang bertahan lama."
+  },
+  "pstack-reframe": {
+    "description": "Temukan istilah ahli untuk masalah yang sedang Anda kerjakan.",
+    "example": "Istilah yang sudah ada apa yang cocok untuk scheduler ini?"
+  },
+  "pstack-setup-pstack": {
+    "description": "Konfigurasikan model dan tingkat penalaran untuk peran pstack.",
+    "example": "Konfigurasikan model yang digunakan oleh peran pstack."
+  },
+  "pstack-sharpen": {
+    "description": "Pertajam prompt tugas tanpa memperluas cakupannya.",
+    "example": "Pertajam prompt ini tanpa memperluas cakupannya."
+  },
+  "pstack-show-me-your-work": {
+    "description": "Simpan catatan keputusan untuk pekerjaan tanpa pengawasan.",
+    "example": "Simpan catatan keputusan untuk migrasi panjang ini."
+  },
+  "pstack-statechart": {
+    "description": "Periksa model TLA+ atau Lean dan gambarkan statechart.",
+    "example": "Periksa model TLA+ ini dan gambarkan state-nya."
+  },
+  "pstack-swarm": {
+    "description": "Sebarkan pekerjaan ke worker paralel dan hasilkan satu laporan.",
+    "example": "Sebarkan audit ini dan gabungkan hasilnya."
+  },
+  "pstack-tdd": {
+    "description": "Gunakan TDD jika tes lokal yang murah sesuai.",
+    "example": "Tulis tes regresi untuk bug parser ini."
+  },
+  "pstack-teach": {
+    "description": "Jelaskan pekerjaan agar benar-benar dipahami.",
+    "example": "Ajari saya cara pipeline request ini bekerja."
+  },
+  "pstack-technical-writing": {
+    "description": "Terapkan standar penulisan teknis yang jelas pada dokumentasi.",
+    "example": "Edit README ini agar instruksi tugasnya jelas."
+  },
+  "pstack-typescript-best-practices": {
+    "description": "Tinjau TypeScript untuk memastikan tipe dan antarmuka yang tepat.",
+    "example": "Tinjau tipe dalam fungsi TypeScript ini."
+  },
+  "pstack-unslop": {
+    "description": "Hapus ciri tulisan AI dari teks.",
+    "example": "Buat penjelasan ini ringkas dan alami."
+  },
+  "pstack-why": {
+    "description": "Jelaskan alasan desain dan tradeoff dengan rujukan.",
+    "example": "Mengapa tim memilih queue untuk pesanan?"
+  }
+}

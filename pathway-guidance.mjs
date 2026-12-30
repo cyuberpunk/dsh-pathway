@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { hostNote } from "./host-note-locales.mjs";
+import { WORKFLOW_LOCALES } from "./client/workflow-locales.mjs";
 
 export const STORE_VERSION = 2;
 export const EVENT_TYPES = Object.freeze(["switch", "start", "done", "skip", "blocked", "approval", "evidence"]);
@@ -18,6 +20,15 @@ function text(value, max = MAX_NOTE) {
   return value.replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+function storedNote(value) {
+  return typeof value === "string" ? value : "";
+}
+
+function noteStageTitle(key, title, language) {
+  const translated = WORKFLOW_LOCALES[language]?.stages?.[key]?.title;
+  return translated && translated !== title ? `${translated} (${title})` : title;
+}
+
 export function stateFilePath() {
   const home = process.env.DSH_HOME?.trim() || path.join(os.homedir(), ".dsh");
   return path.join(home, "pathway", "state.json");
@@ -29,7 +40,7 @@ function normalizeEvent(value, index, validIds) {
   if (bundle === undefined) return undefined;
   const base = { seq: index + 1, at: value.at, bundle, type: value.type };
   if (value.type === "switch") {
-    return { ...base, from: validIds.has(value.from) ? value.from : null, note: text(value.note, 200) };
+    return { ...base, from: validIds.has(value.from) ? value.from : null, note: storedNote(value.note) };
   }
   if (typeof value.stage !== "string" || value.stage === "") return undefined;
   if (STAGE_EVENT_TYPES.includes(value.type)) {
@@ -37,7 +48,7 @@ function normalizeEvent(value, index, validIds) {
       ...base,
       stage: value.stage,
       attempt: Number.isInteger(value.attempt) && value.attempt > 0 ? value.attempt : 1,
-      note: text(value.note),
+      note: storedNote(value.note),
       ...(value.source === "user" ? { source: "user" } : {})
     };
     if (value.type === "blocked") {
@@ -53,10 +64,10 @@ function normalizeEvent(value, index, validIds) {
   }
   if (value.type === "approval") {
     const outcome = ["requested", "approved", "denied"].includes(value.outcome) ? value.outcome : "requested";
-    return { ...base, stage: value.stage, outcome, note: text(value.note) };
+    return { ...base, stage: value.stage, outcome, note: storedNote(value.note) };
   }
   const userEvidence = value.source === "user" && Number.isInteger(value.attempt) && value.attempt > 0;
-  return { ...base, stage: value.stage, note: text(value.note), ...(userEvidence ? { source: "user", attempt: value.attempt } : {}) };
+  return { ...base, stage: value.stage, note: storedNote(value.note), ...(userEvidence ? { source: "user", attempt: value.attempt } : {}) };
 }
 
 function normalizePending(value, validIds) {
@@ -196,15 +207,15 @@ export function deriveBundle(route, events, bundle = route.id) {
   };
 }
 
-export function switchNote(fromId, toId, fromDerived, toDerived, bundleName) {
+export function switchNote(fromId, toId, fromDerived, toDerived, bundleName, language = "en") {
   const name = bundleName ?? toId;
   const started = toDerived.counts.resolved > 0 || toDerived.counts.running > 0 || toDerived.counts.blocked > 0;
-  const target = started ? `${name}, resumed at ${toDerived.counts.resolved} of ${toDerived.counts.total} resolved` : `${name} at stage 1 of ${toDerived.counts.total}`;
-  if (fromId === null || fromId === toId) return `Started ${target}`;
+  const target = hostNote({ language, key: started ? "resumed" : "initial", name, resolved: toDerived.counts.resolved, total: toDerived.counts.total });
+  if (fromId === null || fromId === toId) return hostNote({ language, key: "started", target });
   const saved = fromDerived.counts.resolved === fromDerived.counts.total
-    ? "complete"
-    : `saved at ${fromDerived.counts.resolved} of ${fromDerived.counts.total}`;
-  return `Switched from ${fromId} (${saved}) to ${target}`;
+    ? hostNote({ language, key: "complete" })
+    : hostNote({ language, key: "saved", resolved: fromDerived.counts.resolved, total: fromDerived.counts.total });
+  return hostNote({ language, key: "switched", from: fromId, saved, target });
 }
 
 export function selectBundle(session, bundle, { now = new Date().toISOString(), note = "" } = {}) {
@@ -222,13 +233,13 @@ export class SkipApprovalRequired extends Error {
   }
 }
 
-export function checkpointStage(session, route, stageKey, state, note, { now = new Date().toISOString(), approvedSkip = false, source } = {}) {
+export function checkpointStage(session, route, stageKey, state, note, { now = new Date().toISOString(), approvedSkip = false, source, language = "en" } = {}) {
   if (route === null || session.active !== route.id) throw new Error("Select this pathway before recording stage progress.");
   if (!["running", "done", "skipped", "blocked"].includes(state)) throw new TypeError(`unknown stage state: ${String(state)}`);
   const stage = route.stages.find((item) => item.key === stageKey);
   if (stage === undefined) throw new Error(`Unknown stage "${stageKey}" for ${route.name}.`);
-  const clean = text(note);
-  if ((state === "done" || state === "blocked") && clean === "") {
+  const clean = source === "user" && typeof note === "string" ? note.slice(0, MAX_NOTE) : text(note);
+  if ((state === "done" || state === "blocked") && clean.trim() === "") {
     throw new Error(`${state} requires a short note with evidence or a reason.`);
   }
   const derived = deriveBundle(route, session.events);
@@ -247,9 +258,9 @@ export function checkpointStage(session, route, stageKey, state, note, { now = n
   const lastState = latest === undefined ? "pending" : STATE_BY_EVENT[latest.type];
   if (state === "skipped") {
     if (!approvedSkip) throw new SkipApprovalRequired(stageKey, clean);
-    const reason = clean || "No reason given";
-    const approved = append(session, { at: now, bundle: route.id, stage: stageKey, type: "approval", outcome: "approved", note: `Approved skip of "${stage.title}": ${reason}` });
-    const skipped = append(approved, { at: now, bundle: route.id, stage: stageKey, type: "skip", attempt: latest?.attempt || 1, note: "Skipped with approval. Reason: " + reason });
+    const reason = clean || hostNote({ language, key: "noReason" });
+    const approved = append(session, { at: now, bundle: route.id, stage: stageKey, type: "approval", outcome: "approved", note: hostNote({ language, key: "approved", stage: noteStageTitle(stage.key, stage.title, language), reason }) });
+    const skipped = append(approved, { at: now, bundle: route.id, stage: stageKey, type: "skip", attempt: latest?.attempt || 1, note: hostNote({ language, key: "skipped", reason }) });
     return { ...skipped, pending: null };
   }
   const user = source === "user" ? { source } : {};
@@ -265,7 +276,7 @@ export function checkpointStage(session, route, stageKey, state, note, { now = n
 }
 
 export function saveStageEvidence(session, route, stage, note, { now = new Date().toISOString() } = {}) {
-  return append(session, { at: now, bundle: route.id, stage: stage.key, attempt: stage.attempt, type: "evidence", source: "user", note: text(note) });
+  return append(session, { at: now, bundle: route.id, stage: stage.key, attempt: stage.attempt, type: "evidence", source: "user", note: typeof note === "string" ? note.slice(0, MAX_NOTE) : "" });
 }
 
 export function beginSkipRequest(session, route, stageKey, reason, { now = new Date().toISOString(), callId = null } = {}) {
@@ -283,22 +294,23 @@ export function beginSkipRequest(session, route, stageKey, reason, { now = new D
   return { ...requested, pending: { id: `skip-${last.seq}`, bundle: route.id, stage: stageKey, reason: clean, at: now, callId } };
 }
 
-export function resolveSkip(session, route, stageKey, approved, { now = new Date().toISOString(), note = "" } = {}) {
+export function resolveSkip(session, route, stageKey, approved, { now = new Date().toISOString(), note = "", language = "en" } = {}) {
   const pending = session.pending;
   const reason = pending?.stage === stageKey ? pending.reason : text(note);
   if (!approved) {
-    return append({ ...session, pending: null }, { at: now, bundle: route.id, stage: stageKey, type: "approval", outcome: "denied", note: reason || "Approval declined" });
+    return append({ ...session, pending: null }, { at: now, bundle: route.id, stage: stageKey, type: "approval", outcome: "denied", note: reason || hostNote({ language, key: "declined" }) });
   }
   const cleared = { ...session, pending: null };
-  return checkpointStage(cleared, route, stageKey, "skipped", reason || "User approved skipping this stage", { now, approvedSkip: true });
+  return checkpointStage(cleared, route, stageKey, "skipped", reason || hostNote({ language, key: "userApproved" }), { now, approvedSkip: true, language });
 }
 
-export function recordBlockedAttempt(session, route, stageKey, details, { now = new Date().toISOString() } = {}) {
+export function recordBlockedAttempt(session, route, stageKey, details, { now = new Date().toISOString(), language = "en" } = {}) {
   const stage = route.stages.find((item) => item.key === stageKey);
   if (stage === undefined) return session;
   const latest = [...session.events].reverse().find((event) => event.bundle === route.id && event.stage === stageKey && STAGE_EVENT_TYPES.includes(event.type));
   const target = route.stages.find((item) => item.key === details.targetStage);
-  const note = `Agent tried to start ${details.targetTitle || target?.title || "the next stage"}${details.targetSkill ? ` (${details.targetSkill})` : ""} with ${details.tool} before "${stage.title}" was finished. Nothing after "${stage.title}" will run yet.`;
+  const targetTitle = details.targetTitle || target?.title;
+  const note = hostNote({ language, key: "blocked", target: targetTitle ? noteStageTitle(details.targetStage, targetTitle, language) : hostNote({ language, key: "nextStage" }), skill: details.targetSkill ? ` (${details.targetSkill})` : "", tool: details.tool, stage: noteStageTitle(stage.key, stage.title, language) });
   return append(session, {
     at: now,
     bundle: route.id,

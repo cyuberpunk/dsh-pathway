@@ -134,7 +134,7 @@ export const SKILL_EXAMPLES = {
     'principle-guard-the-context-window': 'Summarize large outputs for the main agent.',
     'principle-laziness-protocol': 'Remove this wrapper while fixing the behavior.',
     'principle-make-operations-idempotent': 'Make this import safe to retry after failure.',
-    'principle-migrate-callers-then-delete-legacy-apis': 'Move callers to the new API, then delete it.',
+    'principle-migrate-callers-then-delete-legacy-apis': 'Migrate callers, then delete the old API.',
     'principle-minimize-reader-load': 'Cut hidden state from this request handler.',
     'principle-model-the-domain': 'Model order states explicitly, not as flags.',
     'principle-never-block-on-the-human': 'Pick a reversible default and show the result.',

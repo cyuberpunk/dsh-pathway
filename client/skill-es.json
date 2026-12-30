@@ -1,0 +1,606 @@
+{
+  "addy-accessibility-engineering": {
+    "description": "Audita interfaces según WCAG 2.2 AA y corrige los incumplimientos.",
+    "example": "Audita el acceso por teclado al formulario de pago."
+  },
+  "addy-api-and-interface-design": {
+    "description": "Diseña API e interfaces de módulos estables.",
+    "example": "Diseña una API estable para cancelar reservas."
+  },
+  "addy-browser-testing-with-devtools": {
+    "description": "Prueba páginas en funcionamiento con Chrome DevTools.",
+    "example": "Encuentra errores de pago con Chrome DevTools."
+  },
+  "addy-ci-cd-and-automation": {
+    "description": "Configura controles de calidad y despliegues en CI/CD.",
+    "example": "Añade pruebas y comprobaciones de lint al CI de los pull requests."
+  },
+  "addy-code-review-and-quality": {
+    "description": "Revisa la corrección y calidad de los cambios.",
+    "example": "Revisa la corrección y claridad de este PR."
+  },
+  "addy-code-simplification": {
+    "description": "Simplifica código complejo sin cambiar su comportamiento.",
+    "example": "Simplifica esta función anidada y conserva su comportamiento."
+  },
+  "addy-constraint-driven-development": {
+    "description": "Redacta un contrato de calidad que impida rebajar los criterios.",
+    "example": "Define límites de cobertura de pruebas y accesibilidad."
+  },
+  "addy-context-engineering": {
+    "description": "Mejora las reglas y el contexto que reciben los agentes.",
+    "example": "Configura las reglas y el contexto de los agentes para este repositorio."
+  },
+  "addy-debugging-and-error-recovery": {
+    "description": "Identifica la causa raíz de los fallos y recupera el funcionamiento.",
+    "example": "Averigua por qué empezó a fallar la prueba de pago."
+  },
+  "addy-deprecation-and-migration": {
+    "description": "Migra API o esquemas antiguos sin interrupciones.",
+    "example": "Cambia el nombre de la columna de ID de cliente sin interrupciones."
+  },
+  "addy-documentation-and-adrs": {
+    "description": "Documenta decisiones de diseño y detecta documentación desactualizada.",
+    "example": "Escribe un ADR sobre la elección de una cola para pedidos."
+  },
+  "addy-doubt-driven-development": {
+    "description": "Cuestiona decisiones mediante revisiones con contexto nuevo.",
+    "example": "Cuestiona los supuestos de este plan de migración."
+  },
+  "addy-frontend-ui-engineering": {
+    "description": "Crea interfaces accesibles y adaptables para producción.",
+    "example": "Crea una página de ajustes accesible y adaptable."
+  },
+  "addy-git-workflow-and-versioning": {
+    "description": "Organiza commits, ramas y pull requests.",
+    "example": "Divide estos cambios en commits coherentes."
+  },
+  "addy-idea-refine": {
+    "description": "Refina ideas imprecisas mediante una exploración estructurada.",
+    "example": "Refina mi idea de un calendario doméstico compartido."
+  },
+  "addy-incremental-implementation": {
+    "description": "Entrega el trabajo en partes pequeñas y verificables.",
+    "example": "Implementa las invitaciones al equipo en partes pequeñas y verificables."
+  },
+  "addy-interview-me": {
+    "description": "Entrevista al usuario para conocer su intención real.",
+    "example": "Entrevístame para saber a quién sirve este panel."
+  },
+  "addy-observability-and-instrumentation": {
+    "description": "Añade registros, métricas y trazas para el diagnóstico.",
+    "example": "Añade trazas al flujo de envío de pedidos."
+  },
+  "addy-performance-optimization": {
+    "description": "Perfila y corrige cuellos de botella en frontend y backend.",
+    "example": "Perfila el listado lento de productos y corrígelo."
+  },
+  "addy-planning-and-task-breakdown": {
+    "description": "Divide especificaciones en tareas ordenadas y realizables.",
+    "example": "Divide esta especificación aprobada en tareas ordenadas."
+  },
+  "addy-security-and-hardening": {
+    "description": "Protege el código contra fallos de seguridad comunes.",
+    "example": "Audita los riesgos de sesión y entrada de datos del inicio de sesión."
+  },
+  "addy-shipping-and-launch": {
+    "description": "Prepara planes de despliegue, supervisión y reversión.",
+    "example": "Planifica el despliegue y la reversión del nuevo flujo de pago."
+  },
+  "addy-source-driven-development": {
+    "description": "Verifica las decisiones de implementación en la documentación oficial.",
+    "example": "Consulta la documentación oficial antes de añadir caché."
+  },
+  "addy-spec-driven-development": {
+    "description": "Redacta un PRD y define el alcance antes de programar.",
+    "example": "Escribe una especificación para las invitaciones al equipo."
+  },
+  "addy-test-driven-development": {
+    "description": "Desarrolla el comportamiento con pruebas primero y el ciclo rojo, verde y refactorización.",
+    "example": "Añade reglas de descuento empezando por una prueba que falle."
+  },
+  "addy-using-agent-skills": {
+    "description": "Encuentra y aplica la skill adecuada para el trabajo.",
+    "example": "¿Qué skill sirve para una prueba de inicio de sesión inestable?"
+  },
+  "superpowers-brainstorming": {
+    "description": "Explora los requisitos y las opciones antes de desarrollar.",
+    "example": "Propón opciones para un calendario de equipo compartido."
+  },
+  "superpowers-diagnosing-superpowers": {
+    "description": "Diagnostica por qué una sesión de Superpowers perdió el rumbo.",
+    "example": "¿Por qué esta sesión de Superpowers repitió trabajo?"
+  },
+  "superpowers-dispatching-parallel-agents": {
+    "description": "Delega tareas independientes a agentes en paralelo.",
+    "example": "Reparte estos tres fallos de pruebas entre agentes."
+  },
+  "superpowers-executing-plans": {
+    "description": "Ejecuta un plan escrito en la sesión actual.",
+    "example": "Ejecuta este plan en la sesión actual."
+  },
+  "superpowers-finishing-a-development-branch": {
+    "description": "Elige cómo integrar una rama de desarrollo probada.",
+    "example": "¿Cómo debo integrar esta rama que ya se ha probado?"
+  },
+  "superpowers-receiving-code-review": {
+    "description": "Evalúa los comentarios de revisión antes de cambiar el código.",
+    "example": "Evalúa este comentario de revisión antes de editar."
+  },
+  "superpowers-requesting-code-review": {
+    "description": "Solicita una revisión para confirmar que se cumplen los requisitos.",
+    "example": "Revisa el cambio de autenticación antes de integrarlo."
+  },
+  "superpowers-subagent-driven-development": {
+    "description": "Implementa tareas de un plan con subagentes nuevos.",
+    "example": "Usa subagentes para estas tareas independientes."
+  },
+  "superpowers-systematic-debugging": {
+    "description": "Encuentra la causa raíz antes de proponer una solución.",
+    "example": "Investiga por qué el botón Guardar falla a veces."
+  },
+  "superpowers-test-driven-development": {
+    "description": "Escribe primero las pruebas y después la implementación.",
+    "example": "Corrige el analizador de fechas empezando por una prueba que falle."
+  },
+  "superpowers-using-git-worktrees": {
+    "description": "Aísla el trabajo de una funcionalidad en un worktree de git.",
+    "example": "Crea un worktree aislado para esta funcionalidad."
+  },
+  "superpowers-using-superpowers": {
+    "description": "Encuentra e invoca las skills pertinentes antes de responder.",
+    "example": "¿Qué skills se aplican a esta refactorización?"
+  },
+  "superpowers-verification-before-completion": {
+    "description": "Ejecuta comprobaciones antes de declarar terminado el trabajo.",
+    "example": "Ejecuta las comprobaciones antes de dar esta corrección por terminada."
+  },
+  "superpowers-writing-plans": {
+    "description": "Convierte los requisitos en un plan paso a paso.",
+    "example": "Convierte esta especificación en un plan de implementación."
+  },
+  "superpowers-writing-skills": {
+    "description": "Crea, edita y valida skills para agentes.",
+    "example": "Valida una skill para revisar migraciones SQL."
+  },
+  "matt-ask-matt": {
+    "description": "Dirige una tarea a la skill de Matt adecuada.",
+    "example": "¿Qué skill convierte esta idea en tickets?"
+  },
+  "matt-code-review": {
+    "description": "Revisa los cambios frente a las normas del repositorio y la especificación.",
+    "example": "Revisa esta rama frente a la especificación y las normas."
+  },
+  "matt-codebase-design": {
+    "description": "Diseña interfaces de módulos profundos y puntos de unión comprobables.",
+    "example": "Encuentra una interfaz mejor para este módulo muy acoplado."
+  },
+  "matt-diagnosing-bugs": {
+    "description": "Diagnostica errores difíciles y regresiones de rendimiento.",
+    "example": "Diagnostica los tiempos de espera intermitentes de este worker."
+  },
+  "matt-domain-modeling": {
+    "description": "Precisa el lenguaje del dominio, el glosario y los ADR.",
+    "example": "Define la diferencia entre cuenta y organización en el glosario."
+  },
+  "matt-grill-me": {
+    "description": "Refina un plan mediante preguntas exhaustivas.",
+    "example": "Cuestiona a fondo mi plan de migración de cuentas de clientes."
+  },
+  "matt-grill-with-docs": {
+    "description": "Cuestiona un plan y documenta los ADR y el glosario.",
+    "example": "Examina a fondo este modelo de datos y escribe los ADR."
+  },
+  "matt-grilling": {
+    "description": "Somete a examen un plan, decisión o idea.",
+    "example": "Examina a fondo mi propuesta de permisos de equipo."
+  },
+  "matt-handoff": {
+    "description": "Escribe un traspaso que permita continuar a otro agente.",
+    "example": "Escribe un traspaso para que otro agente pueda continuar."
+  },
+  "matt-implement": {
+    "description": "Implementa trabajo a partir de una especificación o sus tickets.",
+    "example": "Implementa los tickets de invitación a cuentas."
+  },
+  "matt-implement-spec": {
+    "description": "Implementa una especificación aprobada y sus tickets.",
+    "example": "Implementa la especificación aprobada de invitaciones al equipo."
+  },
+  "matt-improve-codebase-architecture": {
+    "description": "Encuentra oportunidades para profundizar módulos y presenta los resultados.",
+    "example": "Encuentra y presenta oportunidades para profundizar módulos."
+  },
+  "matt-pr": {
+    "description": "Escribe una descripción clara para un pull request.",
+    "example": "Escribe la descripción del pull request para este cambio."
+  },
+  "matt-prototype": {
+    "description": "Crea un prototipo descartable para decidir un diseño.",
+    "example": "Crea un prototipo en código de este modelo de estado del editor."
+  },
+  "matt-research": {
+    "description": "Investiga fuentes primarias y guarda los hallazgos con citas.",
+    "example": "Investiga los límites de almacenamiento del navegador y cita las fuentes."
+  },
+  "matt-retro": {
+    "description": "Realiza una retrospectiva de esta sesión de programación.",
+    "example": "Realiza una retrospectiva de esta sesión de programación."
+  },
+  "matt-setup-matt-pocock-skills": {
+    "description": "Configura el gestor de tareas, las etiquetas de clasificación y la documentación del dominio.",
+    "example": "Configura el gestor de tareas del repositorio y la documentación del dominio."
+  },
+  "matt-tdd": {
+    "description": "Desarrolla funcionalidades empezando por pruebas de integración.",
+    "example": "Implementa los precios empezando por pruebas de integración."
+  },
+  "matt-teach": {
+    "description": "Enseña un concepto dentro de este espacio de trabajo.",
+    "example": "Enséñame cómo ejecuta este repositorio los trabajos en segundo plano."
+  },
+  "matt-to-questionnaire": {
+    "description": "Convierte una decisión pendiente en un cuestionario.",
+    "example": "Redacta un cuestionario sobre las reglas de facturación."
+  },
+  "matt-to-spec": {
+    "description": "Convierte una conversación en una especificación en el gestor de tareas.",
+    "example": "Convierte nuestra conversación sobre facturación en una especificación."
+  },
+  "matt-to-tickets": {
+    "description": "Divide una especificación en tickets vinculados que cubran cada etapa de extremo a extremo.",
+    "example": "Divide esta especificación en tickets vinculados de extremo a extremo."
+  },
+  "matt-triage": {
+    "description": "Clasifica incidencias y redacta instrucciones para agentes.",
+    "example": "Clasifica esta incidencia y redacta instrucciones para un agente."
+  },
+  "matt-wait-what": {
+    "description": "Explica de nuevo un mensaje confuso con palabras sencillas.",
+    "example": "Explica tu última respuesta con palabras más sencillas."
+  },
+  "matt-wayfinder": {
+    "description": "Organiza el trabajo de varias sesiones en tickets de decisión.",
+    "example": "Organiza esta larga migración en tickets de decisión."
+  },
+  "matt-wizard": {
+    "description": "Genera un asistente bash para pasos que debe realizar una persona.",
+    "example": "Crea un asistente bash para configurar DNS manualmente."
+  },
+  "matt-writing-for-agents": {
+    "description": "Escribe instrucciones claras para agentes.",
+    "example": "Revisa AGENTS.md para comprobar que las instrucciones para agentes sean claras."
+  },
+  "emil-animate": {
+    "description": "Crea animaciones web con decisiones de movimiento fundamentadas.",
+    "example": "Añade movimiento interrumpible al menú de cuenta."
+  },
+  "emil-animate-expo": {
+    "description": "Crea animaciones para React Native y Expo.",
+    "example": "Anima el panel inferior de Expo con Reanimated."
+  },
+  "emil-animation-performance": {
+    "description": "Mantén las animaciones web dentro del tiempo disponible por fotograma.",
+    "example": "Averigua por qué esta animación de desplazamiento pierde fotogramas."
+  },
+  "emil-animation-vocabulary": {
+    "description": "Identifica efectos de movimiento web a partir de descripciones imprecisas.",
+    "example": "¿Cómo se llama el efecto de desplazamiento elástico?"
+  },
+  "emil-apple-design": {
+    "description": "Aplica a la web el movimiento físico y la profundidad de Apple.",
+    "example": "Revisa el movimiento fluido de este panel arrastrable."
+  },
+  "emil-ask-emil": {
+    "description": "Dirige una tarea a la skill de Emil adecuada.",
+    "example": "¿Qué skill mejora la animación de este menú?"
+  },
+  "emil-ask-sonner": {
+    "description": "Crea y aplica estilos a notificaciones Sonner para React.",
+    "example": "Corrige la notificación Sonner que queda oculta detrás del diálogo."
+  },
+  "emil-break-ui": {
+    "description": "Somete la interfaz a datos de prueba extremos.",
+    "example": "Prueba esta tarjeta de perfil con nombres largos."
+  },
+  "emil-choreograph": {
+    "description": "Coordina varios elementos en un solo movimiento.",
+    "example": "Coordina la entrada escalonada de los elementos de la lista."
+  },
+  "emil-emil-design-eng": {
+    "description": "Perfecciona las interacciones de la interfaz con el estilo de Emil.",
+    "example": "Revisa los estados al pasar el cursor y pulsar este botón."
+  },
+  "emil-find-animation-opportunities": {
+    "description": "Identifica dónde ayuda el movimiento y dónde no.",
+    "example": "¿Dónde ayudaría el movimiento en esta página de ajustes?"
+  },
+  "emil-fix-layout-shift": {
+    "description": "Encuentra y corrige desplazamientos de diseño en una aplicación.",
+    "example": "Corrige los desplazamientos de la página de producto al cargar imágenes."
+  },
+  "emil-gestures": {
+    "description": "Crea interfaces de arrastre y deslizamiento que sigan el dedo 1:1.",
+    "example": "Crea una tarjeta deslizable que siga el dedo."
+  },
+  "emil-improve-animations": {
+    "description": "Audita el movimiento y planifica mejoras por prioridad.",
+    "example": "Audita las animaciones de la aplicación y prioriza las correcciones."
+  },
+  "emil-interrupt-ui": {
+    "description": "Haz que las animaciones se puedan interrumpir sin saltos.",
+    "example": "Corrige el diálogo para que pueda cerrarse mientras se abre."
+  },
+  "emil-learn-taste": {
+    "description": "Convierte las correcciones de diseño en reglas de proyecto con su justificación.",
+    "example": "Registra mis correcciones de diseño como reglas del proyecto."
+  },
+  "emil-mobile-native": {
+    "description": "Haz que una aplicación web se comporte como una aplicación nativa en móviles.",
+    "example": "Haz que esta aplicación web para móviles se comporte más como una aplicación nativa."
+  },
+  "emil-pick-ui-library": {
+    "description": "Elige una biblioteca de frontend de una lista seleccionada.",
+    "example": "Elige una biblioteca de interfaz para este menú de comandos."
+  },
+  "emil-prototype": {
+    "description": "Compara varias versiones de interfaz diferentes.",
+    "example": "Crea tres versiones de este panel de ajustes."
+  },
+  "emil-remove-animations": {
+    "description": "Elimina el movimiento innecesario y limpia el código.",
+    "example": "Elimina las animaciones que distraen de la tabla de datos."
+  },
+  "emil-review-animations": {
+    "description": "Revisa el código de animación con criterios exigentes de calidad.",
+    "example": "Revisa la curva y la duración de esta ventana emergente."
+  },
+  "emil-ui-research": {
+    "description": "Investiga cómo resuelven una cuestión de interfaz los productos destacados.",
+    "example": "Investiga cómo crean menús de comandos las aplicaciones destacadas."
+  },
+  "emil-write-swift": {
+    "description": "Escribe Swift moderno con concurrencia segura.",
+    "example": "Revisa la seguridad frente a condiciones de carrera de este código Swift."
+  },
+  "pstack-architect": {
+    "description": "Esboza tipos, firmas y módulos antes de programar.",
+    "example": "Diseña tipos y módulos para las notificaciones."
+  },
+  "pstack-arena": {
+    "description": "Compara propuestas, elige una base e incorpora lo mejor.",
+    "example": "Crea dos propuestas de interfaz de búsqueda y elige una base."
+  },
+  "pstack-automate-me": {
+    "description": "Convierte tus preferencias de trabajo en una skill personal.",
+    "example": "Convierte mis hábitos de revisión en una skill personal."
+  },
+  "pstack-benchmark-checklist": {
+    "description": "Evalúa las cifras de rendimiento antes de confiar en ellas.",
+    "example": "Comprueba si esta mejora de velocidad mide trabajo real."
+  },
+  "pstack-blast-radius": {
+    "description": "Comprueba qué podría romper un cambio en otros lugares.",
+    "example": "¿Qué podría romper este cambio de configuración en otros lugares?"
+  },
+  "pstack-bro": {
+    "description": "Reformula un mensaje técnico con lenguaje sencillo.",
+    "example": "Reformula tu última respuesta con lenguaje sencillo."
+  },
+  "pstack-correct": {
+    "description": "Convierte errores repetidos de agentes en comprobaciones permanentes.",
+    "example": "Evita que se omitan comprobaciones repetidamente con una regla de lint."
+  },
+  "pstack-create-formal-verification-skill": {
+    "description": "Crea una skill para verificación formal.",
+    "example": "Crea una skill de comprobación de modelos para la lógica de reintentos."
+  },
+  "pstack-create-verification-skill": {
+    "description": "Crea una skill que verifique la aplicación como lo hacen los usuarios.",
+    "example": "Crea una skill de verificación de interfaz para esta aplicación."
+  },
+  "pstack-figure-it-out": {
+    "description": "Diseña un plan auditable para trabajos grandes y ambiguos.",
+    "example": "Prepara un plan auditable para la migración de datos."
+  },
+  "pstack-how": {
+    "description": "Explica cómo funciona el código y dónde debe ir.",
+    "example": "Sigue el recorrido de una solicitud hasta el worker."
+  },
+  "pstack-in-your-own-words": {
+    "description": "Reformula los objetivos del usuario para confirmar que los entiendes.",
+    "example": "Reformula mi objetivo para el rediseño de las notificaciones."
+  },
+  "pstack-interrogate": {
+    "description": "Examina un diseño de forma crítica y demuestra los hallazgos.",
+    "example": "Encuentra y demuestra fallos en este diseño de migración."
+  },
+  "pstack-ketchup": {
+    "description": "Pon al usuario al día y enumera las decisiones pendientes.",
+    "example": "Ponme al día y enumera lo que necesita mi intervención."
+  },
+  "pstack-ketchup-video": {
+    "description": "Crea un resumen en vídeo con subtítulos de la sesión.",
+    "example": "Crea un resumen en vídeo con subtítulos de esta sesión."
+  },
+  "pstack-maintain-formal-verification-skill": {
+    "description": "Actualiza los modelos formales tras cambios en el código verificado.",
+    "example": "Actualiza el modelo de reintentos para estos cambios de código."
+  },
+  "pstack-maintain-verification-skill": {
+    "description": "Audita una skill de verificación frente a la aplicación en funcionamiento.",
+    "example": "Audita la skill de verificación frente a la aplicación en funcionamiento."
+  },
+  "pstack-make-bot-ui": {
+    "description": "Crea una interfaz que active un Grok Bot mediante webhook.",
+    "example": "Crea un panel que active mi Grok Bot."
+  },
+  "pstack-no-comments": {
+    "description": "Elimina los comentarios que no explican una razón útil.",
+    "example": "Elimina los comentarios innecesarios del código del analizador."
+  },
+  "pstack-no-prose": {
+    "description": "Sustituye reglas escritas que se puedan imponer por código y pruebas.",
+    "example": "Convierte esta advertencia repetida de revisión en una regla de lint."
+  },
+  "pstack-poteto-help": {
+    "description": "Orienta sobre la configuración de pstack y la elección de skills.",
+    "example": "¿Qué playbook de pstack sirve para un error en producción?"
+  },
+  "pstack-poteto-mode": {
+    "description": "Usa el estilo de poteto para un trabajo riguroso y verificado.",
+    "example": "Usa el modo poteto para esta tarea de implementación."
+  },
+  "pstack-principle-attack-the-premise": {
+    "description": "Comprueba la premisa compartida cuando siguen fallando las correcciones.",
+    "example": "Comprueba la premisa compartida después de que fallen dos correcciones."
+  },
+  "pstack-principle-boundary-discipline": {
+    "description": "Protege los límites del sistema y mantén la lógica pura.",
+    "example": "Valida los datos entrantes de la API en el límite del sistema."
+  },
+  "pstack-principle-build-the-lever": {
+    "description": "Crea una herramienta repetible para realizar o demostrar el trabajo.",
+    "example": "Escribe un script para verificar la migración de datos."
+  },
+  "pstack-principle-encode-lessons-in-structure": {
+    "description": "Convierte las correcciones repetidas en comprobaciones en vez de añadir más texto.",
+    "example": "Añade una regla de lint para esta corrección repetida de revisión."
+  },
+  "pstack-principle-exhaust-the-design-space": {
+    "description": "Crea prototipos de diseños alternativos antes de elegir uno.",
+    "example": "Crea primero prototipos de tres interacciones de menú novedosas."
+  },
+  "pstack-principle-experience-first": {
+    "description": "Prioriza una experiencia de usuario pulida frente a la comodidad de implementación.",
+    "example": "Perfecciona el flujo principal antes de añadir pestañas adicionales."
+  },
+  "pstack-principle-explain-the-number": {
+    "description": "Comprueba qué limita una cifra antes de confiar en ella.",
+    "example": "Comprueba qué limita este resultado de latencia."
+  },
+  "pstack-principle-fix-root-causes": {
+    "description": "Sigue los síntomas hasta el primer estado incorrecto.",
+    "example": "Rastrea este fallo hasta su primer estado incorrecto."
+  },
+  "pstack-principle-foundational-thinking": {
+    "description": "Elige los tipos y las estructuras de datos básicos antes de escribir la lógica.",
+    "example": "Elige el modelo de estado del editor antes de programar."
+  },
+  "pstack-principle-guard-the-context-window": {
+    "description": "Delega el contenido voluminoso a subagentes y conserva solo resúmenes.",
+    "example": "Resume los resultados extensos para el agente principal."
+  },
+  "pstack-principle-laziness-protocol": {
+    "description": "Prefiere eliminar código y hacer el cambio funcional más pequeño.",
+    "example": "Elimina este wrapper mientras corriges el comportamiento."
+  },
+  "pstack-principle-make-operations-idempotent": {
+    "description": "Haz que los comandos alcancen el mismo estado de forma segura tras reintentos.",
+    "example": "Haz que esta importación se pueda reintentar con seguridad tras un fallo."
+  },
+  "pstack-principle-migrate-callers-then-delete-legacy-apis": {
+    "description": "Migra todos los puntos de llamada y elimina después la API antigua.",
+    "example": "Migra los puntos de llamada a la nueva API y elimina después la antigua."
+  },
+  "pstack-principle-minimize-reader-load": {
+    "description": "Reduce las capas y el estado oculto para facilitar la lectura.",
+    "example": "Reduce el estado oculto de este controlador de solicitudes."
+  },
+  "pstack-principle-model-the-domain": {
+    "description": "Representa los estados del dominio en una estructura en vez de ramas condicionales.",
+    "example": "Modela explícitamente los estados del pedido en vez de usar indicadores."
+  },
+  "pstack-principle-never-block-on-the-human": {
+    "description": "Avanza con decisiones reversibles y muestra los resultados.",
+    "example": "Elige una opción predeterminada reversible y muestra el resultado."
+  },
+  "pstack-principle-outcome-oriented-execution": {
+    "description": "Completa las migraciones hasta alcanzar la arquitectura objetivo.",
+    "example": "Termina la migración sin adaptadores temporales."
+  },
+  "pstack-principle-prove-it-works": {
+    "description": "Verifica el comportamiento real antes de declarar terminado el trabajo.",
+    "example": "Ejecuta el flujo real de guardado antes de darlo por terminado."
+  },
+  "pstack-principle-redesign-from-first-principles": {
+    "description": "Replantea el diseño incorporando las nuevas necesidades desde el inicio.",
+    "example": "Rediseña el modelo de datos con las invitaciones integradas."
+  },
+  "pstack-principle-separate-before-serializing-shared-state": {
+    "description": "Separa el estado compartido antes de añadir un bloqueo.",
+    "example": "Asigna archivos separados a los workers antes de introducir bloqueos."
+  },
+  "pstack-principle-sequence-verifiable-units": {
+    "description": "Divide el trabajo en unidades pequeñas con una comprobación cada una.",
+    "example": "Divide esta migración en pasos verificados."
+  },
+  "pstack-principle-subtract-before-you-add": {
+    "description": "Elimina lo innecesario antes de añadir código.",
+    "example": "Elimina los validadores que no se usan antes de añadir otros."
+  },
+  "pstack-principle-test-behavior-not-implementation": {
+    "description": "Prueba lo que observan los usuarios en vez de las llamadas internas.",
+    "example": "Prueba la respuesta en vez de las llamadas a funciones auxiliares."
+  },
+  "pstack-principle-type-system-discipline": {
+    "description": "Define tipos que impidan representar estados no válidos.",
+    "example": "Modela los estados de pago válidos como un tipo unión."
+  },
+  "pstack-recall": {
+    "description": "Reconstruye el estado actual del trabajo a partir del historial.",
+    "example": "¿Dónde dejé la funcionalidad de importación?"
+  },
+  "pstack-reflect": {
+    "description": "Convierte las lecciones de la sesión en cambios de skills existentes.",
+    "example": "Busca en esta sesión mejoras duraderas para las skills."
+  },
+  "pstack-reframe": {
+    "description": "Identifica los términos especializados para el problema que estás resolviendo.",
+    "example": "¿Qué término establecido describe este planificador?"
+  },
+  "pstack-setup-pstack": {
+    "description": "Configura los modelos de los roles de pstack y su nivel de razonamiento.",
+    "example": "Configura los modelos que usan los roles de pstack."
+  },
+  "pstack-sharpen": {
+    "description": "Mejora las instrucciones de una tarea sin ampliar su alcance.",
+    "example": "Mejora estas instrucciones sin ampliar su alcance."
+  },
+  "pstack-show-me-your-work": {
+    "description": "Mantén un registro de decisiones para el trabajo sin supervisión.",
+    "example": "Mantén un registro de decisiones para esta migración larga."
+  },
+  "pstack-statechart": {
+    "description": "Comprueba modelos TLA+ o Lean y dibuja el diagrama de estados.",
+    "example": "Comprueba este modelo TLA+ y dibuja sus estados."
+  },
+  "pstack-swarm": {
+    "description": "Distribuye trabajo entre agentes en paralelo y entrega un solo informe.",
+    "example": "Distribuye esta auditoría entre agentes y reúne los resultados."
+  },
+  "pstack-tdd": {
+    "description": "Usa TDD cuando sea adecuada una prueba local de bajo coste.",
+    "example": "Escribe una prueba de regresión para este error del analizador."
+  },
+  "pstack-teach": {
+    "description": "Explica un trabajo para que se entienda bien.",
+    "example": "Enséñame cómo funciona esta cadena de procesamiento de solicitudes."
+  },
+  "pstack-technical-writing": {
+    "description": "Aplica normas de redacción técnica clara a la documentación.",
+    "example": "Edita este README para que las instrucciones de la tarea sean claras."
+  },
+  "pstack-typescript-best-practices": {
+    "description": "Revisa que los tipos e interfaces de TypeScript sean correctos.",
+    "example": "Revisa los tipos de esta función TypeScript."
+  },
+  "pstack-unslop": {
+    "description": "Elimina patrones propios de textos generados por IA.",
+    "example": "Haz que esta explicación sea concisa y natural."
+  },
+  "pstack-why": {
+    "description": "Explica las razones de diseño y sus ventajas y desventajas con fuentes.",
+    "example": "¿Por qué eligió el equipo una cola para los pedidos?"
+  }
+}

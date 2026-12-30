@@ -6,6 +6,10 @@ import { STAGE_COPY } from "./stage-copy.mjs";
 import { PSTACK_PLAYBOOKS } from "../pathway-pstack-data.mjs";
 import { SKILL_DESCRIPTIONS } from "./skill-descriptions.mjs";
 import { SKILL_EXAMPLES } from "./skill-examples.mjs";
+import { WORKFLOW_LOCALES } from "../client/workflow-locales.mjs";
+import { GUIDE_LOCALES } from "../client/guide-locales.mjs";
+import { STAGE_COPY_LOCALES } from "../client/stage-copy-locales.mjs";
+import { METADATA_LOCALES } from "../client/metadata-locales.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const template = readFileSync(join(root, "client", "index.js"), "utf8");
@@ -83,6 +87,14 @@ const data = {
   phases: PHASES.map(({ id, label, hint }) => ({ id, label, hint })),
   skillPurposes,
   skillDetails,
+  skillLocales: Object.fromEntries(["id", "jp", "kr", "cn", "es", "fr", "ru"].map((locale) => {
+    const file = join(root, "client", `skill-${locale}.json`);
+    return [locale, existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}];
+  })),
+  workflowLocales: WORKFLOW_LOCALES,
+  guideLocales: GUIDE_LOCALES,
+  stageCopyLocales: STAGE_COPY_LOCALES,
+  metadataLocales: METADATA_LOCALES,
   skillLibrary,
   stageCopy: STAGE_COPY,
   comingSoon: COMING_SOON_CREATORS.map((creator) => ({
