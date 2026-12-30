@@ -1,5 +1,10 @@
 # Catatan rilis
 
+## 0.7.4
+
+- Menyatukan pengaturan bahasa Pathway dan menerjemahkan alur, panduan, serta skill.
+- Menambahkan pilihan untuk melanjutkan dari tahap tertentu dan menampilkan tugas Timeline beserta statusnya.
+
 ## 0.7.3
 
 - Memperbaiki lima agent preset Pathway yang gagal dimuat pada DSH terbaru.
